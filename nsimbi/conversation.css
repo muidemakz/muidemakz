@@ -12,7 +12,7 @@
 .wallet-view .wallet-tx-list .tx-main strong{font-size:14px}
 .composer #composer-cta{grid-row:2;grid-column:2;justify-self:end;position:relative;isolation:isolate;overflow:visible;transition:transform var(--motion-control) ease-out,background var(--motion-control) ease-out}
 .composer #composer-cta:active{transform:scale(.95)}
-.composer #composer-cta.conversation-cta{background:var(--tint);color:var(--action);box-shadow:0 7px 18px -12px #652bc8aa}
+:is(.composer #composer-cta,.wallet-dock .kamso-dock-button).conversation-cta{position:relative;isolation:isolate;background:var(--tint);color:var(--action);box-shadow:0 7px 18px -12px #652bc8aa}
 .conversation-cta::before{content:'';position:absolute;z-index:-1;inset:-2px;border-radius:50%;background:conic-gradient(from 0deg,#8055d9,#4c9ca5,#c968bd,#8055d9);animation:voice-flow var(--motion-voice-cycle) linear 2;opacity:.65;filter:blur(3px)}
 .conversation-cta::after{content:'';position:absolute;z-index:-1;inset:1px;border-radius:50%;background:var(--tint)}
 .composer .conversation-session[hidden]{display:none}
@@ -29,6 +29,9 @@
 .voice-session-actions svg{width:16px;height:16px}
 .composer.voice-active .composer-tool{visibility:hidden}
 .voice-disclosure{margin:0;max-width:310px}
+.wallet-voice-status .voice-status{min-height:56px}
+.wallet-voice-status .voice-orb{margin:6px}
+.sheet-footer [hidden]{display:none}
 @keyframes voice-flow{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.conversation-cta::before{animation:none}.app-stage{will-change:auto}.composer #composer-cta{transition:none}}
 

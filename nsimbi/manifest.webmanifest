@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Nsimbi design concept",
-  "short_name": "Nsimbi demo",
-  "description": "Independent mobile design prototype. Simulated purchases only.",
+  "name": "Kamso",
+  "short_name": "Kamso demo",
+  "description": "Wallet, shops and payments. Simulated purchases in this preview.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
