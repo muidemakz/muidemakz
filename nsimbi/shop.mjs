@@ -1,3 +1,4 @@
+import {deliveryLocations,quoteDelivery} from './delivery-quote.mjs';
 import {startButtonLoading} from './button-feedback.mjs';
 import {showLoading} from './flow-motion.mjs';
 import {offers, currency,setPublishedOffers} from './shop-pricing.mjs';
@@ -23,12 +24,14 @@ const feedbackTimers=new WeakMap();
 let saved = {};
 try { saved = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
 let cart = Object.fromEntries(offers.filter(o => Number.isInteger(saved.cart?.[o.id]) && saved.cart[o.id]>0 && saved.cart[o.id]<=cartLimit).map(o=>[o.id,saved.cart[o.id]]));
+let deliveryLocation=typeof saved.deliveryLocation==='string'?saved.deliveryLocation:'';
 let address = typeof saved.address === 'string' ? saved.address : '';
 let buyerPhone=typeof saved.buyerPhone==='string'?saved.buyerPhone:'';
 let buyerEmail=typeof saved.buyerEmail==='string'?saved.buyerEmail:'';
 let buyerName = typeof saved.buyerName === 'string' ? saved.buyerName : '';
 let receipt = saved.receipt || null;
 if (!receipt) {try {receipt=JSON.parse(localStorage.getItem(key+':last-receipt'));} catch {}}
+let reviewedDeliveryQuote=saved.reviewedDeliveryQuote;
 let attempt = saved.attempt || null, reviewedPrices = saved.reviewedPrices, reviewedVersions=saved.reviewedVersions, paying = false;
 let shop,shopUnavailable=false, refreshing = false, screen = attempt && Object.keys(cart).length ? 'review' : 'catalogue', error = '';
 const currentPrice = item => shop.prices?.[item.id] ?? item.price*100;
@@ -52,7 +55,7 @@ function trimCart() {
   }
   return changed;
 }
-function persist() { try { sessionStorage.setItem(key,JSON.stringify({cart,address,buyerName,buyerPhone,buyerEmail,receipt,attempt,reviewedPrices,reviewedVersions})); } catch {} }
+function persist() { try { sessionStorage.setItem(key,JSON.stringify({cart,address,deliveryLocation,buyerName,buyerPhone,buyerEmail,receipt,attempt,reviewedPrices,reviewedVersions,reviewedDeliveryQuote})); } catch {} }
 const cartUnits=()=>Object.values(cart).reduce((total,quantity)=>total+quantity,0);
 const cartLabel=units=>`View cart, ${units} ${units===1?'item':'items'}`;
 function purchaseControls(product) {
@@ -78,7 +81,7 @@ function changeQuantity(action,item,target,value) {
   if(!product||!shop.items.includes(item))return;
   const card=target.closest('.buyer-product-tile');
   const first=offers.find(offer=>cart[offer.id]);
-  if(action==='add'&&first&&first.id!==item&&[first.id,item].includes(shop.promotion?.product)){
+  if(action==='add'&&first&&first.id!==item&&[first.id,item].includes(shop.promotedProduct)){
     const message='Check out the Smart Earn offer on its own.';
     if(card)showCardFeedback(card,message,product);
     else {error=message;render();}
@@ -233,7 +236,10 @@ function render() {
   const price = screen==='review' ? reviewPrice : currentPrice;
   const subtotal = items.reduce((n,o)=>n+price(o)*cart[o.id],0)/100;
   const digital=digitalOnly(items);
-  const delivery = digital||!items.length?0:Math.max(...items.map(item=>item.deliveryKobo??50000))/100;
+  const restricted=items.some(item=>Array.isArray(item.deliveryRates));
+  const locations=restricted?deliveryLocations(items):[];
+  const fee=screen==='review'&&Number.isInteger(reviewedDeliveryQuote)?reviewedDeliveryQuote:quoteDelivery(items,deliveryLocation);
+  const delivery=(fee??0)/100;
   const name = type === 'vendor' ? shop.name : shop.name + '’s shop';
   let body;
   if (screen === 'catalogue') {
@@ -243,11 +249,12 @@ function render() {
     })).join('')+'</div>':'<div class="store-empty"><h2>No products yet</h2><p>Check this shop again later.</p></div>';
   } else if (screen === 'cart') {
     body = '<h2>Your cart</h2>' + (items.length ? items.map(o=>'<div class="cart-line">'+offerArt(o,64)+'<div><strong>'+esc(o.title)+'</strong><small>'+currency(currentPrice(o)/100)+' each</small><div class="actions">'+button('Remove one','minus:'+o.id)+ '<span>'+cart[o.id]+'</span>'+button('Add one','add:'+o.id)+'</div></div></div>').join('') +
-      '<dl class="facts">'+(digital?fact('Delivery',items[0]?.format?items[0].format+' download':'PDF download'):fact('Delivery',currency(delivery)))+fact('Total',currency(subtotal+delivery))+'</dl>'+(refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','address',true)) : '<p>Your cart is empty.</p>') +
+      '<dl class="facts">'+(digital?fact('Delivery',items[0]?.format?items[0].format+' download':'PDF download'):fact('Delivery',fee===null?'Choose a location at checkout':currency(delivery)))+fact(fee===null?'Items subtotal':'Total',currency(subtotal+delivery))+'</dl>'+(refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','address',true)) : '<p>Your cart is empty.</p>') +
       (receipt ? button('View last order','receipt') : '') + button('Continue shopping','catalogue');
   } else if (screen === 'address') {
     body = (digital?'<h2>Contact details</h2>':'<h2>Delivery details</h2>')+'<label>Sample buyer name (optional)<input maxlength="80" id="buyer-name" value="'+esc(buyerName)+'" placeholder="e.g. Ada Okafor"></label>'+
       '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>Email (optional)<input type="email" autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label><p class="small muted">Use sample contact details. This preview shows updates on the receipt.</p>'+
+      (restricted?'<label>Delivery location<select id="delivery-location" '+checkoutFieldState('delivery-location')+'><option value="">Choose a location</option>'+locations.map(([key,{state,region}])=>'<option value="'+esc(key)+'" '+(key===deliveryLocation?'selected':'')+'>'+esc(region?region+', '+state:state+' (statewide)')+'</option>').join('')+'</select>'+checkoutFieldError('delivery-location')+'</label>'+(locations.length?'':'<p>No delivery location is available for all items in this cart.</p>'):'')+
       (digital?'':'<label>Use a sample address<input maxlength="140" id="address" '+checkoutFieldState('address')+' value="'+esc(address)+'" placeholder="12 Sample Street, Lagos">'+checkoutFieldError('address')+'</label>') +
       button('Review order','review',true)+button('Back to cart','cart');
   } else if (screen === 'review') {
@@ -269,6 +276,7 @@ function render() {
     (error?'<p role="alert">'+esc(error)+'</p>':'')+'</section>';
 }
 root.addEventListener('change',event=>{
+  if(event.target.id==='delivery-location'){deliveryLocation=event.target.value;delete checkoutErrors['delivery-location'];persist();render();root.querySelector('#delivery-location')?.focus();return;}
  const target=event.target;
  if(!target.matches('[data-quantity-for]'))return;
  const value=target.value.trim();
@@ -303,10 +311,15 @@ root.addEventListener('click',async e=>{
     if (!/^(?:\+?234|0)[789]\d{9}$/.test(buyerPhone.replace(/[\s()-]/g,'')))checkoutErrors['buyer-phone']='Enter a sample Nigerian mobile number.';
     if(buyerEmail.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim()))checkoutErrors['buyer-email']='Enter a valid email or leave it blank.';
     if (!digitalOnly(offers.filter(o=>cart[o.id]))&&!address.trim()) checkoutErrors.address='Enter a sample delivery address.';
+    const items=offers.filter(offer=>cart[offer.id]);
+    if(items.some(offer=>Array.isArray(offer.deliveryRates))&&!deliveryLocations(items).some(([key])=>key===deliveryLocation)){
+      checkoutErrors['delivery-location']='Choose a location served by all items in your cart.';
+    }
     const invalid=Object.keys(checkoutErrors)[0];
     if(invalid){render();root.querySelector('#'+invalid)?.focus();return;}
     {
       const selected=offers.filter(offer=>cart[offer.id]);
+      reviewedDeliveryQuote=quoteDelivery(selected,deliveryLocation);
       reviewedPrices=Object.fromEntries(selected.map(offer=>[offer.id,currentPrice(offer)]));
       reviewedVersions=Object.fromEntries(selected.filter(offer=>offer.version).map(offer=>[offer.id,offer.version]));
       screen='review';
@@ -318,7 +331,7 @@ root.addEventListener('click',async e=>{
     attempt ??= crypto.randomUUID();persist();paying=true;
     const stopLoading=startButtonLoading(target);
     try {
-      const response=await fetch('./api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({attempt,type,id,cart,prices:reviewedPrices,versions:reviewedVersions,buyerName,buyerPhone,buyerEmail,address})});
+      const response=await fetch('./api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({attempt,type,id,cart,prices:reviewedPrices,versions:reviewedVersions,buyerName,buyerPhone,buyerEmail,address,...(items.some(item=>Array.isArray(item.deliveryRates))?{deliveryLocation,deliveryQuote:reviewedDeliveryQuote}:{})})});
       if (response.status===409){
         const reason=await response.json();error=reason.error;attempt=null;reviewedPrices=undefined;reviewedVersions=undefined;screen='cart';
         if (reason.code==='cart_changed') {

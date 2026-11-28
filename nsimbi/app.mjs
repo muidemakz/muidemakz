@@ -89,9 +89,10 @@ async function publishVendorListings(changes,control){
       let publication='';
       if(publish){
         const delivery=listing.kind==='digital'||hasDeliveryOverride(listing)?{}:vendor.deliveryDefaults;
-        const publishedListing={...listing,...delivery};
+        const publishedListing={...listing,...delivery,deliveryOverride:hasDeliveryOverride(listing)};
         if(listing.kind!=='digital'&&Object.keys(validateDelivery(cleanDelivery(publishedListing))).length)throw Error('Set up delivery in Inventory before publishing '+listing.title+'.');
         const request={action:'publish',draft:listing.id,category:vendor.fields.category,listing:publishedListing};
+        if(listing.kind!=='digital'&&!hasDeliveryOverride(listing)&&vendor.deliveryGroups?.length)request.deliveryGroups=vendor.deliveryGroups;
         if(listing.kind==='digital'){
           const file=await readDigitalFile(listing.digitalFileId);
           if(!file)throw Error('Attach the product file to '+listing.title+' before publishing.');
@@ -125,7 +126,22 @@ async function publishVendorListings(changes,control){
     for(const choice of choices)choice.disabled=false;
   }
 }
-function saveDeliveryGroups(groups){
+let savingDeliveryGroups=false;
+async function saveDeliveryGroups(groups){
+ if(savingDeliveryGroups)return;
+ savingDeliveryGroups=true;
+ const alert=document.querySelector('#vendor-delivery-group-form [role=alert]');
+ try {
+   await earn.recordSampleVerification();
+   await earn.vendorPreview(vendor.type==='group'?vendor.fields.entity:vendor.fields.name);
+   await catalogueAction({action:'delivery-rates',groups});
+ }catch(error){
+   if(alert)alert.textContent=error.message||'Could not save delivery settings.';
+   else announce('Could not save delivery settings.');
+   return;
+ }finally{savingDeliveryGroups=false;}
+ void loadPublishedCatalogue();
+
  const first=groups[0];
  const deliveryDefaults=first?cleanDelivery({...first,coverage:first.regions.join(', ')}):cleanDelivery(null);
  if(saveVendor({...vendor,deliveryGroups:groups,deliveryDefaults})){

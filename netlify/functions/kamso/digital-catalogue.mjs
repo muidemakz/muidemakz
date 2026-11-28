@@ -6,7 +6,32 @@ import {inspectDigitalFile} from './digital-listing-files.mjs';
 export const maxCatalogueRequest=14*1024*1024;
 const identifier=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
+function normalizeDeliveryRates(groups) {
+ if (!Array.isArray(groups)) throw RangeError('Choose delivery locations.');
+   if (groups.length > 100) throw RangeError('Use at most 100 delivery rates.');
+   const locations = new Set();
+   return groups.map(group => {
+    if (!group || Object.keys(validateDelivery({...group,coverage:''})).length || !Array.isArray(group.regions) ||
+        group.regions.length > 50 || group.regions.some(region => typeof region !== 'string' || !region.trim() || region.length > 80)) {
+      throw RangeError('Check your delivery locations and rates.');
+    }
+    const regions = group.regions.map(region => region.trim());
+    for (const region of regions.length ? regions : ['']) {
+      const key = JSON.stringify([group.deliveryState, region]);
+      if (locations.has(key)) throw RangeError('Set only one rate per delivery location.');
+      locations.add(key);
+    }
+    return {state:group.deliveryState,regions,feeKobo:Math.round(Number(group.delivery)*100)};
+   });
+}
+
 export function digitalCatalogue(db){
+ db.exec('CREATE TABLE IF NOT EXISTS vendor_delivery_rates (vendor TEXT PRIMARY KEY, rates TEXT NOT NULL)');
+ const currentRates=db.prepare('SELECT rates FROM vendor_delivery_rates WHERE vendor=?');
+ function saveDeliveryRates(vendor,groups){
+  const rates=normalizeDeliveryRates(groups);
+  db.prepare('INSERT INTO vendor_delivery_rates VALUES (?,?) ON CONFLICT(vendor) DO UPDATE SET rates=excluded.rates').run(vendor,JSON.stringify(rates));
+ }
  db.exec(`CREATE TABLE IF NOT EXISTS catalogue_entries (
    id TEXT PRIMARY KEY, vendor TEXT NOT NULL, draft TEXT NOT NULL, latest TEXT NOT NULL, published INTEGER NOT NULL,
    UNIQUE(vendor,draft));
@@ -16,8 +41,13 @@ export function digitalCatalogue(db){
  if(!db.prepare('PRAGMA table_info(catalogue_entries)').all().some(column=>column.name==='stock_remaining')){
   db.exec('ALTER TABLE catalogue_entries ADD COLUMN stock_remaining INTEGER');
  }
- const publicOffer=row=>row?{id:row.offer,version:row.id,...JSON.parse(row.details),
-  ...(Number.isInteger(row.stock_remaining)?{stock:row.stock_remaining}:{})}:undefined;
+ function publicOffer(row){
+  if(!row)return undefined;
+  const {deliveryOverride,...details}=JSON.parse(row.details);
+  const stored=details.kind==='physical'&&!deliveryOverride&&currentRates.get(details.vendorId);
+  if(stored)details.deliveryRates=JSON.parse(stored.rates);
+  return {id:row.offer,version:row.id,...details,...(Number.isInteger(row.stock_remaining)?{stock:row.stock_remaining}:{})};
+ }
  const selectLatest='SELECT v.*, e.stock_remaining FROM catalogue_entries e JOIN catalogue_versions v ON v.id=e.latest';
  const byId=(id,version)=>{
   if(version)return publicOffer(db.prepare('SELECT v.*, e.stock_remaining FROM catalogue_versions v JOIN catalogue_entries e ON e.id=v.offer WHERE v.offer=? AND v.id=?').get(id,version));
@@ -63,6 +93,13 @@ export function digitalCatalogue(db){
    Object.assign(details,{...(declaredStock===null?{}:{stock:declaredStock}),deliveryKobo:Math.round(Number(listing.delivery)*100),
     deliveryState:listing.deliveryState,coverage:listing.coverage});
   }
+  if (!digital && fields.deliveryOverride === true) {
+   details.deliveryOverride=true;
+   details.deliveryRates=[{state:listing.deliveryState,regions:[],feeKobo:details.deliveryKobo}];
+  }
+  if (!digital && !details.deliveryOverride && Array.isArray(input.deliveryGroups) && input.deliveryGroups.length) {
+   details.deliveryRates = normalizeDeliveryRates(input.deliveryGroups);
+  }
   if(listing.profitSharing==='on')details.smartEarn={marginKobo:readShopPrice(listing.sharedMargin),basePercent:Number(listing.basePercent),
     threshold:Number(listing.threshold),upperPercent:Number(listing.upperPercent)};
   const encoded=JSON.stringify(details);
@@ -98,5 +135,5 @@ export function digitalCatalogue(db){
  function consumeStock(id,quantity){
   return Boolean(db.prepare('UPDATE catalogue_entries SET stock_remaining=stock_remaining-? WHERE id=? AND published=1 AND stock_remaining>=?').run(quantity,id,quantity).changes);
  }
- return {live,byId,byVendor,publish,withdraw,fileFor,consumeStock};
+ return {live,byId,byVendor,publish,withdraw,fileFor,consumeStock,saveDeliveryRates};
 }

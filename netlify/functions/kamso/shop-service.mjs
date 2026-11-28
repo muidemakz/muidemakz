@@ -82,7 +82,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
       const shop=type==='campaign' ? orders.campaignShop(id) : getShop(type,id);
       if(!shop)return json(404,{error:'Shop unavailable'});
       const {vendorAccount,promotion,...visibleShop}=shop;
-      return json(200,{...visibleShop,offers:shop.offers||shop.items.map(id=>lookup(id)).filter(Boolean)});
+      return json(200,{...visibleShop,promotedProduct:promotion?.product,offers:shop.offers||shop.items.map(id=>lookup(id)).filter(Boolean)});
     }
     if (req.method !== 'POST' || req.headers.origin !== (origin||'http://' + req.headers.host) ||
         !req.headers['content-type']?.startsWith('application/json')) return json(403,{error:'Request unavailable'});
@@ -98,6 +98,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
       const vendor=vendorPreview(cookie);
       if(!vendor||!access(cookie)?.verified)return json(403,{error:'Complete sample identity verification and open your vendor shop first.'});
       try{
+        if(value?.action==='delivery-rates'){catalogue.saveDeliveryRates(vendor.id,value.groups);return json(200,{saved:true});}
         if(value?.action==='publish')return json(200,await catalogue.publish(vendor,value));
         if(value?.action==='withdraw'){catalogue.withdraw(vendor.id,value.id);return json(200,{withdrawn:true});}
         return json(400,{error:'Unknown catalogue action.'});

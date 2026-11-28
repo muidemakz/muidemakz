@@ -1,3 +1,4 @@
+import {deliveryLocations,quoteDelivery} from './delivery-quote.mjs';
 import {randomUUID} from 'node:crypto';
 import {offerById, validShopPrice, hasProfitSharing, campaignSplit, CAMPAIGN_FEE, MAX_CAMPAIGN_CREDITS} from './shop-pricing.mjs';
 import {fulfillmentChoices,orderStatus,returnLabels} from './order-status.mjs';
@@ -102,11 +103,13 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     const reviewed=lines.map(l=>input.prices?.[l.id]);
     const versions=lines.map(line=>input.versions?.[line.id]);
     const fingerprint=JSON.stringify(versions.some(Boolean)?[...cartKey,reviewed,versions]:[...cartKey,reviewed]);
+    const deliveryLocation=shortText(input.deliveryLocation,160);
+    const paymentFingerprint=deliveryLocation?JSON.stringify([fingerprint,deliveryLocation,input.deliveryQuote]):fingerprint;
     db.exec('BEGIN IMMEDIATE');
     try {
       const previous=db.prepare('SELECT request,record FROM orders WHERE attempt=?').get(input.attempt);
       if (previous) {
-        if (previous.request!==fingerprint && previous.request!==JSON.stringify(cartKey)) invalid('This payment attempt belongs to another cart.');
+        if (previous.request!==paymentFingerprint && previous.request!==JSON.stringify(cartKey)) invalid('This payment attempt belongs to another cart.');
         db.exec('COMMIT');
         return receipt(JSON.parse(previous.record));
       }
@@ -143,10 +146,14 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
         invalid('A price changed. Review the updated total before confirming.','cart_changed');
       }
       const subtotal=lines.reduce((n,l)=>n+l.unitKobo*l.quantity,0);
-      const paid=clock(),deliveryKobo=digital?0:Math.max(...[...cartOffers.values()].map(offer=>offer.deliveryKobo??50000));
+      const deliveryKobo=quoteDelivery([...cartOffers.values()],deliveryLocation);
+      const location = deliveryLocations([...cartOffers.values()]).find(([key]) => key === deliveryLocation)?.[1];
+      if(deliveryKobo===null || (deliveryLocation && !location))invalid('Choose a delivery location served by every item in your cart.','cart_changed');
+      if(deliveryLocation && input.deliveryQuote!==deliveryKobo)invalid('The delivery fee changed. Review your order again.','cart_changed');
+      const paid=clock();
       const order={id:randomUUID(),channel:c?'campaign':input.type,sourceId:c?.id||input.id,vendor:first.vendorName||(shop.vendorAccount?shop.name:demoVendor[1].name),lines,paid,returnUntil:digital?null:paid+2*day,
         ...(digital?{digitalProduct:lines[0].id,digitalVersion:first.version||''}:{}),deliveryKobo,totalKobo:subtotal+deliveryKobo,split:null,feePolicy:'Direct vendor demo sale',
-        buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140)},
+        buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140),...(location?{deliveryLocation:[location.region,location.state].filter(Boolean).join(', ')}: {})},
         paymentMethod:'Demo payment',trackingKey:randomUUID(),vendorAccount:first.vendorId||shop.vendorAccount||null,
         fulfillment:digital?{status:'delivered',events:[{status:'delivered',at:paid,source:'Kamso'}]}:{status:'awaiting-dispatch',events:[]}};
       const reseller=c?getShop('reseller',c.shop):input.type==='reseller'?shop:null;
@@ -167,7 +174,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
         if(Number.isInteger(cartOffers.get(line.id).stock)&&!consumeStock(line.id,line.quantity))
           invalid('Stock changed. Review the available quantities.','cart_changed');
       }
-      db.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?)').run(order.id,input.attempt,fingerprint,c?.shop || (input.type==='reseller'?shop.id:null),vendorId,JSON.stringify(order));
+      db.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?)').run(order.id,input.attempt,paymentFingerprint,c?.shop || (input.type==='reseller'?shop.id:null),vendorId,JSON.stringify(order));
       db.exec('COMMIT');
       return receipt(order);
     } catch (e) {db.exec('ROLLBACK');throw e;}

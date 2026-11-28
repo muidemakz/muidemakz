@@ -15,7 +15,7 @@ export function deliveryPage(groups,{IB,Button}){
  (states.length?states.map(state=>'<section class="order-card"><h2>'+esc(state)+'</h2>'+groups.filter(group=>group.deliveryState===state).map(group=>
  '<div class="delivery-group"><p><strong>'+formatFee(group.delivery)+'</strong><br>'+esc(group.regions.join(', ')||'Statewide')+'</p>'+
  Button('Edit','vendor-delivery-group:'+group.id,'quiet')+'</div>').join('')+'</section>').join(''):'<p class="muted">No delivery locations yet.</p>')+
- '<p class="small muted">The first saved rate applies by default in this preview.</p></div><footer class="floating-action-bar"><div class="action-bar-buttons">'+Button('Add location','vendor-delivery-group','primary','Plus')+'</div></footer></section>';
+ '<p class="small muted">These rates apply to published listings that use your shop delivery settings.</p></div><footer class="floating-action-bar"><div class="action-bar-buttons">'+Button('Add location','vendor-delivery-group','primary','Plus')+'</div></footer></section>';
 }
 export function deliveryAddPage(draft,{IB,Button}){
  const {body,actions}=deliveryGroupSheet(null,draft.state,{Button,fee:draft.fee});
