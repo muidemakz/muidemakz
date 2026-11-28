@@ -480,6 +480,9 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
           tiles?'<div class="product-grid">'+tiles+'</div>':emptyState({icon:'Search',title:'No matching products',detail:'Try another name, product type or category.'},{Icon})}</div>`:
           emptyState({icon:'ShoppingBag',title:'Add your first product',detail:'Choose an offer, set your price, then share your shop link.'},{Icon}))+floatingAdd+'</section>';
   }
+  function smartOfferHeader(offer,detail){
+    return '<section class="smart-feature smart-offer-header"><div class="smart-offer-thumbnail">'+offerArt(offer,64)+'</div><div><h2>'+esc(offer.title)+'</h2><p>'+esc(detail)+'</p></div></section>';
+  }
   function view(page, id) {
     const state = restoreEarn(read());
     const active=campaignFor(state);
@@ -549,7 +552,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     }
     if(page==='earn-offer-intro'&&hasProfitSharing(offer)){
       const terms=offer.smartEarn;
-      return {title:'Smart Earn offer',body:'<section class="smart-feature"><h2>'+esc(offer.title)+'</h2><p>Promote this product for seven days to help bring more buyers to your shop.</p></section><dl>'+Fact('Campaign price in your shop',currency(offer.price))+Fact('Vendor profit available to share',currency(terms.marginKobo/100))+Fact('Your starting share before fees',terms.basePercent+'%')+'</dl><p class="muted">Review your estimated earnings and fees before starting.</p>',actions:Button('Review offer','earn-confirm-offer:'+id)};
+      return {title:'Smart Earn offer',body:smartOfferHeader(offer,'Promote this product for seven days to help bring more buyers to your shop.')+'<dl>'+Fact('Campaign price in your shop',currency(offer.price))+Fact('Vendor profit available to share',currency(terms.marginKobo/100))+Fact('Your starting share before fees',terms.basePercent+'%')+'</dl><p class="muted">Review your estimated earnings and fees before starting.</p>',actions:Button('Review offer','earn-confirm-offer:'+id)};
     }
     if ((page === 'earn-review' || page === 'earn-product-review') && hasProfitSharing(offer)) {
       const terms=offer.smartEarn;
@@ -557,7 +560,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       const split=campaignSplit(terms,1,0,fee);
       const cap=Math.min(smartAccess?.credits||0,MAX_CAMPAIGN_CREDITS);
       const tier=terms.threshold?`After ${terms.threshold} units, your share rises to ${terms.upperPercent}% of the shared profit on each additional unit. `:'';
-      return {title:'Review campaign',body:'<section class="smart-feature"><h2>' + esc(offer.title) + '</h2><p>See what you could earn on a completed sale.</p></section><dl>' + Fact('Sale price',currency(offer.price)) + Fact('Shared profit per unit',currency(terms.marginKobo/100)) +
+      return {title:'Review campaign',body:smartOfferHeader(offer,'See what you could earn on a completed sale.')+'<dl>' + Fact('Sale price',currency(offer.price)) + Fact('Shared profit per unit',currency(terms.marginKobo/100)) +
         Fact('Your starting share ('+terms.basePercent+'%)',currency(split.grossKobo/100)) + '<div class="fact"><dt data-credit-fee-label>Kamso fee ('+fee+'% of share)</dt><dd data-credit-fee>'+currency(split.cutKobo/100)+'</dd></div>' +
         Fact('Sale fee per completed order',currency(split.saleFeeKobo/100)) + '<div class="fact total"><dt>Net on a one unit sale</dt><dd data-credit-net>'+currency(split.resellerNetKobo/100)+'</dd></div>' + '</dl><p>'+tier+'The sale fee applies once per completed order. This campaign runs for seven days.</p>'+
         `<div class="form-field"><label for="campaign-credits">Use credits</label>

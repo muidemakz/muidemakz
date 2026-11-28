@@ -429,3 +429,8 @@ button.campaign-summary:active{background:var(--tint)}
 .vendor-wallet-sales .earn-period-trigger {position:absolute;top:12px;right:34px}
 .delivery-settings-content {display:grid;align-content:start;gap:12px}
 .delivery-settings-content > :is(h2,p) {margin:0}
+
+.smart-feature.smart-offer-header{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.smart-offer-thumbnail{width:56px;height:56px;overflow:hidden;border-radius:10px;background:var(--surface)}
+.smart-offer-thumbnail img,.smart-offer-thumbnail .offer-file-art{display:block;width:100%;height:100%;object-fit:cover}
+.smart-offer-header h2{margin-top:0}

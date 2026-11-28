@@ -6,7 +6,7 @@ import {publicAccount,readPreviewAccount,isEmail,validUsername,verifyPreviewEmai
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
 import {TOUR_KEY,tourView,nextTourStep} from './onboarding-view.mjs';
 import {vendorShopPage,vendorShopTabs,vendorInventoryTypes} from './vendor-shop-view.mjs';
-import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=profit-sharing-1';
+import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=profit-sharing-2';
 import {restoreEnrollment,enrolled,acceptEnrollment,enrollmentKey,earnBanner,enrollmentPage} from './earn-enrollment.mjs';
 import {categories,offerById} from './shop-pricing.mjs';
 import {electricityLabel,electricityLookup,sampleElectricityId} from './bills-catalogue.mjs';
