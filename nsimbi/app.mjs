@@ -6,7 +6,7 @@ import {publicAccount,readPreviewAccount,isEmail,validUsername,verifyPreviewEmai
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
 import {TOUR_KEY,tourView,nextTourStep} from './onboarding-view.mjs';
 import {vendorShopPage,vendorShopTabs,vendorInventoryTypes} from './vendor-shop-view.mjs';
-import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs';
+import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=profit-sharing-1';
 import {restoreEnrollment,enrolled,acceptEnrollment,enrollmentKey,earnBanner,enrollmentPage} from './earn-enrollment.mjs';
 import {categories,offerById} from './shop-pricing.mjs';
 import {electricityLabel,electricityLookup,sampleElectricityId} from './bills-catalogue.mjs';
@@ -1889,6 +1889,19 @@ function watchSuccessMessages(){
  for(const el of thread.querySelectorAll('[data-celebration-id]')){const t=M.findTask(state,el.dataset.celebrationId);if(t?.successDismissed)successObserver.observe(el);}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchSuccessMessages();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!unlocked||sheet||!['shop','catalogue'].includes(view)||access.role!=='reseller'||!hasEarnAccess('reseller'))return;
+  const initialView=view;
+  const page=app.querySelector('.commerce-page');
+  const originalItem=shopItem;
+  void Promise.all([loadPublishedCatalogue(),earn.refreshSmartAccess()]).then(()=>{
+    if(view!==initialView||shopItem!==originalItem||sheet)return;
+    const current=app.querySelector('.commerce-page')||page;
+    const scroll=current?.querySelector('.commerce-item-scroll')?.scrollTop;
+    render({scroll:false});
+    if(Number.isFinite(scroll))app.querySelector('.commerce-item-scroll')?.scrollTo({top:scroll});
+  });
+});
 
 function rewardHint(){const r=R.rewardStatus(state);return r.claimed?'':r.unlocked?'Your reward is ready. Tap your name to receive it.':r.taps>0?'Keep tapping · '+Math.floor(r.taps/R.REWARD_TAPS*100)+'%':'';}
 function updateRewardHint(){const r=R.rewardStatus(state);app.querySelector('.reward-name-wrap')?.classList.toggle('is-tapping',r.taps>0&&!r.unlocked);if(r.claimed||r.unlocked)app.querySelector('.reward-discovery')?.remove();const hint=app.querySelector('#reward-hint');if(hint)hint.textContent=rewardHint();app.querySelector('.reward-name-wrap')?.style.setProperty('--reward-progress',r.claimed?0:r.taps/R.REWARD_TAPS);}

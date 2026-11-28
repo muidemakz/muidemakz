@@ -423,11 +423,12 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       const image=offer.version?'':'./assets/products/'+offer.id+'.jpg';
       const saved=!readOnly&&state.shop.includes(item);
       const campaign=campaignFor(state);
+      const pending=saved&&smartAccess?.pendingItems?.includes(item);
       const eligible=hasProfitSharing(offer);
-      const campaignAction=campaign?.offer===item&&eligible&&saved?Button('View campaign','earn-product-campaign:'+item,'quiet'):
+      const campaignAction=pending?'':campaign?.offer===item&&eligible&&saved?Button('View campaign','earn-product-campaign:'+item,'quiet'):
         !campaign&&eligible&&saved?Button('Smart Earn','earn-product-review:'+item,'quiet'):'';
       const campaignNote=campaign&&eligible?(campaign.offer===item?'This product is in your active Smart Earn campaign.':'Another product is in your active Smart Earn campaign.'):
-        eligible?(saved?'Promote this product in a 7 day Smart Earn campaign.':'Add this product to My shop to use it for Smart Earn.'):'Smart Earn is unavailable for this product.';
+        eligible?(saved?'Start a campaign to use the campaign price. Until then, buyers see your regular shop price.':'Add this product to My shop to use it for Smart Earn.'):'Smart Earn is unavailable for this product.';
       const priceAction=Button(saved?'Edit price':'Add to my shop',(saved?'earn-edit:':'earn-detail:')+item,'primary');
       const digital=offer.kind==='digital'?'<section class="order-card"><h2>Digital download</h2><p>Download available from the paid receipt.</p><p>'+esc(offer.licence)+'</p>'+(offer.support?'<p>Support: '+esc(offer.support)+'</p>':'')+'</section>':'';
       const delivery=offer.kind==='physical'?'<section class="order-card"><h2>Availability and delivery</h2><dl>'+Fact('Stock',offer.stock==null?'Stock not tracked':offer.stock?offer.stock+(offer.stock===1?' unit':' units'):'Sold out')+Fact('Delivery area',[offer.coverage,offer.deliveryState].filter(Boolean).join(', '))+Fact('Delivery fee',currency(offer.deliveryKobo/100))+'</dl></section>':'';
@@ -437,8 +438,8 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
         `<div class="commerce-item-scroll"><div class="product-photo product-detail-photo" style="--product-image:url('${image}')">
         ${offerArt(offer)}
         <div class="product-detail-caption"><h2>${esc(name)}</h2>${variant.length?`<p>${esc(variant.join(' · '))}</p>`:''}</div></div><dl>`+Fact('Supply price',currency(offer.supplyKobo/100))+
-        (saved?Fact('Your shop price',currency(state.prices[item]/100)):'')+'</dl>'+
-        (saved&&smartAccess?.pendingItems?.includes(item)?'<section class="order-card"><h2>Vendor update</h2><p>This listing is paused in your shop until you accept the updated terms.</p>'+Button('Review updated terms','earn-updated-offer:'+item,'quiet')+'</section>':'')+digital+delivery+(eligible&&saved?'<section class="order-card smart-feature"><h2>Smart Earn</h2><p>'+campaignNote+'</p></section>':'')+(readOnly?'':'<h2>Your shop sales</h2>'+stats) +
+        (saved?Fact('Your shop price',currency(state.prices[item]/100)):'')+(saved&&eligible&&campaign?.offer===item?Fact('Active campaign price',currency(offer.price)):'')+'</dl>'+
+        (pending?'<section class="order-card"><h2>Vendor update</h2><p>This listing is paused in your shop until you accept the updated terms.</p>'+Button('Review updated terms','earn-updated-offer:'+item,'quiet')+'</section>':'')+digital+delivery+(eligible&&saved&&!pending?'<section class="order-card smart-feature"><h2>Smart Earn available</h2><p>'+campaignNote+'</p></section>':'')+(readOnly?'':'<h2>Your shop sales</h2>'+stats) +
         '</div>'+
         (readOnly?'':`<footer class="floating-action-bar product-detail-actions">
           <div class="action-bar-buttons">${campaignAction}${priceAction}</div>
@@ -544,7 +545,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     }
     if(page==='earn-updated-offer'&&offer?.version){
       const price=Math.max(state.prices[id]||0,offer.supplyKobo);
-      return {title:'Review updated listing',body:'<h2>'+esc(offer.title)+'</h2><p>The vendor updated this listing. It is paused in your shop until you approve the current terms.</p><dl>'+Fact('Supply price',amount(offer.supplyKobo))+Fact('Your shop price',amount(price))+Fact('Profit sharing',hasProfitSharing(offer)?'Available':'Unavailable')+'</dl><p class="field-error" id="updated-offer-error" role="alert"></p>',actions:Button('Accept update','earn-accept-update:'+id)};
+      return {title:'Review updated listing',body:'<h2>'+esc(offer.title)+'</h2><p>The vendor updated this listing. It is paused in your shop until you approve the current terms.</p><dl>'+Fact('Supply price',amount(offer.supplyKobo))+Fact('Your shop price',amount(price))+Fact('Profit sharing',hasProfitSharing(offer)?'Available':'Unavailable')+(hasProfitSharing(offer)?Fact('Smart Earn campaign price',currency(offer.price))+Fact('Shared profit per unit',amount(offer.smartEarn.marginKobo))+Fact('Starting share',offer.smartEarn.basePercent+'%'):'')+'</dl><p class="field-error" id="updated-offer-error" role="alert"></p>',actions:Button('Accept update','earn-accept-update:'+id+':'+offer.version)};
     }
     if(page==='earn-offer-intro'&&hasProfitSharing(offer)){
       const terms=offer.smartEarn;
@@ -593,6 +594,8 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
   }
   async function act(action,id,open,report,control) {
     if (busy) return;
+    const [acceptId,acceptedVersion]=action==='earn-accept-update'?id.split(':'):[];
+    if(acceptId)id=acceptId;
     const state = restoreEarn(read());
     if(action==='earn-remove-review'&&state.shop.includes(id)){open(action,id);return;}
     if (['earn-detail','earn-edit'].includes(action) && offerById(id)) {
@@ -625,11 +628,11 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       }
       if(action==='earn-accept-update'&&state.shop.includes(id)){
         const current=offerById(id);
-        if(!current?.version)return;
+        if(!current?.version||!acceptedVersion)return;
         const next={...state,prices:{...state.prices,[id]:Math.max(state.prices[id]||0,current.supplyKobo)}};
-        try{await publish(next,{acceptOffer:id,acceptVersion:current.version});}
+        try{await publish(next,{acceptOffer:id,acceptVersion:acceptedVersion});}
         catch{const error=document.querySelector('#updated-offer-error');if(error)error.textContent='Could not accept these terms. Refresh and try again.';return;}
-        write(next);await refreshSmartAccess();open('earn-price-saved');report('Listing is available in your shop again.');return;
+        write(next);await refreshSmartAccess();open('earn-price-saved');report(hasProfitSharing(current)?'Update accepted. Smart Earn is available for this product.':'Listing is available in your shop again.');return;
       }
       if(action==='earn-confirm-offer'){open('earn-review',id);return;}
       if(action==='earn-product-review'||action==='earn-review'){
