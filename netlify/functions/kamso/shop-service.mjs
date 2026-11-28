@@ -123,6 +123,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
           res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':"attachment; filename*=UTF-8''"+encoded,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
           res.end(file.bytes);return;
         }
+        if(value?.action==='request-support')return json(200,orders.requestSupport(value));
         if(value?.action==='request-return')return json(200,orders.requestReturn(value));
         const preview=vendorPreview(cookie);
         if(!preview||!['update','acknowledge-return','decide-return'].includes(value?.action))return json(403,{error:'Vendor access required.'});

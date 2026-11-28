@@ -184,7 +184,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     const sql=role==='vendor'?"SELECT record FROM orders WHERE json_extract(record,'$.vendorAccount')=?":'SELECT record FROM orders WHERE shop=?';
     const scope=role==='vendor'?vendorAccount:ownerShop(owner)?.id || '';
     return db.prepare(sql+' ORDER BY rowid DESC').all(scope).map(r=>{
-      const {trackingKey,vendorAccount,buyer,...publicOrder}=JSON.parse(r.record);
+      const {trackingKey,vendorAccount,buyer,supportTicket,supportDescription,...publicOrder}=JSON.parse(r.record);
       const result={...publicOrder,buyer:role==='vendor'?buyer:buyer?.name?{name:buyer.name}:undefined};
       if(role==='vendor'&&result.channel!=='vendor'){
         const vendorKobo=result.split?.vendorKobo;
@@ -249,9 +249,21 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!row)invalid('Tracking unavailable.');
     return row;
   }
+  function requestSupport(input) {
+    const row=buyerOrder(input);
+    const order=JSON.parse(row.record);
+    if(order.supportTicket)return order.supportTicket;
+    const category=shortText(input.category,24),description=shortText(input.description,500);
+    if(!['delivery','payment','product','other'].includes(category)||!description)invalid('Choose an issue and enter a description.');
+    order.supportTicket={reference:'SUP-'+row.id,status:'Open',category,at:clock()};
+    order.supportDescription=description;
+    const saved=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),row.id,row.record);
+    if(!saved.changes)invalid('The order changed. Reopen tracking and try again.');
+    return order.supportTicket;
+  }
   function tracking(input) {
-    const {paid,fulfillment,returnUntil,returnRequest,vendorAccount,digitalProduct}=JSON.parse(buyerOrder(input).record);
-    return {paid,fulfillment,returnUntil,returnRequest,digital:Boolean(digitalProduct),returnsEnabled:Boolean(vendorAccount&&!digitalProduct)};
+    const {paid,fulfillment,returnUntil,returnRequest,supportTicket,vendorAccount,digitalProduct}=JSON.parse(buyerOrder(input).record);
+    return {paid,fulfillment,returnUntil,returnRequest,supportTicket,digital:Boolean(digitalProduct),returnsEnabled:Boolean(vendorAccount&&!digitalProduct)};
   }
   function digitalDownload(input){
     const order=JSON.parse(buyerOrder(input).record);
@@ -273,5 +285,5 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!result.changes)invalid('The order changed. Reopen tracking and try again.');
     return order.returnRequest;
   }
-  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,updateFulfillment,tracking,digitalDownload,requestReturn,acknowledgeReturn,decideReturn};
+  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,updateFulfillment,tracking,digitalDownload,requestReturn,requestSupport,acknowledgeReturn,decideReturn};
 }

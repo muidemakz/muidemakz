@@ -139,14 +139,27 @@ function changeQuantity(action,item,target,value) {
 const checkoutErrors={};
 const checkoutFieldError=id=>`<small class="store-field-error" id="${id}-error" ${checkoutErrors[id]?'':'hidden'}>${esc(checkoutErrors[id]||'')}</small>`;
 const checkoutFieldState=id=>`aria-invalid="${Boolean(checkoutErrors[id])}" aria-describedby="${id}-error"`;
-function trackingContent(order){
+function orderStatusContent(order){
   const timeline=trackingTimeline(order,renderIcon);
   const decision=order.returnRequest?.decision;
   if(decision)return timeline+`<section class="store-return"><h3>${decision.kind==='refund'?'Demo refund recorded':'Return declined'}</h3><p>${esc(decision.reason)}</p>${decision.kind==='refund'?'<p>'+currency(decision.amountKobo/100)+' · '+esc(decision.reference)+'</p>':''}<p>Case reference: ${esc(order.returnRequest.reference||'RET-'+receipt.id)}</p></section>`;
   if(order.returnRequest)return timeline+`<section class="store-return"><h3>Return requested</h3><p>${esc(returnLabels[order.returnRequest.reason]||'Other issue')}. ${order.returnRequest.reviewedAt!=null?'The vendor has acknowledged your request and is reviewing it.':'Your request is with the vendor.'}</p>${order.returnRequest.reference?`<p>Case reference: ${esc(order.returnRequest.reference)}</p>`:""}</section>`;
   if(!order.returnsEnabled)return timeline;
-  if(order.fulfillment?.status==='delivered'&&Date.now()>=order.returnUntil)return timeline+'<section class="store-return"><h3>Returns</h3><p>The return window has closed. Contact support with your order reference if you still need help.</p></section>';
+  if(order.fulfillment?.status==='delivered'&&Date.now()>=order.returnUntil)return timeline+'<section class="store-return"><h3>Returns</h3><p>The return window has closed. You can still open a support ticket.</p></section>';
   return timeline+`<button class="button quiet store-return-trigger" type="button" data-return-screen="request">Request a return</button>`;
+}
+function trackingContent(order){
+  const support=order.supportTicket
+    ? '<section class="store-return"><h3>Support ticket open</h3><p>'+esc(order.supportTicket.reference)+'</p><p>This preview records your ticket. A support team is not connected.</p></section>'
+    : '<button class="button quiet store-return-trigger" type="button" data-return-screen="support">Get help with this order</button>';
+  return orderStatusContent(order)+support;
+}
+function supportForm(){
+  return `<section class="store-return"><p>Order ${esc(receipt.id)}</p><form id="store-support-form">
+    <label>Issue<select name="category" required><option value="">Choose an issue</option><option value="delivery">Delivery</option><option value="payment">Payment</option><option value="product">Product</option><option value="other">Something else</option></select></label>
+    <label>Describe the issue<textarea name="description" maxlength="500" rows="3" required></textarea></label>
+    <p class="error" role="status"></p><button class="button primary" type="submit">Create ticket</button></form>
+    <button class="button quiet" type="button" data-return-screen="tracking">Back to tracking</button></section>`;
 }
 function returnForm(){
   return `<section class="store-return"><p>This request covers the entire order.</p><p class="small">Order ${esc(receipt.id)}</p><form id="store-return-form"><label>Reason<select name="reason" required><option value="">Choose a reason</option>${Object.entries(returnLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
@@ -181,12 +194,13 @@ async function showTracking() {
   body.addEventListener('click',event=>{
     const mode=event.target.closest('[data-return-screen]')?.dataset.returnScreen;
     if(!mode)return;
-    title.textContent=mode==='request'?'Request a return':'Track order';
-    body.innerHTML=mode==='request'?returnForm():trackingContent(latest);
+    title.textContent=mode==='request'?'Request a return':mode==='support'?'Get help with this order':'Track order';
+    body.innerHTML=mode==='request'?returnForm():mode==='support'?supportForm():trackingContent(latest);
     body.querySelector('select,[data-return-screen]')?.focus();
   });
   body.addEventListener('submit',async event=>{
-    if(event.target.id!=='store-return-form')return;
+    const support=event.target.id==='store-support-form';
+    if(!support&&event.target.id!=='store-return-form')return;
     event.preventDefault();
     const form=event.target;
     const submit=form.querySelector('[type="submit"]');
@@ -196,15 +210,16 @@ async function showTracking() {
     feedback.textContent='Sending request…';
     try{
       const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'request-return',id:receipt.id,key:receipt.trackingKey,...Object.fromEntries(new FormData(form))})});
+        body:JSON.stringify({action:support?'request-support':'request-return',id:receipt.id,key:receipt.trackingKey,...Object.fromEntries(new FormData(form))})});
       const result=await response.json();
       if(!response.ok){feedback.textContent=result.error||'Could not send the request. Try again.';return;}
-      receipt={...receipt,returnRequest:result};
+      const field=support?'supportTicket':'returnRequest';
+      receipt={...receipt,[field]:result};
       try{localStorage.setItem(key+':last-receipt',JSON.stringify(receipt));}catch{}
-      latest={...latest,returnRequest:result};
+      latest={...latest,[field]:result};
       title.textContent='Track order';
       body.innerHTML=trackingContent(latest);
-      const confirmation=body.querySelector('.store-return h3');
+      const confirmation=support ? [...body.querySelectorAll('.store-return h3')].at(-1) : body.querySelector('.store-return h3');
       confirmation.tabIndex=-1;confirmation.focus();
     }catch{feedback.textContent='Could not send the request. Try again.';}
     finally{stopLoading();}
