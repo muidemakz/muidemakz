@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {createShopService} from './shop-service.mjs';
 
 const base='/nsimbi/api/';
-const routes=new Set(['shop','orders','campaign','smart-earn','vendor-preview','fulfillment']);
+const routes=new Set(['shop','catalogue','orders','campaign','smart-earn','vendor-preview','fulfillment']);
 const key='shops.sqlite';
 const json=(body,status)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export function createPreviewAPI(store){
@@ -22,7 +22,7 @@ export function createPreviewAPI(store){
     if(writing&&request.body){
       for await(const chunk of request.body.pipeThrough(new TextDecoderStream())){
         body+=chunk;
-        if(body.length>4096)return json({error:'Request is too large'},413);
+        if(body.length>(route==='catalogue'?14*1024*1024:4096))return json({error:'Request is too large'},413);
       }
     }
     const req={method:request.method,headers:Object.fromEntries(request.headers),async *[Symbol.asyncIterator](){yield body;}};

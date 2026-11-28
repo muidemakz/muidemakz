@@ -133,3 +133,5 @@
 /* ---------- No purple ring on active fields ---------- */
 input:focus,input:focus-visible,textarea:focus,textarea:focus-visible,select:focus,select:focus-visible{outline:0;box-shadow:none}
 .form-field input:focus,.form-field input:focus-visible,.form-field select:focus-visible,.select-trigger:focus-visible,.history-date-fields input:focus,.transaction-search:focus-within,.sheet input:focus,.sheet textarea:focus{border-color:var(--field-border);outline:0;box-shadow:none}
+
+@media(prefers-reduced-motion:no-preference){.chat-earn-entry{animation:earn-nudge 18s ease-in-out infinite}@keyframes earn-nudge{0%,88%,100%{border-color:var(--line)}94%{border-color:var(--action)}}}

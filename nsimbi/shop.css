@@ -9,7 +9,7 @@
 .store-tracking-sheet header {display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .store-tracking-sheet h2 {font-size:20px}
 .store-tracking-sheet .icon-button {width:44px;height:44px}
-.store-products .product-tile:only-child {grid-column:1/-1;width:100%;max-width:440px}
+.store-products .product-tile:only-child {grid-column:1/-1;width:100%;max-width:none}
 .store-products .product-tile:only-child .product-copy {padding:14px}
 .store-products .product-tile:only-child h2 {font-size:18px}
 .buyer-product-tile .product-copy {gap:5px}
@@ -72,3 +72,10 @@
 .store-return form,.store-return label{display:grid;gap:8px}.store-return form{margin-top:8px}
 .store-return select,.store-return textarea{min-width:0;width:100%;min-height:42px;padding:8px;border:1px solid var(--field-border);border-radius:10px;font:inherit;background:var(--surface);color:var(--ink)}
 .store-return .button{justify-self:end;border-radius:99px}
+
+.store-tracking-sheet {padding:4px;border:1px solid var(--line);border-radius:28px;box-shadow:0 22px 68px #21143836}
+.store-tracking-sheet::backdrop {backdrop-filter:blur(5px)}
+.store-tracking-sheet header {margin:0;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:24px 24px 0 0}
+.store-tracking-body {padding:16px;background:var(--surface);border-radius:0 0 24px 24px}
+.store-return-trigger {margin-top:16px;color:var(--purple)}
+.store-tracking-sheet .store-return {overflow-wrap:anywhere}

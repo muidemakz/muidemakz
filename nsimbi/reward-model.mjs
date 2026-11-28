@@ -1,13 +1,13 @@
 // Prototype rewards only. One explicit, idempotent credit per Lagos calendar day.
-export const REWARD_AMOUNT=10000;
+export const DAILY_CREDITS=1;
 export const REWARD_TAPS=50;
 export const REWARD_DURATION=10000;
 export const REWARD_PAUSE=500;
 export function rewardDay(at=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(at));return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');}
-export function rewardStatus(state,at=new Date()){const day=rewardDay(at),p=state.rewards?.[day]||{},claimed=state.transactions.some(t=>t.reference==='DEMO-REWARD-'+day&&t.status==='paid'),unlocked=!!p.unlocked,expired=!unlocked&&new Date(at).getTime()-Number(p.lastTapAt||0)>=REWARD_PAUSE,taps=unlocked?REWARD_TAPS:expired?0:Math.min(REWARD_TAPS,(Number(p.elapsed)||0)/REWARD_DURATION*REWARD_TAPS);return {day,taps,unlocked,claimed};}
+export function rewardStatus(state,at=new Date()){const day=rewardDay(at),p=state.rewards?.[day]||{},claimed=!!p.claimed||state.transactions.some(t=>t.reference==='DEMO-REWARD-'+day&&t.status==='paid'),unlocked=!!p.unlocked,expired=!unlocked&&new Date(at).getTime()-Number(p.lastTapAt||0)>=REWARD_PAUSE,taps=unlocked?REWARD_TAPS:expired?0:Math.min(REWARD_TAPS,(Number(p.elapsed)||0)/REWARD_DURATION*REWARD_TAPS);return {day,taps,unlocked,claimed};}
 export function tapReward(state,at=new Date()){const status=rewardStatus(state,at);if(status.claimed||status.unlocked)return state;const next=JSON.parse(JSON.stringify(state)),time=new Date(at).getTime(),old=state.rewards?.[status.day],continuing=old&&time-old.lastTapAt<REWARD_PAUSE&&time>=old.lastTapAt,startedAt=continuing?old.startedAt:time,elapsed=Math.max(0,time-startedAt);next.rewards??={};next.rewards[status.day]={startedAt,lastTapAt:time,elapsed,unlocked:elapsed>=REWARD_DURATION};return next;}
 
-export function claimReward(state,expectedDay,at=new Date()){const status=rewardStatus(state,at);if(status.day!==expectedDay||!status.unlocked||status.claimed)return state;const next=JSON.parse(JSON.stringify(state)),iso=new Date(at).toISOString();next.balance+=REWARD_AMOUNT;next.transactions.push({id:'reward-'+status.day,reference:'DEMO-REWARD-'+status.day,kind:'reward',name:'Daily demo reward',provider:'Kamso',recipient:'My Wallet',total:REWARD_AMOUNT,fee:0,direction:'in',credited:REWARD_AMOUNT,debited:0,status:'paid',at:iso,updatedAt:iso});return next;}
+export function claimReward(state,expectedDay,at=new Date()){const status=rewardStatus(state,at);if(status.day!==expectedDay||!status.unlocked||status.claimed)return state;const next=JSON.parse(JSON.stringify(state));next.rewards[status.day].claimed=true;return next;}
 
 export const REMINDER_STORE='kamso-reward-reminders-v1';
 export const emptyReminders=()=>({requests:[],notifications:[]});

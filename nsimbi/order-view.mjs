@@ -5,7 +5,8 @@ import {orderStatusLabels,orderStatus} from './order-status.mjs';
 export const orderTime=time=>new Date(time).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Lagos'});
 export function orderPhoto(line,Icon) {
   const offer=offerById(line?.id);
-  return offer?`<img src="./assets/products/${offer.id}.jpg" width="44" height="44" alt="" loading="lazy">`:`<span aria-hidden="true">${Icon('Image')}</span>`;
+  return offer?.photo?`<img src="${esc(offer.photo)}" width="44" height="44" alt="" loading="lazy">`:
+    offer?.version?`<span aria-hidden="true">${Icon(offer.kind==='digital'?'FileText':'Image')}</span>`:offer?`<img src="./assets/products/${offer.id}.jpg" width="44" height="44" alt="" loading="lazy">`:`<span aria-hidden="true">${Icon('Image')}</span>`;
 }
 export function orderStatusBadge(status){
   return `<span class="order-state" data-status="${status}">${orderStatusLabels[status]}</span>`;

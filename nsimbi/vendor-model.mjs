@@ -1,4 +1,4 @@
-import {categories} from './earn.mjs';
+import {categories} from './shop-pricing.mjs';
 
 export const vendorKey = 'kamso-vendor-setup-v1';
 export const sellerTypes = [
@@ -15,16 +15,21 @@ export function evidenceFor(type) {
 }
 
 export const deliveryStates=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Federal Capital Territory','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
-const limits = {name:80, entity:80, category:32, title:100, variant:80, price:12, stock:6, coverage:80, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
-const listingFields=['title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
+export const digitalFormats=[['pdf','PDF document'],['zip','ZIP archive']];
+export const hasHigherShare=listing=>listing.higherShare==='on'||(!listing.higherShare&&Boolean(listing.threshold||listing.upperPercent));
+const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,name:80, entity:80, category:32, title:100, variant:80, price:12, stock:6, coverage:80, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
+const listingFields=['higherShare','kind','licence','support','digitalFileId','fileName','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
 const cleanListing=listing=>({
   ...Object.fromEntries(listingFields.map(key=>[key,clean(key,listing?.[key])])),
+  kind:listing?.kind==='digital'?'digital':'',
+  higherShare:['on','off'].includes(listing?.higherShare)?listing.higherShare:'',
+  publication:typeof listing?.publication==='string'&&/^[a-f0-9-]{36}$/i.test(listing.publication)?listing.publication:'',
   photo:typeof listing?.photo==='string'&&listing.photo.length<=150000&&/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/.test(listing.photo)?listing.photo:''
 });
-export const emptyListing=()=>cleanListing();
+export const emptyListing=(kind='')=>cleanListing({kind});
 export function hasListingChanges(state){
   const original=state.listings.find(item=>item.id===state.listingId);
-  return [...listingFields,'photo'].some(key=>state.listing[key]!== (original?.[key]??''));
+  return [...listingFields,'photo'].some(key=>(key!=='kind'||original)&&state.listing[key]!== (original?.[key]??''));
 }
 export function restoreVendor(raw) {
   let saved;
@@ -32,7 +37,9 @@ export function restoreVendor(raw) {
   const type = sellerTypes.some(item => item.id === saved?.type) ? saved.type : '';
   const listings=Array.isArray(saved?.listings)?saved.listings.filter(l=>typeof l?.id==='string'&&/^[\w-]+$/.test(l.id)).map(l=>({...cleanListing(l),id:l.id})):[];
   const listingId=listings.some(l=>l.id===saved?.listingId)?saved.listingId:'';
-  const state = {type, status:'draft', step:'type', fields:{}, listing:cleanListing(saved?.listing),listingId,listings};
+  const state = {type, status:'draft', step:'type', fields:{}, listing:cleanListing(saved?.listing),listingId,listings,deliveryDefaults:cleanDelivery(saved?.deliveryDefaults)};
+  if(saved?.unfinishedListing)state.unfinishedListing=cleanListing(saved.unfinishedListing);
+  if(Array.isArray(saved?.deliveryGroups))state.deliveryGroups=saved.deliveryGroups.filter(group=>group&&typeof group.id==='string'&&Array.isArray(group.regions)&&!Object.keys(validateDelivery(cleanDelivery(group))).length).map(group=>({...cleanDelivery(group),id:group.id,regions:group.regions.filter(region=>typeof region==='string').slice(0,50)}));
   for (const key of ['name','entity','category']) state.fields[key] = clean(key, saved?.fields?.[key]);
   if (!type) return state;
   state.step = ['type','details','evidence'].includes(saved.step) ? saved.step : 'details';
@@ -57,32 +64,46 @@ export function validateSeller({type,fields}) {
 }
 
 const money = (value='') => /^\d{1,9}(?:\.\d{1,2})?$/.test(value.trim());
+export const cleanDelivery=record=>Object.fromEntries(['deliveryState','coverage','delivery'].map(key=>[key,clean(key,record?.[key])]));
+export const hasDeliveryOverride=record=>Boolean(record?.deliveryState||record?.coverage||record?.delivery);
+export function validateDelivery(record){
+  const errors={};
+  if(!deliveryStates.includes(record.deliveryState))errors.deliveryState='Choose a delivery state.';
+  if(!money(record.delivery))errors.delivery='Enter a delivery fee. Use 0 for free delivery.';
+  return errors;
+}
 export function validateListing(listing) {
   const errors = {};
   if (!listing.title.trim()) errors.title = 'Enter a product name.';
-  if (!listing.variant.trim()) errors.variant = 'Enter the model, size, colour or other exact variant.';
   if (!money(listing.price) || Number(listing.price) <= 0) errors.price = 'Enter a price greater than ₦0 with up to two decimal places.';
-  if (!/^\d{1,6}$/.test(listing.stock.trim())) errors.stock = 'Enter a whole number from 0 to 999,999.';
-  if (!deliveryStates.includes(listing.deliveryState)) errors.deliveryState = 'Choose a delivery state.';
-  if (!listing.coverage.trim()) errors.coverage = 'Enter the area you can deliver to.';
-  if (!money(listing.delivery)) errors.delivery = 'Enter a delivery fee. Use 0 for free delivery.';
   if(listing.profitSharing==='on'){
     if(!money(listing.sharedMargin)||Number(listing.sharedMargin)<=0||Number(listing.sharedMargin)>Number(listing.price)){
       errors.sharedMargin='Enter a shared profit greater than ₦0 and no higher than the item price.';
     }
     const percent=value=>/^\d{1,3}$/.test(value||'')&&Number(value)>0&&Number(value)<=100;
     if(!percent(listing.basePercent))errors.basePercent='Enter a whole percentage from 1 to 100.';
-    if(listing.threshold||listing.upperPercent){
+    if(hasHigherShare(listing)){
       if(!/^\d{1,6}$/.test(listing.threshold||'')||Number(listing.threshold)<1)errors.threshold='Enter a positive whole number of units.';
       if(!percent(listing.upperPercent)||Number(listing.upperPercent)<=Number(listing.basePercent))errors.upperPercent='Enter a higher whole percentage up to 100.';
     }
   }
+  if(listing.kind==='digital'){
+    if(!listing.licence?.trim())errors.licence='Explain how buyers can use this file.';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(listing.support?.trim()||''))errors.support='Enter a support email buyers can use.';
+    if(!/^[a-f0-9-]{36}$/i.test(listing.digitalFileId||'')||!listing.fileName)errors.fileName='Attach a PDF or ZIP.';
+    const format=digitalFormats.find(([,label])=>label===listing.variant)?.[0];
+    if(format&&listing.fileName&&!listing.fileName.toLowerCase().endsWith('.'+format))errors.fileName='Attach a '+format.toUpperCase()+' file for the selected format.';
+    return errors;
+  }
+  if(listing.stock?.trim()&&!/^\d{1,6}$/.test(listing.stock.trim()))errors.stock='Enter a whole number from 0 to 999,999.';
+  if(hasDeliveryOverride(listing))Object.assign(errors,validateDelivery(listing));
   return errors;
 }
 
 export function saveListing(state,id) {
   if(!['pending','correction','approved'].includes(state.status)||Object.keys(validateListing(state.listing)).length)return state;
   const listing={...cleanListing(state.listing),id:state.listingId||id};
+  if(listing.profitSharing!=='on'||!hasHigherShare(listing)){listing.threshold='';listing.upperPercent='';listing.higherShare='';}
   const listings=state.listings.filter(item=>item.id!==listing.id);
   return {...state,listings:[listing,...listings],listing:emptyListing(),listingId:''};
 }

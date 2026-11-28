@@ -76,3 +76,12 @@
 .sheet .option-thumbnail .provider-logo{width:24px;height:24px;max-width:24px;max-height:24px}
 .sheet .provider-choice-art{width:36px;height:36px}
 .sheet .provider-choice-art>.provider-logo{width:var(--modal-logo-size);height:var(--modal-logo-size);padding:0}
+.sheet[data-sheet-surface="inset"]{background:color-mix(in srgb,var(--canvas) 72%,var(--tint))}
+.kamso-completion{display:grid;justify-items:center;padding:22px 12px;gap:12px;text-align:center}
+.kamso-completion>svg{width:64px;height:64px;padding:16px;border-radius:22px;background:var(--success-bg,#e5f4ec);color:var(--success,#247344)}
+.kamso-completion h2,.kamso-completion p{margin:0}
+.kamso-completion p{color:var(--muted)}
+.sheet[data-sheet-kind="vendor-listing-kind"] .selection-list{gap:0}
+.sheet[data-sheet-kind="vendor-listing-kind"] .option-row{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:12px;justify-content:normal;min-height:68px}
+.sheet[data-sheet-kind="vendor-listing-kind"] .option-row:last-child{border-bottom:0}
+.sheet[data-sheet-kind="vendor-listing-kind"] .option-row>svg{width:16px;height:16px}

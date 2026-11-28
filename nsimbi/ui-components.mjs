@@ -1,8 +1,9 @@
+export const vendorEnrollmentSteps=['Identity','Business type','Business details','Business verification','Agreement'];
 import {providerAssets} from './provider-assets.mjs';
 export const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function stepProgress(current, labels) {
-  return `<section class="step-progress" aria-label="Progress"><p>Step ${current} of ${labels.length}</p><ol>${labels.map((label,index)=>
-    `<li ${index+1===current?'aria-current="step"':index+1<current?'data-complete':''}><span>${escapeHTML(label)}</span>${index+1<current?'<span class="sr-only">, complete</span>':''}</li>`).join('')}</ol></section>`;
+export function stepProgress(current, labels, {compact=true}={}) {
+  return `<section class="step-progress${compact?' step-progress-compact':''}" aria-label="Progress">${compact?'':`<p>Step ${current} of ${labels.length}</p>`}<ol>${labels.map((label,index)=>
+    `<li ${index+1===current?'aria-current="step"':index+1<current?'data-complete':''}><span class="sr-only">${escapeHTML(label)}</span>${index+1<current?'<span class="sr-only">, complete</span>':''}</li>`).join('')}</ol></section>`;
 }
 export function walletTile({id,title,subtitle='',action='',wide=false,art='',detail=''},Icon) {
   const content=`<span class="bento-copy"><strong>${escapeHTML(title)}</strong>${subtitle?`<small>${escapeHTML(subtitle)}</small>`:''}</span>${detail}${art?`<span class="bento-art" aria-hidden="true">${art}</span>`:''}`;
@@ -39,3 +40,11 @@ export function numberActions(value,key,scope,{Icon},editing=false){const button
 
 export function actionErrorContent(errors,{Icon}){const messages=[...new Set(Object.values(errors||{}).filter(Boolean))];return messages.length?`<div class="action-error-copy">${Icon('CircleAlert')}<div><strong>Check these details to continue</strong><ul>${messages.map(message=>`<li>${escapeHTML(message)}</li>`).join('')}</ul></div></div>`:'';}
 export function actionErrors(errors,ui,scope=''){return `<div class="action-errors field-error" data-error-scope="${escapeHTML(scope)}" data-validation-active="${Object.values(errors||{}).some(Boolean)}" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">${actionErrorContent(errors,ui)}</div>`;}
+
+export function dateRangeControls(scope,periods,{start,end},{IB,Icon}){
+    const formatDate=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+    const format=value=>formatDate.format(new Date(value+'T00:00:00Z'));
+    const label=start&&end?(start===end?format(start):format(start)+' to '+format(end)):start?'From '+format(start):end?'Through '+format(end):'';
+    return `<div class="order-date-tools">${periods}${IB('Filter by date range','date-filter:'+scope,'Calendar')}</div>
+      ${label?`<button type="button" class="button quiet order-date-chip" data-action="date-filter-clear:${scope}" aria-label="Clear date range, ${label}">${label}${Icon('X')}</button>`:''}`;
+  }

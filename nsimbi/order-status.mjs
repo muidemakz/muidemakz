@@ -12,3 +12,9 @@ export const orderStatus=order=>Object.hasOwn(orderStatusLabels,order.fulfillmen
 export const fulfillmentChoices={
   'awaiting-dispatch':['in-transit'],'in-transit':['delivered','delivery-issue'],'delivery-issue':['in-transit','delivered']
 };
+export function vendorProceeds(order){
+  const original=order.split?.vendorKobo??(order.channel==='vendor'?order.totalKobo:null);
+  if(!Number.isSafeInteger(original))return null;
+  const reversed=order.returnRequest?.decision?.kind==='refund'?original:0;
+  return {original,reversed,remaining:original-reversed};
+}
