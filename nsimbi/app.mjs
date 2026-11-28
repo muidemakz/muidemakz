@@ -1,23 +1,27 @@
+import {customerList,customerDetail,customerResults} from './customer-view.mjs';
+import {deviceAuthAvailable,deviceAuthSettings,updateDeviceAuth,verifyDeviceAuth} from './preview-device-auth.mjs';
+import {readNavigation,saveNavigation,clearNavigation} from './navigation-session.mjs';
+import {readPurchases,purchaseLink} from './buyer-purchases.mjs';
 import {deliveryGroups,deliveryPage,deliveryAddPage,deliveryGroupSheet} from './vendor-delivery-view.mjs';
-import {evidenceRows,evidenceFields,tierEvidenceDraft,vendorEvidenceDraft} from './verification-evidence.mjs';
+import {fundingSources,evidenceGuidance,evidenceRows,evidenceFields,tierEvidenceDraft,vendorEvidenceDraft} from './verification-evidence.mjs';
 import {orderStatus,vendorProceeds} from './order-status.mjs';
 import {hasPreviewPin,verifyPreviewPin} from './preview-pin.mjs';
-import {publicAccount,readPreviewAccount,isEmail,validUsername,verifyPreviewEmail} from './preview-account.mjs';
+import {publicAccount,readPreviewAccount,matchPreviewAccount,isEmail,validUsername,verifyPreviewEmail} from './preview-account.mjs';
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
 import {TOUR_KEY,tourView,nextTourStep} from './onboarding-view.mjs';
 import {vendorShopPage,vendorShopTabs,vendorInventoryTypes} from './vendor-shop-view.mjs';
-import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=profit-sharing-2';
-import {restoreEnrollment,enrolled,acceptEnrollment,enrollmentKey,earnBanner,enrollmentPage} from './earn-enrollment.mjs';
+import {createEarn,restoreEarn,earnPeriods,earnPeriodStart,orderPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=wallet-review-1';
+import {restoreEnrollment,enrolled,acceptEnrollment,enrollmentKey,earnBanner,enrollmentPage} from './earn-enrollment.mjs?v=4';
 import {categories,offerById} from './shop-pricing.mjs';
 import {electricityLabel,electricityLookup,sampleElectricityId} from './bills-catalogue.mjs';
 import {walletDock,walletViews} from './commerce-view.mjs';
 import {rewardReturnSheet} from './reward-view.mjs';
 import * as R from './reward-model.mjs';
-import {actionErrors,actionErrorContent,optionRows,providerChoices,choiceThumbnail,textInput,activityRow,emptyState,numberActions,pillTabs} from './ui-components.mjs';
+import {actionErrors,actionErrorContent,optionRows,providerChoices,choiceThumbnail,textInput,activityRow,emptyState,numberActions,pillTabs,pageHeader} from './ui-components.mjs';
 import {BENEFICIARY_STORE,restoreBeneficiaries,saveBeneficiary} from './beneficiaries.mjs';
 import {beneficiarySwipe} from './beneficiary-swipe.mjs';
 import {startButtonLoading} from './button-feedback.mjs';
-import {signIn} from './sign-in.mjs';
+import {signIn} from './sign-in.mjs?v=3';
 import {recipientOptions} from './recipient-data.mjs';
 import {conversation} from './conversation.mjs';
 import {previewDelay,showLoading,tabPositions,moveTabIndicator,keepLoading} from './flow-motion.mjs';
@@ -72,9 +76,15 @@ function loadPublishedCatalogue(){
     }
   });
 }
+function needsListingDelivery(listing){
+  if(!listing||listing.kind==='digital')return false;
+  const delivery=hasDeliveryOverride(listing)?listing:vendor.deliveryDefaults;
+  return Object.keys(validateDelivery(cleanDelivery(delivery))).length>0;
+}
+let deliverySettingsReturn=null;
 async function publishVendorListings(changes,control){
   const pending=sheet;
-  if(!changes.length||pending.saving)return;
+  if(!changes.length||pending.saving||changes.some(({listing,publish})=>publish&&needsListingDelivery(listing)))return;
   const status=overlay.querySelector('[data-publication-status]');
   const choices=overlay.querySelectorAll('[data-publication-choice]');
   pending.saving=true;
@@ -90,7 +100,7 @@ async function publishVendorListings(changes,control){
       if(publish){
         const delivery=listing.kind==='digital'||hasDeliveryOverride(listing)?{}:vendor.deliveryDefaults;
         const publishedListing={...listing,...delivery,deliveryOverride:hasDeliveryOverride(listing)};
-        if(listing.kind!=='digital'&&Object.keys(validateDelivery(cleanDelivery(publishedListing))).length)throw Error('Set up delivery in Inventory before publishing '+listing.title+'.');
+        if(needsListingDelivery(listing))throw Error('Set a delivery location and fee before publishing '+listing.title+'.');
         const request={action:'publish',draft:listing.id,category:vendor.fields.category,listing:publishedListing};
         if(listing.kind!=='digital'&&!hasDeliveryOverride(listing)&&vendor.deliveryGroups?.length)request.deliveryGroups=vendor.deliveryGroups;
         if(listing.kind==='digital'){
@@ -123,7 +133,7 @@ async function publishVendorListings(changes,control){
     }
     pending.saving=false;
     stopLoading();
-    for(const choice of choices)choice.disabled=false;
+    for(const choice of choices){const listing=vendor.listings.find(item=>item.id===choice.dataset.publicationChoice);choice.disabled=Boolean(listing&&!listing.publication&&needsListingDelivery(listing));}
   }
 }
 let savingDeliveryGroups=false;
@@ -188,15 +198,16 @@ app.addEventListener('click',e=>{
   if (profileTab!=='vendor') return;
   if(action==='vendor-sample-registration'&&vendorStage==='details'&&vendor.status==='draft'&&['business','group'].includes(vendor.type)){
     const fields={...vendor.fields,name:vendor.type==='group'?'Sample Trading Group Limited':'Sample Trading Limited',entity:vendor.type==='group'?'Sample Retail Limited':''};
-    const category=app.querySelector('#seller-category')?.value;
+    const category=app.querySelector('#vendor-form-details [name=category]')?.value;
     if(category)fields.category=category;
     if(saveVendor({...vendor,fields}))showVendor('details');
     return;
   }
   if (action==='vendor-review' && vendor.status==='pending') {
     saveVendor(readSampleOutcome(vendor));
+    if(vendor.status==='correction')vendorEvidenceDraft.delete(evidenceFor(vendor.type).at(-1));
     showVendor('workspace');
-    announce(vendor.status==='approved'?'Sample verification approved.':'A correction is required.');
+    open('verification-result',vendor.status==='approved'?'approved':'failed');
   } else if (vendor.status==='draft' && ['vendor-type','vendor-details'].includes(action)) {
     const step=action.slice(7);
     saveVendor({...vendor,step});
@@ -377,12 +388,13 @@ app.addEventListener('submit',e=>{
     saveVendor({...next,step:'evidence'});
     showVendor('evidence');
   } else if (form==='evidence') {
-    if(!evidenceFor(vendor.type).every(item=>vendorEvidenceDraft.has(item))){e.target.querySelector('[data-evidence-error]').textContent='Add the required evidence before submitting.';return;}
+    if(!evidenceFor(vendor.type).every((item,index,items)=>vendor.status==='correction'&&index<items.length-1||vendorEvidenceDraft.has(item))){e.target.querySelector('[data-evidence-error]').textContent='Add the required evidence before submitting.';return;}
     const next=submitSample(vendor,data.get('sample'));
     if (next===vendor) return;
-    saveVendor(next);
+    if(!saveVendor(next))return;
     showVendor('workspace');
-    announce('Sample verification submitted.');
+    open('verification-checking');const reviewSheet=sheet;
+    later(()=>{if(sheet===reviewSheet)open('verification-result','pending');},650);
   } else if (form==='listing' && vendor.status!=='draft') {
     const listing={...vendor.listing,...Object.fromEntries(data),profitSharing:data.has('profitSharing')?'on':'',higherShare:data.has('higherShare')?'on':'off'};
     if(listing.higherShare==='off'){listing.higherShare='';listing.threshold='';listing.upperPercent='';}
@@ -393,6 +405,8 @@ app.addEventListener('submit',e=>{
   }
 });
 let state=M.restore(stored(STORE)),view='home',sheet=null,drawer=false,draft='',hidden=profile.hideBalance,theme=stored('kamso-concept-theme')||profile.theme,typing=false,checking=null,interrupt=false,failNext=false,refreshing=false,focusReturn=null,addMoneyDismissed=false,attachment=null;
+let tierReview=null;
+const completedTierChecks=new Map();
 let voiceState={active:false,phase:'idle',detail:''};
 const walletGreeting='Kamso here. What payment can I help you with?';
 const voice=conversation({
@@ -446,7 +460,7 @@ function syncVoice(){const form=app.querySelector('#message-form');if(!form)retu
 function voiceAnswer(){const chat=M.current(state),t=M.activeTask(state),entry=chat.messages.findLast(m=>m.role==='assistant'&&m.text),last=entry?M.chatMessageText(chat,entry):'Your details are updated.';if(!t||!['draft','review'].includes(t.status))return last;if(!t.forWho&&t.kind!=='send'&&t.kind!=='electricity')return 'Is this for you or someone else?';if(t.kind==='send')return last+' Choose your bank and verify the account on the purchase card before review.';if(t.kind==='electricity'&&!t.meter)return 'What is your '+electricityLabel(t.electricityType).toLowerCase()+'?';if(t.forWho==='other'&&!t.phone)return 'What mobile number should I use?';if(!t.provider)return 'Which provider would you like?';if(!t.amount)return 'How much would you like to purchase in naira?';if(M.CATALOG[t.kind]&&!t.bundle)return t.kind==='data'?'Choose a data plan for your network on the purchase card.':'The demo offers 30 minutes for 300 naira. Would you like 30 minutes?';return 'Your purchase details are filled in. Check the card and tap Review purchase when you are ready. You will approve payment on screen.';}
 const namePalette=['#141b5e','#5b21b6','#155e75','#701a75'];let nameColor=0;
 let unlocked=false,signInUI=null;try{unlocked=sessionStorage.getItem('kamso-demo-unlocked')==='yes';}catch{}
-function lockApp(){voice.stop();unlocked=false;signInUI?.dispose();signInUI=null;sheet=null;drawer=false;view='home';try{sessionStorage.removeItem('kamso-demo-unlocked');}catch{}render();}
+function lockApp(){voice.stop();unlocked=false;signInUI?.dispose();signInUI=null;sheet=null;drawer=false;view='home';try{sessionStorage.removeItem('kamso-demo-unlocked');clearNavigation(sessionStorage);}catch{}render();}
 let range=M.rangeFor('This month'),rangeError='',pdfFile=null;
 let closeTimer=null;
 const statementShareFiles=new Map();
@@ -517,25 +531,29 @@ const Button=(label,action,variant='neutral',icon='',disabled=false)=>`<button c
 const IB=(label,action,icon)=>`<button class="icon-button" aria-label="${label}" data-action="${action}">${Icon(icon)}</button>`;
 const Fact=(label,value,total=false)=>`<div class="fact${total?' total':''}"><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
 const earn = createEarn({Button,Fact,Icon,IB,read:()=>stored(earnKey),write:value=>localStorage.setItem(earnKey,JSON.stringify(value)),name:()=>profile.username});
+let customerRecords=[],customerStatus='',customerId='',customerRequest=0;
+const customerFilters={query:'',location:''};
 let shopTab='shop',shopItem=null,shopListScroll=0,earnStage='',earnStats='',earnProfileReturn=false,ordersState='',ordersRequest=0;
 const shopFilters={shop:'all',catalogue:'all'};
 const vendorDates=Object.fromEntries(['sales','smart','returns'].map(tab=>['vendor-'+tab,{period:'all',start:'',end:''}]));
 const productKinds={shop:'all',catalogue:'all'};
 const commerceQueries={shop:'',catalogue:'',orders:'',...Object.fromEntries(vendorShopTabs.map(([tab])=>['vendor-'+tab,'']))};
 function dateFiltersFor(scope){return scope==='sales'?analyticsFilters:scope==='orders'?orderFilters:vendorDates[scope];}
+let ordersSide='';
 const orderFilters={group:'all',period:'all',start:'',end:'',channel:'all'};
 let catalogueProfitOnly=false,catalogueFromSmart=false,catalogueFromSuccess=false;
 let campaignDetailId='';
 let selectedOrder='',ordersRole='reseller',orderOrigin=null,orderDetailPending=false;
 const analyticsFilters={period:'all',start:'',end:''};
-let access=restoreEnrollment(stored(enrollmentKey));
+const accountEnrollmentKey=()=>previewAccount?.phone?enrollmentKey+':'+previewAccount.phone:enrollmentKey;
+let access=restoreEnrollment(stored(accountEnrollmentKey()));
 const eligibleFor=role=>profile.tier>=3&&(role==='reseller'||(role==='vendor'&&vendor.status==='approved'));
 const hasEarnAccess=role=>enrolled(access,role,eligibleFor(role));
 const canSwitchEarnRole=()=>hasEarnAccess('reseller')&&hasEarnAccess('vendor');
 const otherEarnRole=()=>access.role==='vendor'?'reseller':'vendor';
 let setupRole=access.role;
 function rememberAccess(next){
-  try{localStorage.setItem(enrollmentKey,JSON.stringify(next));}
+  try{localStorage.setItem(accountEnrollmentKey(),JSON.stringify(next));}
   catch{announce('Earn setup could not be saved. Try again.');return false;}
   access=next;
   return true;
@@ -552,10 +570,10 @@ function earnInfo(role=access.role){
     metrics:earn.metrics(undefined,undefined,earnPeriod),period:earnPeriod,changingPeriod:earnPeriodChanging,shopCount:restoreEarn(stored(earnKey)).shop.length,listing:vendor.listings.length>0||hasListingChanges(vendor),listingCount:vendor.listings.length,listingDraft:hasListingChanges(vendor)};
 }
 function updateEarnBanner(){
-  const banner=app.querySelector('.earn-summary, .earn-banner:not(.email-verification-banner)');
+  const banner=app.querySelector('[data-wallet-earn]');
   if(!banner)return;
   const focused=banner.contains(document.activeElement)?document.activeElement.dataset.action:'';
-  banner.outerHTML=earnBanner(earnInfo(),Icon);
+  banner.innerHTML=earnBanner(earnInfo(),Icon);
   if(focused)app.querySelector(`.earn-summary [data-action="${focused}"], button.earn-banner`)?.focus({preventScroll:true});
 }
 function refreshEarnStats(){
@@ -608,19 +626,48 @@ function refreshVendorShop(){
   });
 }
 let vendorDeliveryOpen=false,vendorDeliveryDraft=null;
+async function loadCustomers(){
+  const request=++customerRequest;
+  customerStatus='loading';
+  if(view==='shop'&&shopTab==='customers')render({scroll:false});
+  try{
+    const response=await fetch('./api/orders?view=customers');
+    if(!response.ok)throw Error('Customers unavailable');
+    const records=await response.json();
+    if(request!==customerRequest)return;
+    customerRecords=records;customerStatus='ready';
+  }catch{if(request===customerRequest)customerStatus='error';}
+  if(request===customerRequest&&view==='shop'&&shopTab==='customers'&&!sheet)render({scroll:false});
+}
+function updateCustomerResults(){
+  const results=app.querySelector('#customer-results');
+  if(results)results.innerHTML=customerResults(customerRecords,customerStatus,customerFilters,{Icon,Button});
+}
 function shopWorkspace(){
-  if(isVendorShop()&&vendorDeliveryOpen)return vendorDeliveryDraft?deliveryAddPage(vendorDeliveryDraft,{IB,Button}):deliveryPage(deliveryGroups(vendor),{IB,Button});
+  if(vendorDeliveryOpen&&hasEarnAccess('vendor'))return vendorDeliveryDraft?deliveryAddPage(vendorDeliveryDraft,{IB,Button}):deliveryPage(deliveryGroups(vendor),{IB,Button,Icon});
+  if(view==='shop'&&shopTab==='customers'&&hasEarnAccess('reseller')&&customerId)return customerDetail(customerRecords.find(item=>item.id===customerId),customerStatus,{Icon,IB,Fact});
   if(view==='shop'&&campaignDetailId)return earn.campaignPage(campaignDetailId);
   if(isVendorShop()){
     const scope='vendor-'+vendorShopTab;
     return vendorShopPage({vendor,tab:vendorShopTab,orders:vendorShopOrders,status:vendorShopStatus,draft:hasListingChanges(vendor),roleControl:shopRoleControl(),query:commerceQueries[scope],type:vendorInventoryType,dates:vendorDates[scope]},{Icon,IB,Button});
   }
   return view==='shop'&&earnStage?enrollmentPage({...earnInfo(earnStage==='success'?access.role:setupRole),stage:earnStage,hasActiveRole:hasEarnAccess(access.role)},{Icon,Button,IB}):
-    earn.workspace(view,shopTab,ordersState,shopItem,earnStats,shopFilters[view],catalogueProfitOnly,{query:commerceQueries[view],catalogueStatus:publishedCatalogueStatus,productKind:productKinds[view],roleControl:shopRoleControl(),readOnly:access.role==='vendor'});
+    earn.workspace(view,shopTab,ordersState,shopItem,earnStats,shopFilters[view],catalogueProfitOnly,{query:commerceQueries[view],catalogueStatus:publishedCatalogueStatus,productKind:productKinds[view],roleControl:shopRoleControl(),readOnly:access.role==='vendor',customerContent:shopTab==='customers'?customerList(customerRecords,customerStatus,customerFilters,{Icon,Button}):''});
+}
+function savedBuyerPurchases(){try{return readPurchases(localStorage);}catch{return [];}}
+function chatBuyerPurchases(message){
+  const purchases=savedBuyerPurchases();
+  return '<div class="bubble"><p>'+esc(message.text)+'</p>'+(purchases.length?purchases.slice(0,3).map(({type,shopId,receipt})=>'<a class="buyer-order-row" href="'+esc(purchaseLink(type,shopId,receipt.id,message.returnIntent))+'"><span>'+esc(receipt.lines[0]?.title||'Order')+'</span>'+Icon('ChevronRight')+'</a>').join(''):'<p class="small muted">No purchases are saved in this browser.</p>')+Button('View Bought orders','chat-bought-orders','quiet')+'</div>';
 }
 function orderWorkspace(){
-  return selectedOrder?earn.orderPage(selectedOrder,{pending:orderDetailPending}):
-    earn.workspace('orders','',ordersState,null,'','all',false,{...orderFilters,query:commerceQueries.orders,canEarn:hasEarnAccess(access.role)});
+  if(selectedOrder)return earn.orderPage(selectedOrder,{pending:orderDetailPending});
+  const side=ordersSide||(hasEarnAccess(access.role)?'sold':'bought');
+  const tabs=pillTabs([['bought','Bought'],['sold','Sold']],side,'orders-side','Order type','order-side-tabs');
+  if(side==='sold')return tabs+earn.workspace('orders','',ordersState,null,'','all',false,{...orderFilters,query:commerceQueries.orders,canEarn:hasEarnAccess(access.role)});
+  const purchases=savedBuyerPurchases();
+  return tabs+'<section class="commerce-page buyer-orders"><div class="commerce-heading"><h1>Orders you bought</h1></div><p class="small muted">Receipts saved in this browser.</p>'+
+    (purchases.length?'<div class="order-card">'+purchases.map(({type,shopId,receipt})=>'<a class="buyer-order-row" href="'+esc(purchaseLink(type,shopId,receipt.id))+'"><span><strong>'+esc(receipt.lines[0]?.title||'Order')+'</strong><small>'+esc(receipt.vendor||'Shop')+' · '+esc(M.day(new Date(receipt.paid).toISOString()))+'</small></span><strong>₦'+M.money(Math.round(receipt.total*100))+'</strong>'+Icon('ChevronRight')+'</a>').join('')+'</div>':
+      emptyState({icon:'ShoppingBag',title:'No purchases saved yet',detail:'Orders placed through a Kamso shop in this browser appear here.'},{Icon}))+'</section>';
 }
 function updateCommerceSearch(scope,query){
   commerceQueries[scope]=query;
@@ -667,12 +714,12 @@ function returnToEarn(){
   showWalletDestination('shop');
 }
 function showWalletDestination(target,requestedRole) {
-  vendorDeliveryOpen=false;vendorDeliveryDraft=null;
+  deliverySettingsReturn=null;vendorDeliveryOpen=false;vendorDeliveryDraft=null;
   orderOrigin=null;orderDetailPending=false;
   if (view==='wallet') walletScroll=app.querySelector('.wallet-view')?.scrollTop||0;
   if (target==='shop') {
     setupRole=access.role;
-    shopTab='shop';shopItem=null;campaignDetailId='';
+    shopTab='shop';shopItem=null;campaignDetailId='';customerId='';
     earnStage=access.role==='reseller'&&hasEarnAccess('reseller')?'':access.role?'setup':'roles';
   }
   if (target==='orders') {
@@ -686,6 +733,7 @@ function showWalletDestination(target,requestedRole) {
   if (target==='wallet') app.querySelector('.wallet-view').scrollTop=walletScroll;
   if (target==='wallet'||target==='shop') refreshEarnStats();
   if(target==='shop'||target==='orders')void loadPublishedCatalogue();
+  if(target==='wallet')void ensureWelcomeCredits().then(()=>{if(view==='wallet'&&!sheet)render({scroll:false});},()=>{});
   if(target==='shop'&&access.role==='reseller'&&hasEarnAccess('reseller'))void earn.refreshSmartAccess().then(()=>{
     if(view==='shop'&&!earnStage&&!sheet&&!shopItem)render({scroll:false});
   });
@@ -864,15 +912,21 @@ function Queue(){const all=M.current(state).tasks;if(all.length<2)return '';cons
 let chatSearchIndex=0;
 function searchChat(query,step=0){const q=query.trim().toLowerCase(),rows=[...app.querySelectorAll('.thread [data-message-id],.active-purchase-stack .purchase-card,.active-purchase-stack .queued-card')];rows.forEach(r=>r.classList.remove('search-match','search-current'));const matches=q?rows.filter(r=>(r.textContent+' '+[...r.querySelectorAll('input')].map(i=>i.value).join(' ')).toLowerCase().includes(q)):[];chatSearchIndex=step?(chatSearchIndex+step+matches.length)%Math.max(matches.length,1):0;matches.forEach(r=>r.classList.add('search-match'));const selected=matches[chatSearchIndex];if(selected){selected.classList.add('search-current');revealInThread(selected);}const count=app.querySelector('#chat-search-count');if(count)count.textContent=matches.length?(chatSearchIndex+1)+' of '+matches.length:q?'No results':'';}
 function ChatHeader(){const task=M.activeTask(state),queue=Queue();return '<div class="conversation-header">'+Header({balance:true,notifications:false})+(queue|| (task?'<button class="pending-strip" data-action="resume">'+Icon('Clock')+'<span>'+label(task)+' · '+status(task)+'</span>'+Icon('ArrowRight')+'</button>':''))+'</div>';}
-function Chat(){const unfinished=M.current(state).tasks.filter(t=>WAITING.includes(t.status)),selected=focusTaskId();return `<section class="thread" data-chat-id="${state.current}" aria-label="Conversation">${M.current(state).messages.filter((m,i,all)=>m.kind!=='purchase'||(!unfinished.some(t=>t.id===m.taskId)&&all.slice(i+1).every(x=>x.taskId!==m.taskId))).map(m=>`<div data-message-id="${m.id}" class="message ${m.role} ${seenMessages.has(m.id)?'':'entering'} ${m.role==='assistant'&&m.id===M.current(state).messages.filter(item=>item.role==='assistant').at(-1)?.id?'latest':''}"><div class="sender"><time datetime="${m.at}">${M.time(m.at)}</time>${m.role==='user'?'<strong>You</strong>':''}</div>${m.kind==='clarification'?'<div class="bubble"><p>'+esc(m.text)+'</p><div class="period-choices">'+(m.options||[]).map(o=>Button(o,'prompt:'+o,'quiet')).join('')+'</div></div>':m.kind==='pending-actions'?pendingShortcuts(m):m.kind==='purchase'?purchaseMessage(m):m.kind==='statement'?Statement(m):m.kind==='image'?`<div class="bubble photo"><img src="${m.src}" alt="${esc(m.text)}" loading="lazy"></div>`:`<div class="bubble"><p>${esc(M.chatMessageText(M.current(state),m))}</p>${m.taskId&&m.text.includes('Is it for you or someone else?')&&['draft','review'].includes(M.findTask(state,m.taskId)?.status)&&!M.findTask(state,m.taskId)?.forWho&&M.findTask(state,m.taskId)?.kind!=='send'?'<div class="period-choices">'+Button('For me','recipient:'+(m.taskId||M.activeTask(state)?.id)+':me','quiet')+Button('Someone else','recipient:'+(m.taskId||M.activeTask(state)?.id)+':other','quiet')+'</div>':''}${m.kind==='period'&&M.current(state).waiting==='period'&&m.id===M.current(state).messages.filter(item=>item.kind==='period').at(-1)?.id?`<div class="period-choices">${Button('This month','prompt:This month','quiet')}${Button('Today','prompt:Today','quiet')}${Button('Select range','range','quiet')}</div>`:''}</div>`}${m.role==='user'&&m.kind==='text'?'<button class="copy-message" data-action="copy:'+m.id+'">'+Icon('Copy')+'Copy</button>':''}</div>`).join('')}${unfinished.length?`<section class="active-purchase-stack" aria-label="Active transactions"><div class="active-stack-heading"><strong>Active transactions</strong><span>${unfinished.length} waiting</span></div>${[...unfinished.filter(t=>t.id===selected),...unfinished.filter(t=>t.id!==selected)].map(t=>t.id===selected?Purchase(t):QueuedPurchase(t)).join('')}</section>`:''}${typing?`<div class="message assistant typing" id="typing-label" role="status"><div class="reply-skeleton"><div class="skeleton-line"></div><div class="skeleton-line medium"></div><span class="sr-only">Kamso is responding</span></div></div>`:''}</section>`;}
+function Chat(){const unfinished=M.current(state).tasks.filter(t=>WAITING.includes(t.status)),selected=focusTaskId();return `<section class="thread" data-chat-id="${state.current}" aria-label="Conversation">${M.current(state).messages.filter((m,i,all)=>m.kind!=='purchase'||(!unfinished.some(t=>t.id===m.taskId)&&all.slice(i+1).every(x=>x.taskId!==m.taskId))).map(m=>`<div data-message-id="${m.id}" class="message ${m.role} ${seenMessages.has(m.id)?'':'entering'} ${m.role==='assistant'&&m.id===M.current(state).messages.filter(item=>item.role==='assistant').at(-1)?.id?'latest':''}"><div class="sender"><time datetime="${m.at}">${M.time(m.at)}</time>${m.role==='user'?'<strong>You</strong>':''}</div>${m.kind==='clarification'?'<div class="bubble"><p>'+esc(m.text)+'</p><div class="period-choices">'+(m.options||[]).map(o=>Button(o,'prompt:'+o,'quiet')).join('')+'</div></div>':m.kind==='pending-actions'?pendingShortcuts(m):m.kind==='purchase'?purchaseMessage(m):m.kind==='statement'?Statement(m):m.kind==='buyer-purchases'?chatBuyerPurchases(m):m.kind==='image'?`<div class="bubble photo"><img src="${m.src}" alt="${esc(m.text)}" loading="lazy"></div>`:`<div class="bubble"><p>${esc(M.chatMessageText(M.current(state),m))}</p>${m.taskId&&m.text.includes('Is it for you or someone else?')&&['draft','review'].includes(M.findTask(state,m.taskId)?.status)&&!M.findTask(state,m.taskId)?.forWho&&M.findTask(state,m.taskId)?.kind!=='send'?'<div class="period-choices">'+Button('For me','recipient:'+(m.taskId||M.activeTask(state)?.id)+':me','quiet')+Button('Someone else','recipient:'+(m.taskId||M.activeTask(state)?.id)+':other','quiet')+'</div>':''}${m.kind==='period'&&M.current(state).waiting==='period'&&m.id===M.current(state).messages.filter(item=>item.kind==='period').at(-1)?.id?`<div class="period-choices">${Button('This month','prompt:This month','quiet')}${Button('Today','prompt:Today','quiet')}${Button('Select range','range','quiet')}</div>`:''}</div>`}${m.role==='user'&&m.kind==='text'?'<button class="copy-message" data-action="copy:'+m.id+'">'+Icon('Copy')+'Copy</button>':''}</div>`).join('')}${unfinished.length?`<section class="active-purchase-stack" aria-label="Active transactions"><div class="active-stack-heading"><strong>Active transactions</strong><span>${unfinished.length} waiting</span></div>${[...unfinished.filter(t=>t.id===selected),...unfinished.filter(t=>t.id!==selected)].map(t=>t.id===selected?Purchase(t):QueuedPurchase(t)).join('')}</section>`:''}${typing?`<div class="message assistant typing" id="typing-label" role="status"><div class="reply-skeleton"><div class="skeleton-line"></div><div class="skeleton-line medium"></div><span class="sr-only">Kamso is responding</span></div></div>`:''}</section>`;}
 function greeting(){const h=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Lagos'}).format(new Date()));return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
 const WALLET_SHORTCUTS=[['Invest','TrendingUp'],['Save','ShieldCheck'],['Buy goods','ShoppingBag'],['Loans','Landmark'],['Invoices','FileText'],['Sell','Smartphone'],['Statement','ReceiptText'],['Support','CircleHelp']];
 function txRow(t,detailed=false,variant='page'){return activityRow({action:'receipt:'+t.reference,title:t.name,subtitle:detailed?(t.kind==='send'&&t.accountName?t.accountName:t.recipient)+(t.provider?' · '+t.provider:''):'',meta:'<time>'+M.time(t.at)+'</time><span class="tx-status '+t.status+'">'+(t.status==='paid'?'Success':t.status==='failed'?'Failed':t.status==='uncertain'?'Status uncertain':'Processing')+'</span>',leading:'<span class="transaction-icon '+t.status+'">'+Icon(t.status==='paid'?(t.direction==='in'?'ArrowDownLeft':'ArrowUpRight'):t.status==='failed'?'CircleAlert':'Clock')+'</span>',trailing:'<strong class="tx-amount">'+(t.status==='paid'?(t.direction==='in'?'+':'−'):'')+'₦'+M.money(t.total)+'</strong>',variant});}
 
+function creditsTile(){const balance=earn.creditBalance();return balance===null?'':'<div class="wallet-credit-pill">'+Icon('Coins')+'<span>'+balance+' '+(balance===1?'credit':'credits')+' available</span>'+IB('About Smart Earn credits','earn-credits','Info')+'</div>';}
+function walletPrompts(){
+  const email=emailVerificationPending()?'<button class="earn-banner email-verification-banner" data-action="preview-email"><span class="earn-banner-mark">'+Icon('Mail')+'</span><span><strong>'+(previewAccount.email?'Verify your email':'Add your email')+'</strong><small>Use it to sign in</small></span>'+Icon('ChevronRight')+'</button>':'';
+  return hasEarnAccess(access.role)?email+'<div data-wallet-earn>'+earnBanner(earnInfo(),Icon)+'</div>':
+    '<div class="wallet-prompt-rail" aria-label="Account actions">'+email+'<div data-wallet-earn>'+earnBanner(earnInfo(),Icon)+'</div></div>';
+}
 function Wallet(){const paid=state.transactions.filter(t=>t.status==='paid'),spent=paid.reduce((sum,t)=>sum+t.total,0),received=paid.filter(t=>t.direction==='in').reduce((sum,t)=>sum+t.total,0),today=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}),recent=state.transactions.slice(-5).reverse();return '<section class="wallet-view wallet-redesign">'
 
-+'<section class="wallet-hero" aria-labelledby="wallet-balance-title"><h2 id="wallet-balance-title">Wallet balance</h2>'+BalanceControl(false,false,true)+'</section>'
-+walletActions({Icon,earnContent:(emailVerificationPending()?'<button class="earn-banner email-verification-banner" data-action="preview-email"><span class="earn-banner-mark">'+Icon('Mail')+'</span><span><strong>'+ (previewAccount.email?'Email verification pending':'Add your email')+'</strong><small>'+ (previewAccount.email?'Confirm your email address':'Verify it to use it for sign in')+'</small></span>'+Icon('ChevronRight')+'</button>':'')+earnBanner(earnInfo(),Icon)})
++'<section class="wallet-hero" aria-labelledby="wallet-balance-title"><h2 id="wallet-balance-title">Wallet balance</h2>'+BalanceControl(false,false,true)+creditsTile()+'</section>'
++walletActions({Icon,earnContent:walletPrompts()})
 +'<section class="wallet-section"><div class="wallet-section-head"><h2>Explore</h2></div>'+exploreGrid({Icon})+'</section>'
 +'<section class="wallet-section"><div class="wallet-section-head"><h2>Transactions</h2><button class="section-link" data-action="transactions">View all'+Icon('ChevronRight')+'</button></div>'+(recent.length?'<div class="wallet-tx-list">'+recent.map(t=>txRow(t,true)).join('')+'</div>':emptyState({icon:'ReceiptText',title:'No transactions yet',detail:'Submitted payments appear here, including pending and failed attempts.'},{Icon}))+'</section>'
 +'</section>';}
@@ -914,7 +968,7 @@ function handleRenderedFlow(previousTabs){
   navigationFlow={route,deadline,target};
   if(active&&deadline>now&&(changed||previous.target!==target))showLoading(target,label,{duration:deadline-now});
 }
-function render({scroll=true}={}){const previousTabs=tabPositions(app);if(!unlocked){navigationFlow=null;overlay.innerHTML='';app.inert=false;if(!signInUI)signInUI=signIn(app,{Icon,onUnlock:account=>{if(account){previewAccount=account;profile=P.restoreProfile(stored(P.PROFILE_STORE),previewAccount);}unlocked=true;try{sessionStorage.setItem('kamso-demo-unlocked','yes');}catch{}signInUI?.dispose();signInUI=null;render();beginEntryFollowUp();app.classList.add('dashboard-arrival');later(()=>app.classList.remove('dashboard-arrival'),1100);}});return;}const scrollers=[...app.querySelectorAll('.queue-items,.suggestions,.resume-carousel,.wallet-view,.screen.home,.activity-body,.profile-page,.service-body,.commerce-page')].map(el=>({selector:'.'+['queue-items','suggestions','resume-carousel','wallet-view','home','activity-body','profile-page','service-body','commerce-page'].find(c=>el.classList.contains(c)),left:el.scrollLeft,top:el.scrollTop}));const previousThread=app.querySelector('.thread'),old=previousThread?.dataset.chatId===state.current?previousThread.scrollTop:undefined;document.documentElement.dataset.theme=theme;app.dataset.view=view;const walletPage=walletViews.includes(view)||['catalogue','analytics'].includes(view);const walletDetail=['catalogue','analytics'].includes(view)||(view==='shop'&&Boolean(shopItem||campaignDetailId||vendorDeliveryOpen||(earnStage&&!isVendorShop())))||(view==='orders'&&Boolean(selectedOrder));app.toggleAttribute('data-wallet-detail',walletDetail);app.innerHTML=`${['profile','transactions','service','shop','catalogue','orders','analytics'].includes(view)?'':(view==='chat'?ChatHeader():Header())}${Refresh()}<div class="screen ${view}">${view==='home'?Home():view==='wallet'?Wallet():['shop','catalogue','orders'].includes(view)?(view!=='orders'?shopWorkspace():orderWorkspace()):view==='analytics'?earn.analyticsPage(earnStats,analyticsFilters):view==='transactions'?historyScreen(state.transactions,txFilters,txLimit,historyUI()):view==='profile'?(profileTab==='vendor'?vendorPage(vendor,vendorStage,vendorErrors,{Icon,IB,Button,fromEarn:earnProfileReturn,earned:hasEarnAccess('vendor'),verifiedName:profile.name,previewBack:vendorListingFromEarn?'vendor-preview-back':'vendor-workspace'}):profilePage(profile,profileTab,theme,{Icon,IB,Button},vendorEntry(vendor))):view==='service'?servicePage(serviceId,serviceDraft,serviceErrors,{Icon,IB,Button,records:state.transactions,saved:savedBeneficiaries,recipientTab,recipientQuery,serviceReturn,balanceControl:BalanceControl(true,true)}):Chat()}</div>${walletPage?(walletDetail?'':walletDock(view,Icon,view==='wallet'&&walletGestureHint)):['profile','service'].includes(view)?'':Composer()}`;syncVoice();mountStage(app);handleRenderedFlow(previousTabs);const thread=app.querySelector('.thread');if(thread){thread.scrollTop=old??thread.scrollHeight;if(scroll&&old!==undefined)easeScroll(thread,thread.scrollHeight);}if(!scroll)for(const pos of scrollers){const el=app.querySelector(pos.selector);if(el){el.scrollLeft=pos.left;el.scrollTop=pos.top;}}renderOverlay();wireWallet();wireRefresh();syncScrollers();syncHeader(thread?.scrollTop||app.querySelector('.screen')?.scrollTop||0);syncComposerState();animateBalance();warmStatementShares();M.current(state).messages.forEach(m=>seenMessages.add(m.id));}
+function render({scroll=true}={}){const previousTabs=tabPositions(app);if(!unlocked){navigationFlow=null;overlay.innerHTML='';app.inert=false;if(!signInUI)signInUI=signIn(app,{Icon,onUnlock:account=>{if(account){previewAccount=account;profile=P.restoreProfile(stored(P.PROFILE_STORE),previewAccount);access=restoreEnrollment(stored(accountEnrollmentKey()));setupRole=access.role;}unlocked=true;try{sessionStorage.setItem('kamso-demo-unlocked','yes');}catch{}signInUI?.dispose();signInUI=null;render();beginEntryFollowUp();app.classList.add('dashboard-arrival');later(()=>app.classList.remove('dashboard-arrival'),1100);}});return;}const scrollers=[...app.querySelectorAll('.queue-items,.suggestions,.resume-carousel,.wallet-view,.screen.home,.activity-body,.profile-page,.service-body,.commerce-page')].map(el=>({selector:'.'+['queue-items','suggestions','resume-carousel','wallet-view','home','activity-body','profile-page','service-body','commerce-page'].find(c=>el.classList.contains(c)),left:el.scrollLeft,top:el.scrollTop}));const previousThread=app.querySelector('.thread'),old=previousThread?.dataset.chatId===state.current?previousThread.scrollTop:undefined;document.documentElement.dataset.theme=theme;app.dataset.view=view;const walletPage=walletViews.includes(view)||['catalogue','analytics'].includes(view);const walletDetail=Boolean(tierReview)||['catalogue','analytics'].includes(view)||(view==='shop'&&Boolean(shopItem||campaignDetailId||customerId&&shopTab==='customers'||vendorDeliveryOpen||(earnStage&&!isVendorShop())))||(view==='orders'&&Boolean(selectedOrder));app.toggleAttribute('data-wallet-detail',walletDetail);app.innerHTML=`${['profile','transactions','service','shop','catalogue','orders','analytics'].includes(view)?'':(view==='chat'?ChatHeader():Header())}${Refresh()}<div class="screen ${view}">${tierReview?tierReviewPage():view==='home'?Home():view==='wallet'?Wallet():['shop','catalogue','orders'].includes(view)?(view!=='orders'?shopWorkspace():orderWorkspace()):view==='analytics'?earn.analyticsPage(earnStats,analyticsFilters):view==='transactions'?historyScreen(state.transactions,txFilters,txLimit,historyUI()):view==='profile'?(profileTab==='vendor'?vendorPage(vendor,vendorStage,vendorErrors,{Icon,IB,Button,fromEarn:earnProfileReturn,earned:hasEarnAccess('vendor'),verifiedName:profile.name,previewBack:vendorListingFromEarn?'vendor-preview-back':'vendor-workspace'}):profilePage(profile,profileTab,theme,{Icon,IB,Button},vendorEntry(vendor))):view==='service'?servicePage(serviceId,serviceDraft,serviceErrors,{Icon,IB,Button,records:state.transactions,saved:savedBeneficiaries,recipientTab,recipientQuery,serviceReturn,balanceControl:BalanceControl(true,true)}):Chat()}</div>${walletPage?(walletDetail?'':walletDock(view,Icon,view==='wallet'&&walletGestureHint)):['profile','service'].includes(view)?'':Composer()}`;syncVoice();mountStage(app);handleRenderedFlow(previousTabs);const thread=app.querySelector('.thread');if(thread){thread.scrollTop=old??thread.scrollHeight;if(scroll&&old!==undefined)easeScroll(thread,thread.scrollHeight);}if(!scroll)for(const pos of scrollers){const el=app.querySelector(pos.selector);if(el){el.scrollLeft=pos.left;el.scrollTop=pos.top;}}renderOverlay();wireWallet();wireRefresh();syncScrollers();syncHeader(thread?.scrollTop||app.querySelector('.screen')?.scrollTop||0);syncComposerState();animateBalance();warmStatementShares();M.current(state).messages.forEach(m=>seenMessages.add(m.id));}
 function paintBalance(value){if(hidden)return;const [whole,dec]=M.money(value).split('.');app.querySelectorAll('.mini-balance .whole').forEach(el=>el.textContent=whole);app.querySelectorAll('.mini-balance .dec').forEach(el=>{el.textContent=dec?'.'+dec:'';el.hidden=!dec;});app.querySelectorAll('[data-balance-text]').forEach(el=>el.textContent=M.money(value));}
 function animateBalance(){cancelAnimationFrame(balanceFrame);const start=displayedBalance,end=state.balance,duration=balanceDurationNext;balanceDurationNext=200;if(hidden||start===end||matchMedia('(prefers-reduced-motion: reduce)').matches){displayedBalance=end;paintBalance(end);return;}paintBalance(start);const began=performance.now();function frame(now){const t=Math.min(1,(now-began)/duration);displayedBalance=Math.round(start+(end-start)*(1-Math.pow(1-t,3)));paintBalance(displayedBalance);if(t<1)balanceFrame=requestAnimationFrame(frame);else displayedBalance=end;}balanceFrame=requestAnimationFrame(frame);}
 
@@ -950,6 +1004,11 @@ function updateAvatar(avatar){
   }
 }
 function profileSwitch(title,detail,key,on){return '<button class="option-row" role="switch" aria-checked="'+on+'" data-action="profile-toggle:'+key+'"><span>'+title+'<small>'+detail+'</small></span><span class="switch '+(on?'on':'')+'" aria-hidden="true"></span></button>';}
+let welcomeCreditRequest=null;
+function ensureWelcomeCredits(){
+  if(!welcomeCreditRequest)welcomeCreditRequest=earn.grantWelcome().finally(()=>{welcomeCreditRequest=null;});
+  return welcomeCreditRequest.catch(error=>{if(sheet?.kind==='welcome-tour'||sheet?.kind==='earn-credits')throw error;});
+}
 function grantWelcome(control){
   const stopLoading=startButtonLoading(control);
   const active=sheet;
@@ -963,12 +1022,13 @@ function grantWelcome(control){
     else if(reward==='failed')overlay.querySelector('.sheet-footer')?.insertAdjacentHTML('afterbegin',Button('Claim credits','welcome-claim','quiet'));
   };
   feedback('loading','Setting up your welcome credits…');
-  void earn.grantWelcome().then(()=>feedback('ready','Your 5 welcome credits are ready. Use them toward a Smart Earn campaign fee.'),()=>feedback('failed','Your welcome credits are available to claim.')).finally(stopLoading);
+  void ensureWelcomeCredits().then(()=>feedback('ready','Your 5 welcome credits are ready. Use them toward a Smart Earn campaign fee.'),()=>feedback('failed','Your welcome credits are available to claim.')).finally(stopLoading);
 }
+const welcomeTourKey=()=>previewAccount?.phone?TOUR_KEY+':'+previewAccount.phone:TOUR_KEY;
 function beginEntryFollowUp(){
-  if(previewAccount?.signInMethod==='passcode')return;
   if(previewAccount&&!profile.usernamePromptDone){open('signup-username');return;}
-  if(!stored(TOUR_KEY))beginWelcome();
+  if(!stored(welcomeTourKey()))beginWelcome();
+  else void ensureWelcomeCredits();
 }
 function finishPreviewEmail(){
   try{
@@ -983,27 +1043,56 @@ function finishPreviewEmail(){
 }
 function finishSignupUsername(username){
   const patch={username:username||'Newcomer',usernamePromptDone:true};
-  close(()=>{updateProfile(patch,{refresh:false});render({scroll:false});if(!stored(TOUR_KEY))beginWelcome();});
+  close(()=>{updateProfile(patch,{refresh:false});render({scroll:false});if(!stored(welcomeTourKey()))beginWelcome();});
 }
+function loadTourBody(){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)showLoading(overlay.querySelector('.sheet-body'),'Loading welcome tour',{duration:350,controls:true});}
 function beginWelcome(){
-  sheet={kind:'welcome-tour',step:'welcome',reward:'loading'};renderOverlay();grantWelcome();
+  sheet={kind:'welcome-tour',step:'welcome',reward:'loading'};renderOverlay();loadTourBody();grantWelcome();
 }
 const completion=(title,detail,actions)=>({inlineTitle:true,body:'<div class="success-state kamso-completion"><div class="success-badge">'+Icon('Check')+'</div>'+'<h2 id="sheet-title">'+title+'</h2><p>'+detail+'</p></div>',actions});
+function openTierReview(id){
+  if(!P.TIERS.some(item=>item.id===id))return;
+  tierReview={id,sample:false,phase:'ready',completed:completedTierChecks.get(id)||new Set()};
+  render();
+}
+function tierReviewPage(){
+  const tier=P.TIERS.find(item=>item.id===tierReview.id);
+  const locked=tier.id>profile.tier+1;
+  const nextCheck=tier.checks.find(item=>!tierReview.completed.has(item)&&!tierEvidenceDraft.has(item));
+  const ready=!nextCheck;
+  return '<section class="commerce-page commerce-item-page verification-page">'+pageHeader({title:'Verification requirements',back:'tier-review-back',className:'commerce-heading'},{IB})+
+    '<div class="commerce-item-scroll"><h2>Tier '+tier.id+' · '+esc(tier.name)+'</h2><p>'+esc(tier.summary)+'</p><section class="order-card verification-checks">'+evidenceRows(tier.checks,tierEvidenceDraft,'tier',{Icon,escape:esc,state:locked?'locked':tier.id<=profile.tier?'approved':tierReview.phase==='checking'?'pending':'',completed:tierReview.completed,correction:tierReview.correction})+'</section>'+
+    (!locked&&tier.id>profile.tier&&tierReview.phase!=='checking'?'<p>Next: '+esc(nextCheck||'submit verification')+'</p>':'')+
+    (locked?'<p>Complete the previous tier first.</p></div>':tier.id<=profile.tier?'</div>':'<label class="profile-sample-choice"><input id="tier-sample" type="checkbox" '+(tierReview.sample?'checked':'')+(tierReview.phase==='checking'?' disabled':'')+'> Use fictional details and sample files</label>'+(!locked&&tierReview.phase==='ready'?'<label class="form-field">Sandbox review outcome<select id="tier-review-outcome"><option value="">Pass all checks</option>'+tier.checks.filter(item=>!tierReview.completed.has(item)).map(item=>'<option value="'+esc(item)+'">Request correction: '+esc(item)+'</option>').join('')+'</select></label>':'')+'</div><footer class="floating-action-bar">'+
+    Button(tierReview.phase==='checking'?'Checking…':'Submit verification','profile-run-verification','primary','ShieldCheck',!ready||!tierReview.sample||tierReview.phase==='checking')+'</footer>')+'</section>';
+}
 function overlayData(){
+ if(sheet?.kind==='vendor-category')return {title:'Choose a category',body:'<label class="selection-search">'+Icon('Search')+'<input id="option-search" type="search" placeholder="Search categories" aria-label="Search categories"></label>'+optionRows(categories.map(category=>[category,category]),sheet.category,'vendor-category-select',{Icon})+'<p class="selection-empty" hidden>No categories match your search.</p>',actions:''};
  if(sheet?.kind==='vendor-delivery-group')return deliveryGroupSheet(sheet.group,sheet.state,{Button,fee:sheet.fee});
  if(sheet?.kind==='verification-evidence'){
    const {item,scope}=sheet;
    const draft=(scope==='vendor'?vendorEvidenceDraft:tierEvidenceDraft).get(item);
    const fields=evidenceFields(item);
-   return {title:esc(item),body:'<p class="small muted">Use fictional details and sample files. Attachments stay in this session.</p><form id="verification-evidence-form">'+
+   if(sheet.directorChallenge)return {title:'Verify director phone',body:verificationCodeBody(sheet.directorChallenge,sheet.director.directorPhone.slice(0,4)+'••••'+sheet.director.directorPhone.slice(-3),{split:true}),actions:verificationSubmit('Verify and save')};
+   return {title:esc(item),body:'<p>'+esc(evidenceGuidance(item))+'</p><p class="small muted">Design sandbox: use sample details and files.</p><form id="verification-evidence-form">'+
      (fields.documentType?'<div class="form-field"><label for="verification-document-type">Document type</label><select id="verification-document-type" name="documentType" required><option value="">Choose a document</option>'+['Passport','Driver’s licence','National identity card'].map(type=>'<option'+(draft?.documentType===type?' selected':'')+'>'+type+'</option>').join('')+'</select></div><p class="small muted">Use a clear image of the photo page or card. Preview checks are simulated.</p>':'')+
-     (fields.text?'<div class="form-field"><label for="verification-evidence-note">'+(item==='Residential address'?'Residential address':item==='Source of funds'?'Where these funds come from':'Details')+'</label><textarea id="verification-evidence-note" name="details" maxlength="300" required>'+esc(draft?.details||'')+'</textarea></div>':'')+
-     (fields.file?'<div class="form-field"><label for="verification-evidence-file">Sample document or photo</label><input id="verification-evidence-file" name="document" type="file" accept="application/pdf,image/jpeg,image/png" '+(draft?'':'required')+'>'+(draft?.file?'<small>Attached: '+esc(draft.file.name)+'</small>':'')+'</div>':'')+
+     (fields.address?'<div class="form-field"><label for="verification-evidence-note">Residential address</label><textarea class="text-input evidence-address" id="verification-evidence-note" name="details" rows="3" maxlength="300" required>'+esc(draft?.details||'')+'</textarea></div>':'')+
+     (fields.source?'<div class="form-field"><label for="evidence-source">Source of funds</label><select id="evidence-source" name="source" required><option value="">Choose a source</option>'+fundingSources.map(source=>'<option'+(draft?.source===source?' selected':'')+'>'+source+'</option>').join('')+'</select></div><div class="form-field" id="evidence-other" '+(draft?.source==='Other'?'':'hidden')+'><label for="evidence-other-input">Describe the source</label><input id="evidence-other-input" name="details" maxlength="120" value="'+esc(draft?.details||'')+'"></div>':'')+
+     (fields.director?'<div class="form-field"><label for="director-role">Who is the director?</label><select id="director-role" name="directorRole" required><option value="">Choose an option</option>'+['Me','Someone else'].map(role=>'<option'+(draft?.directorRole===role?' selected':'')+'>'+role+'</option>').join('')+'</select></div>'+[['directorName','Director name','text'],['directorEmail','Email address','email'],['directorPhone','Phone number','tel']].map(([key,label,type])=>'<div class="form-field"><label for="'+key+'">'+label+'</label><input id="'+key+'" name="'+key+'" type="'+type+'" maxlength="120" required value="'+esc(draft?.[key]||'')+'"></div>').join(''):'')+
+     (fields.file?'<label class="seller-digital-file evidence-upload" for="verification-evidence-file"><span class="profile-row-icon">'+Icon('FileText')+'</span><div><strong id="evidence-file-name">'+esc(draft?.file?.name||'Supporting document')+'</strong><small>PDF, JPG or PNG, up to 10 MB</small></div><span class="seller-photo-picker"><input id="verification-evidence-file" name="document" type="file" accept="application/pdf,image/jpeg,image/png" aria-label="Choose supporting document"><span>Choose file</span></span></label>':'')+
      '<p class="field-error" role="alert"></p></form>',actions:'<button type="submit" form="verification-evidence-form" class="button primary">Save evidence</button>'};
  }
- if(sheet?.kind==='earn-complete')return completion('You’re now a '+access.role,access.role==='reseller'?'Choose products, set your prices and share your shop.':'Add listings and manage sales from Shop.',Button(access.role==='reseller'?'Browse catalogue':'Done',access.role==='reseller'?'earn-complete-catalogue':'close','primary'));
+ if(sheet?.kind==='earn-credits'){
+   const balance=earn.creditBalance();
+   return {title:'Smart Earn credits',body:'<div class="credit-explainer"><span class="credit-emblem">'+Icon('Coins')+'</span><strong>'+(balance===null?'Checking your balance…':balance+' '+(balance===1?'credit':'credits')+' available')+'</strong><p>Each credit lowers the Smart Earn campaign fee by one percentage point. Use up to 15 when starting a campaign.</p></div><h3>How to earn credits</h3><div class="credit-earn-row">'+Icon('Gift')+'<div><strong>Claim your daily gift</strong><p>Open Rewards and tap the gift to claim your daily credit.</p></div></div><div class="credit-earn-row">'+Icon('Sparkles')+'<div><strong>Join Kamso</strong><p>Get five welcome credits when you first set up your account.</p></div></div>'+(sheet.error?'<p role="alert">Credits are unavailable right now. Reopen this sheet to try again.</p>':''),actions:Button('Done','close','primary')};
+ }
+
+ if(sheet?.kind==='earn-complete')return access.role==='reseller'?completion('Welcome to Earn with Kamso','Browse products to resell, set your prices and share your shop.',Button('Go to Shop','earn-complete-shop','quiet')+Button('Browse catalogue','earn-complete-catalogue','primary')):completion('You’re now a vendor','Add listings and manage sales from Shop.',Button('Done','close','primary'));
+ if(sheet?.kind==='verification-checking')return {inlineTitle:true,body:'<div class="credit-explainer" role="status"><h2 id="sheet-title">Checking your verification</h2><span class="credit-emblem">'+Icon('ShieldCheck')+'</span><p>We’re reviewing the details and documents you submitted. You’ll see which checks passed and whether anything needs attention.</p><progress aria-label="Verification in progress"></progress></div>',actions:''};
+ if(sheet?.kind==='verification-result'&&sheet.id==='approved')return completion('Business verified','Your sample business checks are complete.',Button('Close','close','quiet')+(earnProfileReturn?Button('Next verification','verification-agreement','primary'):''));
+ if(sheet?.kind==='verification-result')return {title:sheet.id==='pending'?'Review pending':'Verification needs attention',body:'<div class="verification-result"><p>'+ (sheet.id==='pending'?'Your sample application is ready for review.':esc(sheet.reason||'The check could not finish. Close this message and try again.'))+'</p></div>',actions:Button('Close','close','primary')};
  if(sheet?.kind==='preview-email-complete')return completion('Email verified','You can now use your email address to sign in.',Button('Done','close','primary'));
- if(sheet?.kind==='profile-verify'&&sheet.phase==='complete')return completion('Verification complete','Your preview account is now Tier '+profile.tier+'.',Button('Done','close','primary'));
+ if(sheet?.kind==='profile-verify'&&sheet.phase==='complete')return completion('Verification complete','Your preview account is now Tier '+profile.tier+'.',Button('Close','close','quiet')+(profile.tier<3||view==='shop'?Button('Next verification','verification-next','primary'):''));
 
  if(sheet?.kind==='earn-choose-role')return {
    title:'Earn with Kamso',
@@ -1021,8 +1110,10 @@ function overlayData(){
  if(sheet?.kind==='earn-campaign-manage')return earn.campaignSheet(sheet.id,sheet.command);
  if(sheet?.kind==='preview-email'){
    const email=sheet.email||previewAccount?.email||'';
-   return sheet.challenge?{title:'Verify your email',body:verificationCodeBody(sheet.challenge,email),actions:verificationSubmit('Verify email')}:
-     {title:email?'Verify your email':'Add your email',body:email?'<p>Confirm <strong>'+esc(email)+'</strong> to use it to sign in.</p>':'<div class="entry-field"><label for="preview-email-address">Email address</label><input id="preview-email-address" type="email" autocomplete="email" maxlength="120"><p class="entry-error" role="alert" id="preview-email-error"></p></div>',actions:Button('Send verification code','preview-email-send','primary')};
+   const at=email.lastIndexOf('@');
+   const maskedEmail=at>0?email.slice(0,at>2?2:0)+'••••'+email.slice(at):'••••';
+   return sheet.challenge?{title:'Verify your email',body:verificationCodeBody(sheet.challenge,maskedEmail),actions:verificationSubmit('Verify email')}:
+     {title:email?'Verify your email':'Add your email',body:email?'<p>Confirm <strong>'+esc(maskedEmail)+'</strong> to use it to sign in.</p>':'<div class="entry-field"><label for="preview-email-address">Email address</label><input id="preview-email-address" type="email" autocomplete="email" maxlength="120"><p class="entry-error" role="alert" id="preview-email-error"></p></div>',actions:Button('Send verification code','preview-email-send','primary')};
  }
  if(sheet?.kind==='signup-username')return {title:'You’re in, '+esc(previewAccount?.firstName||previewAccount?.name?.split(/\s+/)[0]||'Newcomer')+'!',
    body:'<div class="signup-username-welcome"><img src="./assets/onboarding/username-welcome.png" alt="" aria-hidden="true" width="220" height="132"><span class="signup-tier">Tier 1 active in preview</span><h3>Let’s give you a username</h3><p>Pick the name you’ll see when Kamso says hi. You can change it anytime in Profile.</p></div><form id="signup-username-form"><label for="signup-username">Username</label><input id="signup-username" name="username" autocomplete="username" autocapitalize="none" maxlength="24" aria-describedby="signup-username-error" placeholder="Your username"><p id="signup-username-error" class="field-error" role="alert"></p></form>',
@@ -1041,18 +1132,19 @@ function overlayData(){
    const listing=vendor.listings.find(item=>item.id===sheet.id);
    const withdraw=sheet.command==='withdraw';
    const digital=listing?.kind==='digital';
+   const blocked=!withdraw&&needsListingDelivery(listing);
    return {title:withdraw?'Unpublish this listing?':listing?.publication?'Publish listing update?':'Publish to Catalogue?',
-     body:'<p>'+ (withdraw?'The listing will be removed from Catalogue and any active Smart Earn campaigns will close. Existing orders stay available.':digital?'Resellers will see this listing, its licence and its support email in Catalogue. Buyers can download the file after demo payment.':'Resellers will see this listing, its available stock and its delivery terms in Catalogue.')+'</p><p class="field-error" data-publication-status role="status"></p>',
-     actions:Button(withdraw?'Unpublish':'Publish listing','vendor-publication-confirm','primary')};
+     body:'<p>'+ (withdraw?'The listing will be removed from Catalogue and any active Smart Earn campaigns will close. Existing orders stay available.':digital?'Resellers will see this listing, its licence and its support email in Catalogue. Buyers can download the file after demo payment.':'Resellers will see this listing, its available stock and its delivery terms in Catalogue.')+'</p>'+(blocked?'<p class="field-error" role="status">Set a delivery location and fee before publishing this listing.</p>':'')+'<p class="field-error" data-publication-status role="status"></p>',
+     actions:(blocked?Button('Set up delivery','vendor-publication-delivery','quiet','MapPin'):'')+Button(withdraw?'Unpublish':'Publish listing','vendor-publication-confirm','primary','',blocked)};
  }
  if(sheet?.kind==='vendor-manage-publication')return {
-   title:'Manage published listings',
+   title:'Publishing settings',
    body:`<p>Check the listings you want in Catalogue. Uncheck a listing to take it down. Active Smart Earn campaigns for removed listings will close.</p>
     <div class="selection-list vendor-publication-list">${vendor.listings.map(item=>`<label class="option-row">
-      <span><strong>${esc(item.title)}</strong><small>${item.kind==='digital'?'Digital':'Physical'} · ${item.publication?'Published':'Unpublished'}</small></span>
-      <input type="checkbox" data-publication-choice="${esc(item.id)}" ${item.publication?'checked':''}>
+      <span><strong>${esc(item.title)}</strong><small>${item.kind==='digital'?'Digital':'Physical'} · ${item.publication?'Published':'Unpublished'}${!item.publication&&needsListingDelivery(item)?' · Set up delivery':''}</small></span>
+      <input type="checkbox" data-publication-choice="${esc(item.id)}" ${item.publication?'checked':needsListingDelivery(item)?'disabled':''}>
     </label>`).join('')}</div><p class="field-error" data-publication-status role="status"></p>`,
-   actions:Button('Apply changes','vendor-publication-apply','primary','',true)};
+   actions:(vendor.listings.some(item=>!item.publication&&needsListingDelivery(item))?Button('Set up delivery','vendor-publication-delivery','quiet','MapPin'):'')+Button('Apply changes','vendor-publication-apply','primary','',true)};
  if(sheet?.kind==='vendor-discard-edit')return {title:'Discard listing changes?',body:'<p>Go back to your inventory and keep the last saved version of this listing.</p><p class="field-error" data-discard-edit-error role="alert"></p>',
    actions:Button('Keep editing','close','quiet')+Button('Discard changes','vendor-discard-edit-confirm','primary')};
  if(sheet?.kind==='vendor-digital-format'){
@@ -1080,6 +1172,8 @@ function overlayData(){
      actions:Button('Apply','date-filter-apply','primary')};
  }
  if(sheet?.kind==='order-source')return {title:'Order source',body:optionRows(orderChannels,orderFilters.channel,'order-source-select',{Icon,key:'order-source'})};
+ if(sheet?.kind==='seller-order-help')return {title:'Get help with this order',body:'<p class="small muted">Kamso support reviews requests. A refund requires review.</p><form id="seller-order-help-form"><div class="form-field"><label for="seller-help-category">Issue</label><select id="seller-help-category" name="category" required><option value="">Choose an issue</option><option value="delivery">Delivery</option><option value="payment">Payment issue</option><option value="refund">Refund request or status</option><option value="product">Product</option><option value="other">Something else</option></select></div><div class="form-field"><label for="seller-help-description">Describe the issue</label><textarea class="evidence-address" id="seller-help-description" name="description" maxlength="500" required></textarea></div><p class="field-error" role="alert"></p></form>',actions:Button('Back','seller-order-help-back','quiet')+'<button type="submit" form="seller-order-help-form" class="button primary">Create ticket</button>'};
+ if(sheet?.kind==='seller-order-help-complete')return completion('Ticket created','Reference '+esc(sheet.id)+'. Your request is ready for support review in this preview.',Button('Done','close','primary'));
  if(['order-track','order-update','order-return-decision'].includes(sheet?.kind))return earn.orderSheet(sheet.kind,sheet.id);
  if(sheet?.kind.startsWith('earn'))return earn.view(sheet.kind,sheet.id);
  if(sheet?.kind==='beneficiary-delete'){const recipient=sheet.id;return {title:'Delete beneficiary?',body:'<p>Remove <strong>'+esc(recipient.name)+'</strong> from your saved beneficiaries?</p><p class="small muted">'+esc(recipient.account)+' · '+esc(recipient.bank)+'</p><p class="small muted">Your transaction history will stay available.</p>'+(sheet.error?'<p role="alert">'+esc(sheet.error)+'</p>':''),actions:Button('Keep','close','quiet')+Button('Delete','beneficiary-delete-confirm','beneficiary-danger')};}
@@ -1098,12 +1192,20 @@ function overlayData(){
 
  if(sheet?.kind==='profile-avatar')return {title:'Your profile picture',body:'<div class="profile-sheet avatar-studio"><div class="avatar-preview"><span class="avatar-preview-ring"><span class="profile-avatar">'+avatarHTML(profile)+'</span></span><div class="avatar-preview-copy"><span class="avatar-kicker">Avatar studio · 10 looks</span><strong>Choose your look</strong><p>Pick a character, surprise yourself, or upload a photo.</p></div></div><div class="avatar-picker" role="group" aria-label="Choose an avatar">'+P.AVATARS.map(a=>'<button class="avatar-choice '+(profile.avatar?.id===a.id?'selected':'')+'" data-action="avatar:'+a.id+'" aria-label="'+a.label+'" aria-pressed="'+(profile.avatar?.id===a.id)+'"><span class="avatar-choice-face" role="img" aria-label="'+a.label+'">'+a.emoji+'</span></button>').join('')+'</div><div class="avatar-actions">'+Button('Surprise me','avatar-shuffle','quiet','RotateCcw')+Button('Upload photo','profile-avatar-upload','quiet','Image')+'</div>'+Button('Use initials','profile-avatar-reset','quiet','User')+'</div>',actions:Button('Done','close','neutral')};
  if(sheet?.kind==='profile-details')return {title:'Personal details',body:'<div class="form-field"><label for="profile-name">Username</label><input id="profile-name" autocomplete="username" maxlength="24" aria-invalid="'+!!profileError+'" aria-describedby="profile-name-error" value="'+esc(profileName)+'"></div>'+Fact('Account name',profile.name)+Fact('Account email',profile.email)+Fact('Mobile number',profile.phone)+'<p class="small muted">Sample account details. Email and phone changes would require verification.</p>'+'<p class="field-error" id="profile-name-error" role="alert" '+(profileError?'':'hidden')+'>'+profileError+'</p>',actions:Button('Save','profile-save','neutral')};
- if(sheet?.kind==='profile-security')return {title:'Security & privacy',body:profileSwitch('Hide balance by default','Keep the wallet balance private when you reopen the app.','hideBalance',profile.hideBalance)+'<div class="profile-info-block"><h3>Payment approval</h3><p>Your preview PIN works in this browser. Device biometric approval is pending.</p></div><div class="profile-info-block"><h3>Your data</h3><p>Demo preferences and history are saved on this device.</p></div>',actions:''};
+ if(sheet?.kind==='device-auth'){
+   const settings=sheet.preferences||deviceAuthSettings(previewAccount?.phone);
+   if(sheet.confirming){
+     const cells=Array.from({length:6},(_,i)=>'<input type="password" inputmode="numeric" autocomplete="off" maxlength="1" data-passcode-cell aria-label="Passcode digit '+(i+1)+' of 6">').join('');
+     return {title:'Confirm your passcode',body:'<p>Enter your six digit sign-in passcode to save these choices.</p><form id="device-auth-form"><div class="entry-code-cells" role="group" aria-label="Sign-in passcode">'+cells+'</div><p role="alert" class="field-error"></p></form>',actions:Button('Back','device-auth-back','quiet')+'<button type="submit" form="device-auth-form" class="button primary">Confirm</button>'};
+   }
+   const row=(key,label,detail)=>'<label class="profile-row"><span class="profile-row-copy"><strong>'+label+'</strong><small>'+detail+'</small></span><input type="checkbox" role="switch" name="'+key+'" '+(settings[key]?'checked':'')+'></label>';
+   return {title:'Use biometrics',body:'<p>Choose where to use device verification. Your passcode and payment PIN will still be available.</p><form id="device-auth-form"><div class="profile-group seller-choices">'+row('signIn','Sign in','Unlock Kamso on this device.')+row('payments','Approve payments','Confirm a payment using device verification.')+'</div><p role="alert" class="field-error"></p></form>',actions:Button(sheet.onboarding?'Skip for now':'Cancel','close','quiet')+'<button type="submit" form="device-auth-form" class="button primary">'+(sheet.onboarding?'Save choices':'Continue')+'</button>'};
+ }
+ if(sheet?.kind==='profile-security')return {title:'Security & privacy',body:(previewAccount?.signInMethod==='passcode'?Button('Manage biometrics','device-auth-settings','quiet','ScanFace'):'')+profileSwitch('Hide balance by default','Keep the wallet balance private when you reopen the app.','hideBalance',profile.hideBalance)+'<div class="profile-info-block"><h3>Payment approval</h3><p>Your preview PIN works in this browser. Device biometric approval is pending.</p></div><div class="profile-info-block"><h3>Your data</h3><p>Demo preferences and history are saved on this device.</p></div>',actions:''};
  if(sheet?.kind==='profile-notifications')return {title:'Notifications',body:profileSwitch('Payment updates','Show your in-app transaction updates.','paymentUpdates',profile.paymentUpdates)+profileSwitch('Product news','Save your preference for product announcements.','productNews',profile.productNews)+'<p class="small muted">Preferences are saved on this device. Push delivery is not connected in this demo.</p>',actions:''};
  if(sheet?.kind==='profile-support')return {title:'Help & support',body:'<div class="profile-info-block"><h3>Where is my receipt?</h3><p>Open any submitted transaction in Wallet or Transactions to view its receipt and status.</p></div><div class="profile-info-block"><h3>A payment is pending</h3><p>Check its status before trying again. A pending receipt is not a successful payment confirmation.</p></div><div class="profile-info-block"><h3>Need account support?</h3><p>Live customer support is not connected in this demo.</p></div>',actions:''};
  if(sheet?.kind==='profile-about')return {title:'About Kamso',body:'<h2>Everyday payments and selling</h2><p>Pay bills, send money and earn by sharing products from your shop.</p>'+Fact('Market','Nigeria')+Fact('Currency','Nigerian naira (₦)')+'<p class="small muted">Accounts, verification and payments are simulated.</p>',actions:''};
  if(sheet?.kind==='service'){const service=P.SERVICES.find(s=>s.id===sheet.id);return {title:service?.title||'Explore',body:'<span class="badge">Service preview</span><h2>'+service.title+'</h2><p>'+service.description+'</p><h3>What you would review</h3><ul class="service-details">'+service.details.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul><p class="small muted">This service is not connected in the demo.</p>',actions:''};}
- if(sheet?.kind==='profile-verify'){const tier=P.TIERS.find(t=>t.id===Number(sheet.id)),locked=profile.tier<tier.id-1;return {title:'Tier '+tier.id+' · '+tier.name,body:sheet.phase==='checking'?'<div class="reply-skeleton" role="status"><div class="skeleton-line"></div><div class="skeleton-line medium"></div><strong>Checking sample details…</strong></div>':'<p>'+tier.summary+'</p>'+evidenceRows(tier.checks,tierEvidenceDraft,'tier',{Icon,escape:esc})+'<p class="small muted">Illustrative requirements only. Use sample details, not a real identity document.</p>'+(sheet.error?'<p class="field-error" role="alert">'+esc(sheet.error)+'</p>':'')+(locked?'<p>Complete Tier '+(tier.id-1)+' first.</p>':'<button class="profile-sample-choice" role="checkbox" aria-checked="'+!!sheet.sample+'" data-action="profile-sample">'+Icon(sheet.sample?'CircleCheck':'CircleHelp')+'Use sample details</button>'),actions:(!locked&&sheet.phase!=='complete'?Button(sheet.phase==='checking'?'Checking…':'Verify sample','profile-run-verification','neutral','ShieldCheck',!sheet.sample||!tier.checks.every(item=>tierEvidenceDraft.has(item))||sheet.phase==='checking'):'')};}
 
  if(sheet?.kind==='tx-help')return {title:'About transaction',body:'<p class="sheet-lead">This list shows every payment your demo account has attempted, newest first.</p><ul class="activity-help-list"><li><strong>Transactions</strong> shows everything you sent or paid.</li><li><strong>Bills</strong> narrows the list to airtime, data, voice and electricity.</li><li><strong>Requests</strong> is where money you ask for will appear.</li></ul><p class="small muted">Search by name, number or reference. The filter button adds dates, types, status and amount. Pending and failed attempts stay here without debiting your balance.</p>',actions:Button('Got it','close')};
  if(sheet?.kind==='tx-filters')return {title:'Filter transactions',body:filtersBody(txDraft),actions:Button('Clear','tx-draft-reset','quiet')+Button('Apply','tx-apply','neutral')};
@@ -1119,7 +1221,7 @@ function overlayData(){
      <div class="payment-pin-dots" data-pin-count="0" aria-label="0 of 4 digits entered" role="status">${'<i aria-hidden="true"></i>'.repeat(4)}</div>
      <div class="payment-pin-keys" role="group" aria-label="PIN keypad">
        ${[1,2,3,4,5,6,7,8,9].map(key).join('')}
-       <button type="button" class="pin-key pin-utility" data-action="auth-biometric" aria-label="Use biometrics">${Icon('ScanFace')}</button>
+       ${deviceAuthAvailable()&&deviceAuthSettings(previewAccount?.phone).payments?'<button type="button" class="pin-key pin-utility" data-action="auth-biometric" aria-label="Use biometrics">'+Icon('ScanFace')+'</button>':'<span aria-hidden="true"></span>'}
        ${key(0)}
        <button type="button" class="pin-key pin-utility" data-action="auth-delete" aria-label="Delete last digit">${Icon('Backspace')}</button>
      </div><p class="small muted" data-pin-feedback role="status">${esc(sheet.pinMessage||'Enter the PIN you set for this browser preview.')}</p></div>`,
@@ -1146,9 +1248,9 @@ function overlayData(){
 }
 let disposeEmailChallenge;
 function renderOverlay({animate=true}={}){disposeEmailChallenge?.();disposeEmailChallenge=null;successObserver?.disconnect();if(sheet?.kind==='pdf'&&pdfFile){app.inert=true;overlay.innerHTML='<div class="overlay"><section class="pdf-viewer" role="dialog" aria-modal="true" aria-label="Statement PDF"><header>'+IB('Close PDF','close','X')+'<strong>Statement PDF</strong>'+Button('Download','download-pdf','quiet','Download')+'</header><iframe title="Statement PDF document" src="'+pdfFile.uri+'"></iframe></section></div>';overlay.querySelector('[role=dialog]').focus();return;}if(drawer){app.inert=true;overlay.innerHTML=`<div class="drawer-overlay"><button class="scrim" data-action="close" aria-label="Close chat history"></button><aside class="history-drawer" role="dialog" aria-modal="true" aria-labelledby="history-title" tabindex="-1"><header><h2 id="history-title" class="drawer-brand">Kamso</h2>${IB('Close','close','X')}</header>${Button('New conversation','new-chat','neutral','Plus')}<label class="history-search">${Icon('Search')}<input id="history-search" type="search" aria-label="Search conversations" placeholder="Search conversations"></label><button class="drawer-home" data-action="home">${Icon('House')}Dashboard</button><p class="history-label">Recent chats</p><div class="history-list">${state.chats.map(c=>`<button class="history-item ${c.id===state.current?'selected':''}" data-action="chat:${c.id}">${Icon('MessageCircle')}<span>${esc(c.title)}<small>${M.time(c.createdAt)}</small></span></button>`).join('')}</div><footer>${Button('Profile & settings','profile','quiet','User')}</footer></aside></div>`;overlay.querySelector('[role=dialog]').focus();return;}
- if(!sheet){overlay.innerHTML='';app.inert=false;watchSuccessMessages();return;}const d=overlayData();app.inert=true;overlay.innerHTML=`<div class="overlay"><button class="scrim" aria-label="Close sheet" tabindex="-1" data-action="close"></button><button class="sheet-grab" aria-label="Drag down or tap to close" tabindex="-1" data-action="close"><span></span></button><section class="sheet${animate?'':' sheet-still'}" data-sheet-surface="inset" data-sheet-kind="${esc(sheet.kind)}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">${d.inlineTitle?'':`<header class="sheet-header"><div class="sheet-heading"><h2 id="sheet-title">${d.title}</h2>${d.subtitle?'<p class="sheet-subtitle">'+d.subtitle+'</p>':''}</div>${IB('Close','close','X')}</header>`}<div class="sheet-body">${d.body}</div>${d.actions?'<footer class="sheet-footer">'+d.actions+'</footer>':''}</section></div>`;overlay.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search])').forEach(el=>el.classList.add('text-input'));overlay.querySelector('[role=dialog]').focus({preventScroll:true});arrangeSheetActions();if(sheet.kind==='preview-email'&&sheet.challenge)disposeEmailChallenge=bindVerificationCode(overlay,sheet.challenge,finishPreviewEmail);if(sheet.kind==='wallet-voice')syncWalletVoice();let y;const h=overlay.querySelector('.sheet-grab');h.addEventListener('pointerdown',e=>{y=e.clientY;h.setPointerCapture(e.pointerId);});h.addEventListener('pointerup',e=>{if(e.clientY-y>60)close();});}
+ if(!sheet){overlay.innerHTML='';app.inert=false;watchSuccessMessages();return;}const d=overlayData();app.inert=true;overlay.innerHTML=`<div class="overlay"><button class="scrim" aria-label="Close sheet" tabindex="-1" data-action="close"></button><button class="sheet-grab" aria-label="Drag down or tap to close" tabindex="-1" data-action="close"><span></span></button><section class="sheet${animate?'':' sheet-still'}" data-sheet-surface="inset" data-sheet-kind="${esc(sheet.kind)}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">${d.inlineTitle?'':`<header class="sheet-header"><div class="sheet-heading"><h2 id="sheet-title">${d.title}</h2>${d.subtitle?'<p class="sheet-subtitle">'+d.subtitle+'</p>':''}</div>${IB('Close','close','X')}</header>`}<div class="sheet-body">${d.body}</div>${d.actions?'<footer class="sheet-footer">'+d.actions+'</footer>':''}</section></div>`;overlay.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=search])').forEach(el=>el.classList.add('text-input'));overlay.querySelector('[role=dialog]').focus({preventScroll:true});arrangeSheetActions();if(sheet.kind==='preview-email'&&sheet.challenge)disposeEmailChallenge=bindVerificationCode(overlay,sheet.challenge,finishPreviewEmail);if(sheet.directorChallenge)disposeEmailChallenge=bindVerificationCode(overlay,sheet.directorChallenge,()=>{vendorEvidenceDraft.set(sheet.item,{...sheet.director,file:sheet.evidenceFile,phoneVerified:true});close(()=>render({scroll:false}));});if(sheet.kind==='wallet-voice')syncWalletVoice();let y;const h=overlay.querySelector('.sheet-grab');h.addEventListener('pointerdown',e=>{y=e.clientY;h.setPointerCapture(e.pointerId);});h.addEventListener('pointerup',e=>{if(e.clientY-y>60)close();});}
 function open(kind,id,details={}){if(['earn-review','earn-product-review'].includes(kind))earn.resetCampaignCredits();if(voice.active)voice.stop();clearTimeout(closeTimer);if(app.contains(document.activeElement))focusReturn=document.activeElement?.dataset?.action;drawer=false;sheet={kind,id,...details};renderOverlay();}
-function close(after=null){if(!after&&sheet?.kind==='signup-username'){finishSignupUsername('');return;}if(!after&&sheet?.kind==='welcome-tour'){if(sheet.step!=='mic'&&sheet.step!=='finish'){sheet.step='mic';renderOverlay();return;}if(sheet.step==='mic'){sheet.step='finish';renderOverlay();return;}try{localStorage.setItem(TOUR_KEY,'done');}catch{}}if(sheet?.kind==='wallet-voice')voice.stop();if(rewardClaiming&&sheet?.kind==='reward'&&!after)return;after??=()=>{};if(sheet?.kind==='success'){dismissSuccess(sheet.id);after();return;}const returnSheet=['document-share','verification-evidence'].includes(sheet?.kind)?sheet.returnSheet:null;const done=()=>{const refreshSetup=view==='shop'&&sheet?.kind==='profile-verify'&&sheet.phase==='complete';if(view==='shop'&&sheet?.kind==='profile-verify')earnProfileReturn=false;sheet=returnSheet;drawer=false;if(refreshSetup){showShopStage('setup');after();return;}renderOverlay();[...app.querySelectorAll('[data-action]')].find(e=>e.dataset.action===focusReturn)?.focus({preventScroll:true});after();};if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return;}overlay.firstElementChild?.classList.add('leaving');clearTimeout(closeTimer);closeTimer=setTimeout(done,160);}
+function close(after=null){if(sheet?.kind==='verification-checking')return;if(!after&&sheet?.kind==='signup-username'){finishSignupUsername('');return;}if(!after&&sheet?.kind==='welcome-tour'){if(sheet.step!=='mic'&&sheet.step!=='finish'){sheet.step='mic';renderOverlay();return;}if(sheet.step==='mic'){sheet.step='finish';renderOverlay();return;}try{localStorage.setItem(welcomeTourKey(),'done');}catch{}}if(sheet?.kind==='wallet-voice')voice.stop();if(rewardClaiming&&sheet?.kind==='reward'&&!after)return;after??=()=>{};if(sheet?.kind==='success'){dismissSuccess(sheet.id);after();return;}const returnSheet=['document-share','verification-evidence'].includes(sheet?.kind)?sheet.returnSheet:null;const done=()=>{const refreshSetup=view==='shop'&&sheet?.kind==='profile-verify'&&sheet.phase==='complete';const businessComplete=earnProfileReturn&&sheet?.kind==='verification-result'&&['approved','pending'].includes(sheet.id);if(view==='shop'&&sheet?.kind==='profile-verify')earnProfileReturn=false;sheet=returnSheet;drawer=false;if(refreshSetup||businessComplete){earnProfileReturn=false;showShopStage(refreshSetup&&setupRole==='reseller'&&eligibleFor('reseller')&&!hasEarnAccess('reseller')?'agreement':'setup');after();return;}renderOverlay();[...app.querySelectorAll('[data-action]')].find(e=>e.dataset.action===focusReturn)?.focus({preventScroll:true});after();};if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return;}overlay.firstElementChild?.classList.add('leaving');clearTimeout(closeTimer);closeTimer=setTimeout(done,160);}
 function hideWalletGestureHint(){
   walletGestureHint=false;
   clearTimeout(walletGestureTimer);
@@ -1231,9 +1333,18 @@ document.addEventListener('submit',e=>{
    const documentType=form.elements.documentType?.value||'';
    const file=form.elements.document?.files[0]||draft.get(sheet.item)?.file;
    const error=form.querySelector('[role=alert]');
-   if(fields.text&&!details){error.textContent='Enter sample details.';return;}
+   const source=form.elements.source?.value||'';
+   if(fields.source&&!fundingSources.includes(source)){error.textContent='Choose a source of funds.';return;}
+   if(fields.documentType&&!documentType){error.textContent='Choose a document type.';return;}
+   if((fields.address||source==='Other')&&!details){error.textContent='Enter sample details.';return;}
    if(fields.file&&(!file||!file.size||file.size>10*1024*1024||!/\.(pdf|jpe?g|png)$/i.test(file.name))){error.textContent='Choose a sample PDF, JPG or PNG up to 10 MB.';return;}
-   draft.set(sheet.item,{details,file,documentType});
+   if(fields.director){
+     const director=Object.fromEntries(['directorRole','directorName','directorEmail','directorPhone'].map(key=>[key,form.elements[key].value.trim()]));
+     director.directorPhone=director.directorPhone.replace(/[\s()-]/g,'');
+     if(!director.directorName||!isEmail(director.directorEmail)||!/^(?:\+?234|0)[789]\d{9}$/.test(director.directorPhone)){error.textContent='Enter a name, valid email and Nigerian phone number.';return;}
+     Object.assign(sheet,{director,evidenceFile:file,directorChallenge:previewCode()});renderOverlay({animate:false});return;
+   }
+   draft.set(sheet.item,{details:source&&source!=='Other'?'':details,file,documentType,source});
    const vendorScope=sheet.scope==='vendor';
    const sample=vendorScope?app.querySelector('#vendor-form-evidence input[name=sample]:checked')?.value:null;
    close(()=>{
@@ -1242,10 +1353,42 @@ document.addEventListener('submit',e=>{
        const selected=[...app.querySelectorAll('#vendor-form-evidence input[name=sample]')].find(input=>input.value===sample);
        if(selected)selected.checked=true;
      }
+     if(!vendorScope)render({scroll:false});
      announce('Evidence added.');
    });
    return;
  }
+if(e.target.id==='seller-order-help-form'&&sheet?.kind==='seller-order-help'){
+  e.preventDefault();const active=sheet;
+  if(active.saving)return;
+  const form=e.target,feedback=form.querySelector('[role="alert"]');
+  active.saving=true;const stop=startButtonLoading(overlay.querySelector('[form="seller-order-help-form"]'));
+  void fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),action:'seller-support',role:ordersRole,id:active.id})}).then(async response=>{
+    const ticket=await response.json();
+    if(!response.ok)throw Error(ticket.error||'Could not create ticket.');
+    if(sheet===active){open('seller-order-help-complete',ticket.reference);void earn.loadOrders(ordersRole).catch(()=>{});}
+  }).catch(error=>{if(sheet===active)feedback.textContent=error.message;}).finally(()=>{active.saving=false;stop();});return;
+}
+if(e.target.id==='device-auth-form'&&sheet?.kind==='device-auth'){
+  e.preventDefault();
+  const active=sheet,form=e.target,feedback=form.querySelector('[role=alert]');
+  if(active.saving)return;
+  active.saving=true;const stop=startButtonLoading(overlay.querySelector('[form="device-auth-form"]'));
+  const data=new FormData(form),phone=previewAccount.phone;
+  if(!active.confirming){
+    active.preferences={signIn:data.has('signIn'),payments:data.has('payments')};
+    if(!active.onboarding){active.saving=false;stop();active.confirming=true;renderOverlay({animate:false});overlay.querySelector('[data-passcode-cell]')?.focus();return;}
+  }
+  void (async()=>{
+    try{
+      if(!active.onboarding&&!await matchPreviewAccount(phone,[...form.querySelectorAll('[data-passcode-cell]')].map(cell=>cell.value).join(''))){feedback.textContent='That passcode didn’t match.';return;}
+      if(sheet!==active)return;
+      await updateDeviceAuth(phone,active.preferences);
+      if(sheet===active)close(()=>announce('Biometric preferences saved.'));
+    }catch(error){if(sheet===active)feedback.textContent=error.name==='NotAllowedError'?'Device setup was cancelled or timed out. Try again.':error.message;}
+    finally{form.querySelectorAll('[data-passcode-cell]').forEach(cell=>cell.value='');active.saving=false;stop();}
+  })();return;
+}
 if(e.target.id==='signup-username-form'&&sheet?.kind==='signup-username'){e.preventDefault();const input=e.target.elements.username;const username=input.value.trim();if(!validUsername(username)){input.setAttribute('aria-invalid','true');e.target.querySelector('[role=alert]').textContent='Use 2 to 24 letters, numbers, dots or underscores.';input.focus();return;}finishSignupUsername(username);return;}if(e.target.id==='order-return-form'){
   e.preventDefault();
   const active=sheet;
@@ -1259,7 +1402,7 @@ if(e.target.id==='signup-username-form'&&sheet?.kind==='signup-username'){e.prev
     if(sheet===active)close(()=>{render({scroll:false});announce('Return decision recorded.');});
   },problem=>{if(sheet===active)error.textContent=problem.message||'Could not save the decision.';}).finally(()=>{active.saving=false;stopLoading();});
   return;
-}if(e.target.id==='order-status-form'){e.preventDefault();void saveOrderStatus(e.target);return;}if(e.target.id==='earn-agreement'){e.preventDefault();const next=acceptEnrollment(access,setupRole,eligibleFor(setupRole),new FormData(e.target).has('accept'));if(next!==access&&rememberAccess(next)){showWalletDestination('shop');open('earn-complete');}return;}if(e.target.id==='message-form'){e.preventDefault();send(draft);}});
+}if(e.target.id==='order-status-form'){e.preventDefault();void saveOrderStatus(e.target);return;}if(e.target.id==='earn-agreement'){e.preventDefault();if(view!=='shop'||earnStage!=='agreement'||hasEarnAccess(setupRole))return;const next=acceptEnrollment(access,setupRole,eligibleFor(setupRole),new FormData(e.target).has('accept'));if(next!==access&&rememberAccess(next)){showWalletDestination('shop');open('earn-complete');}return;}if(e.target.id==='message-form'){e.preventDefault();send(draft);}});
 function syncActionErrors(scope){const slot=[...app.querySelectorAll('.action-errors')].find(el=>el.dataset.errorScope===scope);if(!slot||slot.dataset.validationActive!=='true')return;const task=scope==='service'?null:M.findTask(state,scope);const errors=scope==='service'?validateService(serviceId,serviceDraft,state.balance):task?M.validate(state,task):{};slot.innerHTML=actionErrorContent(errors,{Icon});}
 function syncFieldStatus(id,key){const t=M.findTask(state,id);if(!t)return;const input=app.querySelector('[data-task="'+id+'"][data-field="'+key+'"]');if(!input)return;const wrap=input.closest('.form-field');const small=wrap?.querySelector('small');if(!wrap||!small)return;const statusKey=key==='accountNumber'?'accountStatus':key+'Status';const st=t[statusKey]||'unverified';const info=t[key==='accountNumber'?'accountName':key+'Name']||'';const err=(t.errors&&t.errors[key])||t[key==='accountNumber'?'accountError':key+'Error']||'';const ok=st==='verified',bad=st==='invalid'||st==='not-found';wrap.classList.toggle('is-verified',ok);input.setAttribute('aria-invalid',String(bad));if(ok){small.className='field-status ok';small.innerHTML=Icon('CircleCheck')+'<span>'+esc(info||'Verified')+'</span>';}else if(bad){small.className='field-status bad';small.innerHTML=Icon('CircleAlert')+'<span>'+esc(err||'Could not verify this number.')+'</span>';}else{small.className=(t.errors&&t.errors[key])?'field-error':'muted';small.textContent=(t.errors&&t.errors[key])||small.dataset.hint||'';}}
 function verifyField(id,key){const t=M.findTask(state,id);if(!t)return;if(key==='accountNumber')state=M.verifyAccount(state,id);else if(key==='phone')state=M.verifyPhone(state,id);else if(key==='meter')state=M.verifyMeter(state,id);save();syncFieldStatus(id,key);syncActionErrors(id);}
@@ -1267,7 +1410,10 @@ document.addEventListener('focusout',e=>{const el=e.target;if(el&&el.dataset&&el
 document.addEventListener('focusin',e=>{if(e.target?.closest?.('.compose-area'))syncComposerState();});
 document.addEventListener('focusout',e=>{if(e.target?.closest?.('.compose-area'))later(syncComposerState,0);});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.task&&['accountNumber','phone','meter'].includes(e.target.dataset.field)){e.preventDefault();verifyField(e.target.dataset.task,e.target.dataset.field);}});
-document.addEventListener('input',e=>{const searchScope=isVendorShop()?'vendor-'+vendorShopTab:view;if(e.target.dataset.commerceSearch===searchScope&&Object.hasOwn(commerceQueries,searchScope)){updateCommerceSearch(searchScope,e.target.value);return;}if(e.target.id==='chat-search-input'){searchChat(e.target.value);return;}if(e.target.dataset.successSave){const t=M.findTask(state,e.target.dataset.successSave),box=overlay.querySelector('.beneficiary-nickname');if(box)box.hidden=!e.target.checked;persistBeneficiary(t,overlay.querySelector('#beneficiary-nickname')?.value||'',e.target.checked);return;}if(e.target.dataset.beneficiaryName){persistBeneficiary(M.findTask(state,e.target.dataset.beneficiaryName),e.target.value,true);return;}if(e.target.matches('input[data-wpage],input[data-task]')){const input=e.target,key=input.dataset.field||input.dataset.wpage,scope=input.dataset.task||'service',slot=input.parentElement.querySelector('[data-number-actions]');if(slot)slot.outerHTML=numberActions(input.value,key==='account'?'accountNumber':key,scope,{Icon},true);}if(e.target.id==='profile-name'){profileName=e.target.value;profileError='';e.target.setAttribute('aria-invalid','false');const error=overlay.querySelector('#profile-name-error');if(error){error.hidden=true;error.textContent='';}return;}if(e.target.id==='transaction-search'){txFilters.query=e.target.value;txLimit=20;updateHistoryResults();return;}if(/^tx-(start|end|min|max)$/.test(e.target.id)&&sheet?.kind==='tx-filters'){txDraft[e.target.id.slice(3)]=e.target.value;editTransactionFilters('tx-field');return;}if(e.target.id==='range-start')range.start=e.target.value;if(e.target.id==='range-end')range.end=e.target.value;if(e.target.id==='message'){draft=e.target.value;if(voice.active)voice.stop();syncVoice();syncComposerState();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,128)+'px';}
+overlay.addEventListener('input',event=>{const cell=event.target;if(!cell.matches('[data-passcode-cell]'))return;cell.value=cell.value.replace(/\D/g,'').slice(-1);if(cell.value)cell.nextElementSibling?.focus();});
+overlay.addEventListener('keydown',event=>{if(event.key==='Backspace'&&event.target.matches('[data-passcode-cell]')&&!event.target.value)event.target.previousElementSibling?.focus();});
+overlay.addEventListener('paste',event=>{if(!event.target.matches('[data-passcode-cell]'))return;const values=event.clipboardData.getData('text').replace(/\D/g,'').slice(0,6);if(!values)return;event.preventDefault();const cells=[...overlay.querySelectorAll('[data-passcode-cell]')];cells.forEach((cell,i)=>cell.value=values[i]||'');cells[Math.min(values.length,5)].focus();});
+document.addEventListener('input',e=>{if(e.target.id==='customer-search'){customerFilters.query=e.target.value;updateCustomerResults();return;}const searchScope=isVendorShop()?'vendor-'+vendorShopTab:view;if(e.target.dataset.commerceSearch===searchScope&&Object.hasOwn(commerceQueries,searchScope)){updateCommerceSearch(searchScope,e.target.value);return;}if(e.target.id==='chat-search-input'){searchChat(e.target.value);return;}if(e.target.dataset.successSave){const t=M.findTask(state,e.target.dataset.successSave),box=overlay.querySelector('.beneficiary-nickname');if(box)box.hidden=!e.target.checked;persistBeneficiary(t,overlay.querySelector('#beneficiary-nickname')?.value||'',e.target.checked);return;}if(e.target.dataset.beneficiaryName){persistBeneficiary(M.findTask(state,e.target.dataset.beneficiaryName),e.target.value,true);return;}if(e.target.matches('input[data-wpage],input[data-task]')){const input=e.target,key=input.dataset.field||input.dataset.wpage,scope=input.dataset.task||'service',slot=input.parentElement.querySelector('[data-number-actions]');if(slot)slot.outerHTML=numberActions(input.value,key==='account'?'accountNumber':key,scope,{Icon},true);}if(e.target.id==='profile-name'){profileName=e.target.value;profileError='';e.target.setAttribute('aria-invalid','false');const error=overlay.querySelector('#profile-name-error');if(error){error.hidden=true;error.textContent='';}return;}if(e.target.id==='transaction-search'){txFilters.query=e.target.value;txLimit=20;updateHistoryResults();return;}if(/^tx-(start|end|min|max)$/.test(e.target.id)&&sheet?.kind==='tx-filters'){txDraft[e.target.id.slice(3)]=e.target.value;editTransactionFilters('tx-field');return;}if(e.target.id==='range-start')range.start=e.target.value;if(e.target.id==='range-end')range.end=e.target.value;if(e.target.id==='message'){draft=e.target.value;if(voice.active)voice.stop();syncVoice();syncComposerState();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,128)+'px';}
 if(e.target.dataset&&e.target.dataset.wpage){serviceDraft[e.target.dataset.wpage]=e.target.value;if(e.target.dataset.wpage==='meter'&&serviceId==='electricity'){serviceDraft.verifiedBill='';serviceDraft.billError='';e.target.closest('.service-field')?.querySelector('[role=alert]')?.replaceChildren();if(serviceDraft.electricityType==='postpaid')serviceDraft.amount='';for(const selector of ['#bill-lookup-result','#bill-payment'])app.querySelector(selector)?.replaceChildren();}if(['account','bank'].includes(e.target.dataset.wpage)){serviceLookupEpoch++;serviceDraft.lookupPhase='';const status=app.querySelector('#transfer-lookup');if(status)status.innerHTML='';}if(serviceErrors[e.target.dataset.wpage]){delete serviceErrors[e.target.dataset.wpage];e.target.closest('.service-field')?.querySelector('.service-field-error')?.remove();e.target.setAttribute('aria-invalid','false');}syncActionErrors('service');return;}if(e.target.id==='transfer-recipient-search'){recipientQuery=e.target.value;app.querySelector('#transfer-recipient-results').innerHTML=transferRows(state.transactions,savedBeneficiaries,recipientTab,recipientQuery,{Icon});return;}if(e.target.id==='recipient-search'){const query=e.target.value.toLowerCase();overlay.querySelectorAll('.recipient-list-row').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(query));const empty=overlay.querySelector('.recipient-search-empty');if(empty)empty.hidden=[...overlay.querySelectorAll('.recipient-list-row')].some(el=>!el.hidden);return;}if(e.target.id==='option-search'){const q=e.target.value.toLowerCase();overlay.querySelectorAll('.selection-option').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q));const empty=overlay.querySelector('.selection-empty');if(empty)empty.hidden=[...overlay.querySelectorAll('.selection-option')].some(row=>!row.hidden);}if(e.target.id==='history-search'){const query=e.target.value.toLowerCase();overlay.querySelectorAll('.history-item').forEach(row=>{const chat=state.chats.find(c=>row.dataset.action==='chat:'+c.id);const content=JSON.stringify(chat||{}).toLowerCase();row.hidden=!content.includes(query);const snippet=row.querySelector('small');if(snippet&&chat){const match=chat.messages.find(m=>m.text?.toLowerCase().includes(query));snippet.textContent=query&&match?match.text.slice(0,110):M.time(chat.createdAt);}});}if(e.target.dataset.task){state=M.updateTask(state,e.target.dataset.task,{[e.target.dataset.field]:e.target.value});save();if(['accountNumber','phone','meter'].includes(e.target.dataset.field))syncFieldStatus(e.target.dataset.task,e.target.dataset.field);syncActionErrors(e.target.dataset.task);}});
 overlay.addEventListener('change',event=>{
   if(!event.target.matches('[data-publication-choice]')||sheet?.kind!=='vendor-manage-publication'||sheet.saving)return;
@@ -1281,7 +1427,7 @@ app.addEventListener('input',event=>{
 app.addEventListener('change',event=>{
   if(campaignDetailId&&event.target.hasAttribute('data-studio-file'))earn.showStudioFile(campaignDetailId,event.target.files[0]);
 });
-document.addEventListener('change',e=>{if(e.target.id==='file-camera'||e.target.id==='file-library'){const f=e.target.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{attachment={url:reader.result,name:f.name||'Photo'};close(()=>{render({scroll:false});app.querySelector('#message')?.focus({preventScroll:true});});announce('Photo added to your message.');};reader.onerror=()=>announce('That photo could not be read.');reader.readAsDataURL(f);return;}if(e.target.dataset.task){state=M.updateTask(state,e.target.dataset.task,{[e.target.dataset.field]:e.target.value});save();if(e.target.tagName==='SELECT')render({scroll:false});}});
+document.addEventListener('change',e=>{if(e.target.id==='customer-location'){customerFilters.location=e.target.value;updateCustomerResults();return;}if(e.target.id==='tier-sample'&&tierReview){tierReview.sample=e.target.checked;app.querySelector('[data-action="profile-run-verification"]').disabled=!tierReview.sample||!P.TIERS.find(tier=>tier.id===tierReview.id).checks.every(item=>tierReview.completed.has(item)||tierEvidenceDraft.has(item));}if(e.target.id==='evidence-source'){const other=overlay.querySelector('#evidence-other');other.hidden=e.target.value!=='Other';other.querySelector('input').required=!other.hidden;}if(e.target.id==='verification-evidence-file'&&e.target.files[0])overlay.querySelector('#evidence-file-name').textContent=e.target.files[0].name;if(e.target.id==='file-camera'||e.target.id==='file-library'){const f=e.target.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{attachment={url:reader.result,name:f.name||'Photo'};close(()=>{render({scroll:false});app.querySelector('#message')?.focus({preventScroll:true});});announce('Photo added to your message.');};reader.onerror=()=>announce('That photo could not be read.');reader.readAsDataURL(f);return;}if(e.target.dataset.task){state=M.updateTask(state,e.target.dataset.task,{[e.target.dataset.field]:e.target.value});save();if(e.target.tagName==='SELECT')render({scroll:false});}});
 document.addEventListener('scroll',e=>{const t=e.target;if(!(t instanceof Element))return;if(t.classList.contains('queue-items')||t.classList.contains('suggestions'))syncScrollers();if(t.matches('.thread,.screen,.service-body,.profile-page,.activity-body,.wallet-view,.commerce-page,.commerce-item-scroll,.order-detail-scroll'))syncHeader();},true);
 document.addEventListener('click',e=>{const prompt=e.target.closest('[data-prompt]');if(prompt){quick(prompt.dataset.prompt);return;}const target=e.target.closest('[data-action]');if(!target)return;const [action,...rest]=target.dataset.action.split(':'),id=rest.join(':');
 if(action==='profile-overview'&&earnProfileReturn&&view==='profile'){returnToEarn();return;}
@@ -1317,6 +1463,7 @@ if(action==='earn-period-select'&&sheet?.kind==='earn-period'&&earnPeriods.some(
     },420);
   });return;
 }
+if(action==='earn-vendor-inventory'&&hasEarnAccess('vendor')){vendorShopTab='inventory';showWalletDestination('shop');return;}
 if(action==='earn-vendor-sales'&&hasEarnAccess('vendor')){vendorShopTab='sales';Object.assign(vendorDates['vendor-sales'],{period:earnPeriod,start:'',end:''});showWalletDestination('shop');return;}
 if(action==='earn-sales'&&hasEarnAccess('reseller')){
   if(view==='wallet')walletScroll=app.querySelector('.wallet-view')?.scrollTop||0;
@@ -1337,12 +1484,24 @@ if(action==='earn-select-role'&&sheet?.kind==='role-picker'&&canSwitchEarnRole()
     else showWalletDestination('shop');
   });return;
 }
+if(action==='vendor-category'&&vendorStage==='details'){
+  open('vendor-category',undefined,{category:app.querySelector('#vendor-form-details [name=category]')?.value});return;
+}
+if(action==='vendor-category-select'&&sheet?.kind==='vendor-category'&&categories.includes(id)){
+  const form=app.querySelector('#vendor-form-details');
+  form.elements.category.value=id;
+  const trigger=form.querySelector('#seller-category');
+  trigger.querySelector('span').textContent=id;trigger.setAttribute('aria-invalid','false');
+  form.querySelector('#seller-error-category')?.remove();close(()=>trigger.focus());return;
+}
 if(action==='evidence-edit'){
   const [scope,index]=id.split(':');
   const parent=sheet;
   const requirements=scope==='vendor'&&profileTab==='vendor'&&vendorStage==='evidence'?evidenceFor(vendor.type):
-    scope==='tier'&&parent?.kind==='profile-verify'&&parent.phase==='ready'&&Number(parent.id)===profile.tier+1?P.TIERS.find(tier=>tier.id===Number(parent.id))?.checks:null;
+    scope==='tier'&&tierReview?.phase==='ready'&&tierReview.id===profile.tier+1?P.TIERS.find(tier=>tier.id===tierReview.id)?.checks:null;
   const item=requirements?.[Number(index)];
+  if(scope==='tier'&&tierReview?.completed.has(item))return;
+  if(scope==='vendor'&&vendor.status==='correction'&&item!==requirements?.at(-1))return;
   if(item)open('verification-evidence',undefined,{item,scope,returnSheet:parent});
   return;
 }
@@ -1367,6 +1526,11 @@ if(action==='preview-email-send'&&sheet?.kind==='preview-email'&&!sheet.challeng
   sheet.challenge=previewCode();renderOverlay({animate:false});overlay.querySelector('#verification-code')?.focus({preventScroll:true});return;
 }
 if(action==='signup-username-skip'&&sheet?.kind==='signup-username'){finishSignupUsername('');return;}
+if(action==='earn-credits'){
+  open('earn-credits');const active=sheet;
+  void ensureWelcomeCredits().then(()=>{if(sheet===active)renderOverlay({animate:false});},()=>{if(sheet===active){active.error=true;renderOverlay({animate:false});}});
+  return;
+}
 if(action==='welcome-claim'&&sheet?.kind==='welcome-tour'){grantWelcome(target);return;}
 if(action.startsWith('tour-')&&sheet?.kind==='welcome-tour'){
   if(action==='tour-mic'){
@@ -1386,13 +1550,13 @@ if(action.startsWith('tour-')&&sheet?.kind==='welcome-tour'){
     })();return;
   }
   if(action==='tour-done'||action==='tour-fund'){
-    try{localStorage.setItem(TOUR_KEY,'done');}catch{}
-    close(()=>{if(action==='tour-fund')open('add-money');});return;
+    try{localStorage.setItem(welcomeTourKey(),'done');}catch{}
+    close(()=>{if(action==='tour-fund')open('add-money');else if(previewAccount?.signInMethod==='passcode'&&deviceAuthAvailable())open('device-auth',undefined,{onboarding:true});});return;
   }
   if(action==='tour-finish')sheet.step='finish';
   if(action==='tour-skip')sheet.step='mic';
   if(action==='tour-next')sheet.step=nextTourStep(sheet.step);
-  renderOverlay();return;
+  renderOverlay();loadTourBody();return;
 }
 if(action==='earn-agreement'&&eligibleFor(setupRole)){showShopStage('agreement');return;}
 if(action==='earn-business-edit'&&earnStage==='setup'&&setupRole==='vendor'&&profile.tier>=3&&vendor.status==='draft'&&vendor.type){
@@ -1402,7 +1566,7 @@ if(action==='earn-business-edit'&&earnStage==='setup'&&setupRole==='vendor'&&pro
 if(action==='earn-verify'){
   if(profile.tier<3){
     earnProfileReturn=true;
-    sheet={kind:'profile-verify',id:profile.tier+1,sample:false,phase:'ready'};renderOverlay();return;
+    openTierReview(profile.tier+1);return;
   }
   earnProfileReturn=true;profileReturn='shop';view='profile';
   if(setupRole==='vendor'&&profile.tier>=3)showVendor(vendor.status==='draft'?vendor.step:'workspace');
@@ -1483,8 +1647,16 @@ if(['vendor-publish-listing','vendor-withdraw-listing'].includes(action)&&view==
   open('vendor-publication',vendor.listingId,{command:action==='vendor-withdraw-listing'?'withdraw':'publish'});
   return;
 }
+if(action==='vendor-publication-delivery'&&['vendor-publication','vendor-manage-publication'].includes(sheet?.kind)&&hasEarnAccess('vendor')){
+  const publication=sheet;
+  const originView=view;
+  close(()=>{
+    deliverySettingsReturn=()=>{view=originView;sheet=publication;render();};
+    view='shop';vendorDeliveryOpen=true;render();focusShopHeading();
+  });return;
+}
 if(action==='vendor-delivery-settings'&&isVendorShop()){vendorDeliveryOpen=true;render();return;}
-if(action==='vendor-delivery-back'&&vendorDeliveryOpen){vendorDeliveryOpen=false;render();return;}
+if(action==='vendor-delivery-back'&&vendorDeliveryOpen){vendorDeliveryOpen=false;const back=deliverySettingsReturn;deliverySettingsReturn=null;if(back)back();else render();return;}
 if(action==='vendor-delivery-add-back'&&vendorDeliveryDraft){vendorDeliveryDraft=null;render();return;}
 if(action==='vendor-delivery-group'&&vendorDeliveryOpen){
  if(!id){vendorDeliveryDraft={state:'',fee:''};render();focusShopHeading();return;}
@@ -1535,6 +1707,7 @@ if(['earn-vendor-manage','earn-vendor-listing'].includes(action)&&hasEarnAccess(
   vendorListingFromEarn=adding;earnProfileReturn=true;profileReturn=view==='wallet'?'wallet':'shop';
   view='profile';showVendor(adding?'listing':'workspace');return;
 }
+if(action==='earn-complete-shop'&&sheet?.kind==='earn-complete'){close(()=>showWalletDestination('shop'));return;}
 if(action==='earn-complete-catalogue'&&sheet?.kind==='earn-complete'){openEarnDestination('earn-success-catalogue');return;}
 if(action==='earn-success-catalogue'&&view==='shop'&&earnStage==='success'&&hasEarnAccess(access.role)){openEarnDestination(action);return;}
 if(['earn-open-catalogue','earn-profit-catalogue'].includes(action)&&hasEarnAccess('reseller')){
@@ -1596,6 +1769,8 @@ if(action==='date-filter-apply'&&sheet?.kind==='date-filter'){
   close(()=>{render({scroll:false});app.querySelector('[data-action="date-filter:'+scope+'"]')?.focus();});return;
 }
 if(action==='order-source'&&view==='orders'&&!selectedOrder){open('order-source');return;}
+if(action==='chat-bought-orders'){ordersSide='bought';showWalletDestination('orders');return;}
+if(action==='orders-side'&&view==='orders'&&['bought','sold'].includes(id)){ordersSide=id;selectedOrder='';render({scroll:false});app.querySelector('[data-action="orders-side:'+id+'"]')?.focus();return;}
 if(action==='order-source-select'&&sheet?.kind==='order-source'&&orderChannels.some(([key])=>key===id)){
   orderFilters.channel=id;close(()=>{render({scroll:false});app.querySelector('[data-action="order-source"]')?.focus({preventScroll:true});});return;
 }
@@ -1648,8 +1823,11 @@ if(action==='earn-studio-copy'&&campaignDetailId){void earn.copyStudioCaption(ca
 if(action==='earn-campaign-tab'&&view==='shop'&&shopTab==='smart'&&['available','past'].includes(id)){
   earn.setCampaignTab(id);render({scroll:false});app.querySelector('[data-action="earn-campaign-tab:'+id+'"]')?.focus();return;
 }
-if(action==='earn-tab'&&hasEarnAccess('reseller')&&['shop','smart'].includes(id)){
-  shopTab=id;shopItem=null;campaignDetailId='';render();app.querySelector('[data-action="earn-tab:'+id+'"]')?.focus();
+if(action==='customer-detail'&&view==='shop'&&shopTab==='customers'&&hasEarnAccess('reseller')&&customerRecords.some(item=>item.id===id)){customerId=id;render();focusShopHeading();return;}
+if(action==='customer-back'&&shopTab==='customers'){const previous=customerId;customerId='';render();app.querySelector('[data-action="customer-detail:'+previous+'"]')?.focus();return;}
+if(action==='customers-retry'&&shopTab==='customers'&&hasEarnAccess('reseller')){void loadCustomers();return;}
+if(action==='earn-tab'&&hasEarnAccess('reseller')&&['shop','smart','customers'].includes(id)){
+  shopTab=id;shopItem=null;campaignDetailId='';customerId='';if(id==='customers'){void loadCustomers();app.querySelector('[data-action="earn-tab:customers"]')?.focus();return;}render();app.querySelector('[data-action="earn-tab:'+id+'"]')?.focus();
   if(id==='smart')refreshSmartEarn();
   return;
 }
@@ -1697,6 +1875,8 @@ if(view==='orders'&&ordersRole==='vendor'&&selectedOrder&&action==='order-return
   }).finally(stopLoading);
   return;
 }
+if(action==='seller-order-help'&&sheet?.kind==='order-track'&&selectedOrder){open('seller-order-help',selectedOrder);return;}
+if(action==='seller-order-help-back'&&sheet?.kind==='seller-order-help'&&selectedOrder){open('order-track',selectedOrder);return;}
 if(view==='orders'&&['earn-order','order-list','order-track','order-update'].includes(action)){
   if(selectedOrder&&(action==='order-track'||(action==='order-update'&&ordersRole==='vendor'))){open(action,selectedOrder);return;}
   if(action==='earn-order')selectedOrder=id;
@@ -1795,22 +1975,53 @@ if(action==='profile'){if(view!=='profile')profileReturn=view;view='profile';pro
   updateProfile({[id]:!profile[id]},{refresh:false});
   target.setAttribute('aria-checked',String(profile[id]));
   target.querySelector('.switch')?.classList.toggle('on',profile[id]);
-}return;}if(['profile-security','profile-notifications','profile-support','profile-about'].includes(action)){open(action);return;}if(action==='profile-verify'){sheet={kind:'profile-verify',id:Number(id),sample:false,phase:'ready'};renderOverlay();return;}if(action==='profile-sample'&&sheet?.kind==='profile-verify'){
-  sheet.sample=!sheet.sample;
-  target.setAttribute('aria-checked',String(sheet.sample));
-  target.querySelector('svg')?.remove();
-  target.insertAdjacentHTML('afterbegin',Icon(sheet.sample?'CircleCheck':'CircleHelp'));
-  overlay.querySelector('[data-action="profile-run-verification"]').disabled=!sheet.sample||!P.TIERS.find(tier=>tier.id===Number(sheet.id)).checks.every(item=>tierEvidenceDraft.has(item));
-  return;
-}if(action==='profile-run-verification'){if(!sheet?.sample||sheet.phase==='checking'||Number(sheet.id)!==profile.tier+1||!P.TIERS.find(tier=>tier.id===Number(sheet.id)).checks.every(item=>tierEvidenceDraft.has(item)))return;sheet.phase='checking';const active=sheet;renderOverlay();later(async()=>{if(sheet!==active)return;const tier=Number(active.id);try{if(tier===3)await earn.recordSampleVerification();}catch{if(sheet===active){active.phase='';active.error='Could not record sample verification. Try again.';renderOverlay();}return;}if(sheet!==active)return;active.phase='complete';updateProfile({tier});},1000);return;}if(action==='service'){open('service',id);return;}
+}return;}if(['profile-security','profile-notifications','profile-support','profile-about'].includes(action)){open(action);return;}if(action==='profile-verify'){openTierReview(Number(id));return;}
+if(action==='tier-review-back'){tierReview=null;earnProfileReturn=false;render();return;}
+if(action==='verification-agreement'&&sheet?.id==='approved'&&earnProfileReturn){close(()=>{if(eligibleFor(setupRole))showShopStage('agreement');});return;}
+if(action==='verification-next'&&sheet?.kind==='profile-verify'&&sheet.phase==='complete'){
+  close(()=>{
+    if(profile.tier<3)openTierReview(profile.tier+1);
+    else if(view==='shop'&&eligibleFor(setupRole))showShopStage('agreement');
+    else if(view==='shop')app.querySelector('[data-action="earn-verify"]')?.click();
+  });return;
+}
+if(action==='profile-run-verification'){
+  const review=tierReview;
+  if(!review?.sample||review.phase!=='ready'||review.id!==profile.tier+1||!P.TIERS.find(tier=>tier.id===review.id).checks.every(item=>review.completed.has(item)||tierEvidenceDraft.has(item)))return;
+  const rejected=app.querySelector('#tier-review-outcome')?.value;
+  review.phase='checking';sheet={kind:'verification-checking'};render({scroll:false});
+  later(async()=>{
+    if(tierReview!==review)return;
+    if(rejected){
+      for(const item of P.TIERS.find(tier=>tier.id===review.id).checks)if(item!==rejected)review.completed.add(item);
+      completedTierChecks.set(review.id,review.completed);tierEvidenceDraft.delete(rejected);review.correction=rejected;review.phase='ready';
+      open('verification-result','failed',{reason:rejected+': the sample evidence could not be confirmed. Replace it with a clear document showing the requested information.'});render({scroll:false});return;
+    }
+    try{if(review.id===3)await earn.recordSampleVerification();}
+    catch{if(tierReview===review){review.phase='ready';open('verification-result','failed');}return;}
+    if(tierReview!==review)return;
+    tierReview=null;sheet={kind:'profile-verify',phase:'complete',id:review.id};
+    updateProfile({tier:review.id});
+  },650);return;
+}if(action==='service'){open('service',id);return;}
 if(action==='copy-account'){navigator.clipboard.writeText(profile.phone).then(()=>announce('Receiving number copied.')).catch(()=>announce('Select the receiving number to copy.'));return;}if(action==='dismiss-add-money'){addMoneyDismissed=true;render({scroll:false});announce('Fund wallet prompt dismissed.');return;}if(action==='soon'){open('soon',id);return;}if(action==='attach'){open('attach');return;}if(action==='attach-camera'){overlay.querySelector('#file-camera')?.click();return;}if(action==='attach-library'){overlay.querySelector('#file-library')?.click();return;}if(action==='clear-attachment'){attachment=null;render({scroll:false});return;}if(action==='range'){rangeError='';open('range');return;}if(action==='generate-statement'){rangeError=M.rangeError(range.start,range.end);if(rangeError){renderOverlay();return;}state=M.makeStatement(state,range.start,range.end);save();sheet=null;view='chat';render();preparePdf(M.current(state).messages.at(-1).id);return;}if(action==='pdf'||action==='statement'){preparePdf(id);return;}if(action==='download-pdf'){if(pdfFile)downloadPdf(pdfFile);return;}if(action==='share'){shareStatement(id);return;}if(action==='dismiss'){state=M.dismissTask(state,id);save();render({scroll:false});announce('Removed from the purchase queue.');return;}if(action==='focus'||action==='queue'){promotePurchase(id);return;}if(action==='close'){close();return;}if(action==='wallet'||(action==='chat'&&!id)){sheet=null;drawer=false;view=action;render();return;}if(action==='refresh'){refresh();return;}if(action==='wallet-statement'){send('Get statement');return;}if(action==='choose'){const [taskId,key]=id.split(':');sheet={kind:'choose',id:taskId,key};renderOverlay();return;}if(action==='select'){const [taskId,key,value]=id.split(':');state=M.updateTask(state,taskId,{[key]:value});if(key==='bank'&&M.findTask(state,taskId)?.kind==='send'&&/^\d{10}$/.test(String(M.findTask(state,taskId)?.accountNumber||'')))state=M.verifyAccount(state,taskId);save();close(()=>{patchPurchase(taskId);app.querySelector('[data-action="choose:'+taskId+':'+key+'"]')?.focus({preventScroll:true});});return;}if(action==='filter'){overlay.querySelectorAll('.selection-option').forEach(row=>{const task=M.findTask(state,sheet.id),offer=M.CATALOG[task.kind]?.find(b=>b.id===row.dataset.value);row.hidden=id==='affordable'&&offer?.amount*100>state.balance;});return;}if(action==='recipient'){const [taskId,who]=id.split(':');state=M.chooseRecipient(state,taskId,who);save();patchPurchase(taskId);return;}if(action==='fail-next'){failNext=!failNext;renderOverlay();return;}if(action==='home'){if(voice.active)voice.stop();sheet=null;drawer=false;view='home';render();return;}if(action==='history'){focusReturn='history';drawer=true;renderOverlay();return;}if(action==='new-chat'){state=M.newChat(state);drawer=false;view='chat';save();render();return;}if(action==='chat'){state=M.selectChat(state,id);activePurchaseId=null;walletPayment=null;drawer=false;view='chat';save();render();requestAnimationFrame(()=>{const thread=app.querySelector('.thread');if(thread)easeScroll(thread,thread.scrollHeight);});return;}if(action==='theme'){updateProfile({theme:theme==='light'?'dark':'light'});return;}if(action==='balance'){hidden=!hidden;for(const mini of app.querySelectorAll('.mini-balance')){mini.querySelector('strong').innerHTML=bigBalance();const button=mini.querySelector('.icon-button');button.setAttribute('aria-label',hidden?'Show balance':'Hide balance');button.innerHTML=Icon(hidden?'EyeOff':'Eye');}for(const el of app.querySelectorAll('.home-hero .balance-value,.wallet-overview .balance-value'))el.innerHTML=bigBalance()+IB(hidden?'Show balance':'Hide balance','balance',hidden?'EyeOff':'Eye');return;}if(action==='resume'){view='chat';render();const t=M.activeTask(state);scrollToCard(t?.id);return;}
 if(action==='prompt'){send(id);return;}if(action==='statement-prompt'){close(()=>send('Get statement'));return;}
 if(action==='review'&&!checking){checking=id;render({scroll:false});later(()=>{state=M.review(state,id);checking=null;save();const t=M.findTask(state,id);if(t.status==='review'){sheet={kind:'review',id};render({scroll:false});}else{render({scroll:false});const feedback=app.querySelector(`[data-card="${id}"] .action-errors`);feedback?.focus({preventScroll:true});revealInThread(feedback);announce('Check the details below Review purchase.');}},400);return;}
 if(action==='edit'){state=M.updateTask(state,id,{});if(walletPayment?.id===id){close(()=>{patchService();app.querySelector('.service-body input')?.focus({preventScroll:true});});return;}close(()=>{render({scroll:false});app.querySelector(`[data-card="${id}"] input`)?.focus();});return;}
 if(action==='pay'){const t=M.findTask(state,id);if(!t||t.status!=='review')return;sheet={kind:'auth',id,step:'pin'};renderOverlay();return;}
 if(action==='lock-app'){lockApp();return;}
+if(action==='device-auth-back'&&sheet?.kind==='device-auth'&&!sheet.saving){sheet.confirming=false;renderOverlay({animate:false});return;}
+if(action==='device-auth-settings'&&previewAccount?.signInMethod==='passcode'){open('device-auth');return;}
 if(action==='auth-biometric'&&sheet?.kind==='auth'&&sheet.step==='pin'){
-  overlay.querySelector('[data-pin-feedback]').textContent='Biometric approval is unavailable in this preview. Use your PIN.';return;
+  const active=sheet,feedback=overlay.querySelector('[data-pin-feedback]');
+  if(active.checkingPin)return;
+  if(!deviceAuthSettings(previewAccount?.phone).payments){feedback.textContent='Enable biometric payment approval in Security & privacy, or use your PIN.';return;}
+  active.checkingPin=true;
+  void verifyDeviceAuth(previewAccount.phone,'payments').then(ok=>{
+    if(sheet!==active)return;
+    if(ok)completePayment(active.id);else feedback.textContent='Device verification failed. Use your PIN.';
+  }).catch(()=>{if(sheet===active)feedback.textContent='Device verification was interrupted. Use your PIN or try again.';}).finally(()=>{active.checkingPin=false;});
+  return;
 }
 if(action==='auth-digit'||action==='auth-delete'){
   if(sheet?.kind!=='auth'||sheet.step!=='pin'||sheet.checkingPin)return;
@@ -1865,9 +2076,90 @@ const pendingSuccess=M.current(state).tasks.find(t=>t.status==='paid'&&t.success
     setTimeout(()=>{if(!document.hidden)location.replace('about:blank');},40);
   });
 })();
+const navigationAccount=()=>previewAccount?.phone||'legacy';
+const navigationScroll=['.thread','.commerce-page','.commerce-item-scroll','.order-detail-scroll','.profile-page','.wallet-view','.service-body','.activity-body'];
+function rememberNavigation(){
+  if(!unlocked)return;
+  const scroll=Object.fromEntries(navigationScroll.map(selector=>[selector,app.querySelector(selector)?.scrollTop||0]));
+  try{saveNavigation(sessionStorage,navigationAccount(),{
+    view,shopTab,shopItem,customerId,earnStage,setupRole,vendorShopTab,vendorInventoryType,vendorDates,analyticsFilters,shopFilters,productKinds,
+    catalogueProfitOnly,catalogueFromSmart,catalogueFromSuccess,campaignDetailId,selectedOrder,orderOrigin,ordersRole,ordersSide,orderFilters,
+    profileTab,profileReturn,vendorStage,earnProfileReturn,vendorListingFromEarn,vendorDeliveryOpen,serviceId,serviceReturn,txFilters,scroll
+  });}catch{}
+}
+function restoreNavigation(){
+  if(!unlocked)return null;
+  let saved;
+  try{saved=readNavigation(sessionStorage,navigationAccount());}catch{}
+  if(!saved)return null;
+  view=saved.view;
+  if(['analytics','catalogue'].includes(view)&&!hasEarnAccess('reseller'))view='wallet';
+  shopTab=['smart','customers'].includes(saved.shopTab)&&hasEarnAccess('reseller')?saved.shopTab:'shop';
+  customerId=shopTab==='customers'&&typeof saved.customerId==='string'?saved.customerId:'';
+  if(shopTab==='customers')customerStatus='loading';
+  shopItem=typeof saved.shopItem==='string'?saved.shopItem:null;
+  setupRole=['vendor','reseller'].includes(saved.setupRole)?saved.setupRole:access.role;
+  earnStage=['setup','agreement','roles','intro'].includes(saved.earnStage)?saved.earnStage:'';
+  if(earnStage==='agreement'&&(!eligibleFor(setupRole)||hasEarnAccess(setupRole)))earnStage='setup';
+  vendorShopTab=vendorShopTabs.some(([id])=>id===saved.vendorShopTab)?saved.vendorShopTab:'inventory';
+  vendorInventoryType=vendorInventoryTypes.some(([id])=>id===saved.vendorInventoryType)?saved.vendorInventoryType:'all';
+  for(const [key,filters] of Object.entries(vendorDates))Object.assign(filters,saved.vendorDates?.[key]);
+  Object.assign(analyticsFilters,saved.analyticsFilters);
+  Object.assign(orderFilters,saved.orderFilters);
+  Object.assign(shopFilters,saved.shopFilters);
+  Object.assign(productKinds,saved.productKinds);
+  catalogueProfitOnly=Boolean(saved.catalogueProfitOnly);
+  catalogueFromSmart=Boolean(saved.catalogueFromSmart);
+  catalogueFromSuccess=Boolean(saved.catalogueFromSuccess);
+  campaignDetailId=typeof saved.campaignDetailId==='string'?saved.campaignDetailId:'';
+  ordersRole=saved.ordersRole==='vendor'&&hasEarnAccess('vendor')?'vendor':'reseller';
+  ordersSide=['bought','sold'].includes(saved.ordersSide)?saved.ordersSide:'';
+  selectedOrder=hasEarnAccess(ordersRole)&&typeof saved.selectedOrder==='string'?saved.selectedOrder:'';
+  orderOrigin=selectedOrder&&saved.orderOrigin?.id===selectedOrder?saved.orderOrigin:null;
+  orderDetailPending=view==='orders'&&Boolean(selectedOrder);
+  if(view==='orders')ordersState='loading';
+  profileTab=['overview','tiers','vendor'].includes(saved.profileTab)?saved.profileTab:'overview';
+  profileReturn=['home','chat','wallet','shop'].includes(saved.profileReturn)?saved.profileReturn:'home';
+  vendorStage=['type','details','evidence','listing','preview','workspace'].includes(saved.vendorStage)?saved.vendorStage:'';
+  if(profileTab==='vendor'&&!vendorStage)profileTab='overview';
+  earnProfileReturn=Boolean(saved.earnProfileReturn);
+  vendorListingFromEarn=Boolean(saved.vendorListingFromEarn);
+  vendorDeliveryOpen=Boolean(saved.vendorDeliveryOpen)&&hasEarnAccess('vendor');
+  serviceId=['data','electricity','send','tv','betting','other'].includes(saved.serviceId)?saved.serviceId:'';
+  serviceReturn=saved.serviceReturn==='home'?'home':'wallet';
+  if(view==='service'){if(serviceId)serviceDraft=serviceDefaults(serviceId);else view='wallet';}
+  Object.assign(txFilters,saved.txFilters);
+  return saved;
+}
+function restoreNavigationScroll(saved){
+  for(const selector of navigationScroll){
+    const element=app.querySelector(selector);
+    if(element&&Number.isFinite(saved?.scroll?.[selector]))element.scrollTop=saved.scroll[selector];
+  }
+}
+window.addEventListener('pagehide',rememberNavigation);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberNavigation();});
+const resumedNavigation=restoreNavigation();
 render();
-void loadPublishedCatalogue();
-if(unlocked&&previewAccount&&!profile.usernamePromptDone)beginEntryFollowUp();
+restoreNavigationScroll(resumedNavigation);
+const initialView=view;
+void loadPublishedCatalogue().then(()=>{if(view===initialView)restoreNavigationScroll(resumedNavigation);});
+if(resumedNavigation){
+  const resumedView=view;
+  if(view==='orders'){
+    const request=++ordersRequest;
+    void earn.loadOrders(ordersRole,false,()=>request===ordersRequest).then(()=>'',()=>'error').then(status=>{
+      if(view!==resumedView||request!==ordersRequest)return;
+      ordersState=status;orderDetailPending=false;render({scroll:false});restoreNavigationScroll(resumedNavigation);
+    });
+  }
+  if(view==='shop'&&shopTab==='customers')void loadCustomers();
+  if(isVendorShop()&&vendorShopTab!=='inventory')void refreshVendorShop().then(()=>{if(view===resumedView)restoreNavigationScroll(resumedNavigation);});
+  if(view==='analytics'||view==='wallet'||view==='shop')refreshEarnStats();
+  if(view==='shop'&&hasEarnAccess('reseller'))void earn.refreshSmartAccess().then(()=>{if(view===resumedView&&!sheet){render({scroll:false});restoreNavigationScroll(resumedNavigation);}});
+  if(view==='wallet')void ensureWelcomeCredits().then(()=>{if(view===resumedView&&!sheet)render({scroll:false});});
+}
+if(unlocked&&(!resumedNavigation||view==='home'))beginEntryFollowUp();
 
 // A completed message celebrates only on its first unobscured appearance.
 function watchSuccessMessages(){

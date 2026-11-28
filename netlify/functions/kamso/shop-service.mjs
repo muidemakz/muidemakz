@@ -74,6 +74,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
       if(url.pathname==='/api/catalogue')return json(200,catalogue.live());
       if (url.pathname==='/api/smart-earn') return json(200,smartStatus(cookie));
       if (url.pathname==='/api/orders') {
+        if(url.searchParams.get('view')==='customers')return json(200,orders.customers(cookie));
         const role=url.searchParams.get('role');
         if (!['reseller','vendor'].includes(role)) return json(400,{error:'Unknown demo role'});
         return json(200,orders.list(cookie,role,vendorPreview(cookie)?.id));
@@ -86,7 +87,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
     }
     if (req.method !== 'POST' || req.headers.origin !== (origin||'http://' + req.headers.host) ||
         !req.headers['content-type']?.startsWith('application/json')) return json(403,{error:'Request unavailable'});
-    const limit=url.pathname==='/api/catalogue'?maxCatalogueRequest:4096;
+    const limit=url.pathname==='/api/catalogue'?maxCatalogueRequest:url.pathname==='/api/fulfillment'?3*1024*1024:4096;
     let data='';
     for await (const part of req) {
       data += part;
@@ -123,6 +124,7 @@ export function createShopService(file,{origin,cookiePath="/api"}={}) {
           res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':"attachment; filename*=UTF-8''"+encoded,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
           res.end(file.bytes);return;
         }
+        if(value?.action==='seller-support')return json(200,orders.sellerSupport(cookie,vendorPreview(cookie)?.id,value));
         if(value?.action==='request-support')return json(200,orders.requestSupport(value));
         if(value?.action==='request-return')return json(200,orders.requestReturn(value));
         const preview=vendorPreview(cookie);

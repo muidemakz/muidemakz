@@ -32,24 +32,22 @@ export function earnBanner({role,active,status,metrics,listingCount,listingDraft
   const periodControl=`<button class="earn-period-trigger" type="button" data-action="earn-period" aria-haspopup="dialog" aria-label="Filter Earn period, ${periodLabel}">${periodLabel}${Icon('ChevronDown')}</button>`;
   const metric=(value,unit='')=>`<span class="earn-tile-metric">${esc(value)}${unit?` <small>${esc(unit)}</small>`:''}</span>`;
   const main={
-    id:'earn-main',wide:!vendor,title:vendor?'Inventory':'Product sales',
-    subtitle:vendor?'Saved in Kamso':status==='error'?'Sales unavailable':'',
+    id:'earn-main',wide:!vendor,title:vendor?'Inventory':'Earnings',
+    subtitle:vendor?'Saved in Kamso':status==='error'?'Earnings unavailable':ready?metrics.earnedUnits+' '+(metrics.earnedUnits===1?'unit':'units')+' sold':'',
     action:'',
-    detail:vendor?metric(listingCount,listingCount===1?'item':'items'):(ready?metric(currency(metrics.sales/100)):loading?skeleton('Updating sales'):'')+periodControl
+    detail:vendor?metric(listingCount,listingCount===1?'item':'items'):(ready?metric(currency(metrics.earnings/100)):loading?skeleton('Updating earnings'):'')+periodControl
   };
   const orders={
     id:'earn-orders',title:'Orders',subtitle:vendor?'View vendor orders':status==='error'?'Count unavailable':'',
     detail:vendor?'':ready?metric(metrics.orders,metrics.orders===1?'order':'orders'):loading?skeleton('Updating order count'):'',
     action:vendor?'vendor-order-list':'dock:orders'
   };
-  const shortcut=vendor?
-    {id:'earn-shop',title:'Add listing',action:'earn-vendor-listing'}:
-    {id:'earn-shop',title:'My shop',action:'earn-shop',detail:metric(shopCount,shopCount===1?'item':'items')};
+  const shortcut={id:'earn-shop',title:'My shop',action:'earn-shop',detail:metric(shopCount,shopCount===1?'item':'items')};
   const sales={id:'earn-main',wide:true,title:'Sales',subtitle:'Product proceeds',detail:vendorSales===null||changingPeriod?skeleton('Updating sales'):metric(currency(vendorSales/100)),action:'earn-vendor-sales'};
-  const inventory={...main,id:'earn-vendor-inventory',detail:metric(listingCount,listingCount===1?'item':'items')};
-  const tiles=(vendor?'<div class="vendor-wallet-sales wide">'+walletTile(sales,Icon)+periodControl+'</div>'+[inventory,orders,shortcut].map(tile=>walletTile(tile,Icon)).join(''):[main,orders,shortcut].map(tile=>walletTile(tile,Icon)).join(''));
+  const inventory={...main,id:'earn-vendor-inventory',action:'earn-vendor-inventory'};
+  const tiles=(vendor?'<div class="vendor-wallet-sales wide">'+walletTile(sales,Icon)+periodControl+'</div>'+[inventory,orders].map(tile=>walletTile(tile,Icon)).join(''):[main,orders,shortcut].map(tile=>walletTile(tile,Icon)).join(''));
   return `<section class="wallet-section earn-summary" aria-labelledby="wallet-earn-title">
-    <div class="wallet-section-head"><h2 id="wallet-earn-title">Earn</h2> <button type="button" class="section-link" data-action="${vendor?'earn-vendor-manage':'earn-sales'}">Overview${Icon('ChevronRight')}</button></div>
+    <div class="wallet-section-head"><h2 id="wallet-earn-title">Earn</h2> <button type="button" class="section-link" data-action="${vendor?'earn-vendor-sales':'earn-sales'}">Overview${Icon('ChevronRight')}</button></div>
     <div class="wallet-bento earn-bento">${tiles}</div></section>`;
 }
 export function enrollmentPage({role,stage,eligible,profileTier,reviewState,businessStage,businessType,active,metrics,status,listing,hasActiveRole,canSwitch}, {Icon,Button,IB}){
@@ -86,14 +84,14 @@ export function enrollmentPage({role,stage,eligible,profileTier,reviewState,busi
     title=vendor?'Set up as a vendor':'Set up as a reseller';
     const personalReady=profileTier>=3;
     const businessReady=reviewState==='approved';
-    const step=(icon,label,status,detail,action='')=>'<li data-check-status="'+status+'"><span aria-hidden="true">'+Icon(icon)+'</span><div><strong>'+label+'</strong><small>'+status+' · '+detail+'</small></div>'+action+'</li>';
-    const businessStatus=businessReady?'Verified':!personalReady?'Locked':({pending:'In review',correction:'Needs correction'})[reviewState]||(businessType?'Draft':'To do');
+    const step=(icon,label,status,detail,action='')=>'<li data-check-status="'+status+'"><span aria-hidden="true">'+Icon(icon)+'</span><div><strong>'+label+'</strong><small>'+detail+'</small></div><span class="verification-pill" data-status="'+status+'">'+status+'</span>'+action+'</li>';
+    const businessStatus=businessReady?'Completed':!personalReady?'Locked':({pending:'Pending',correction:'Needs correction'})[reviewState]||'Ongoing';
     const businessStep=businessStage==='details'?'business details':businessStage==='evidence'?'supporting evidence':'business type';
     body='<div class="earn-setup-content earn-role-overview"><img src="./assets/onboarding/username-welcome.png" alt="" width="160" height="96"><h2>Your setup checklist</h2><p>See what’s complete and pick up where you left off.</p><ol class="earn-requirements">'+
-      step('ShieldCheck','1. Personal verification',personalReady?'Verified':'In progress',personalReady?'Your checks are complete':'Tier '+profileTier+' of 3 complete')+
+      step('ShieldCheck','1. Personal verification',personalReady?'Completed':'Ongoing',personalReady?'Your checks are complete':'Next: Tier '+(profileTier+1)+(profileTier===1?' · Identity':' · Enhanced'))+
       (vendor?step('Landmark','2. Business verification',businessStatus,businessReady?'Your business is verified':!personalReady?'Complete personal verification first':reviewState==='pending'?'Application submitted':reviewState==='correction'?'Review the requested correction':'Next: '+businessStep,
         personalReady&&reviewState==='draft'&&businessType?'<div class="earn-draft-actions">'+Button('Business type','earn-business-edit:type','quiet')+Button('Details','earn-business-edit:details','quiet')+(businessStage==='evidence'?Button('Evidence','earn-business-edit:evidence','quiet'):'')+'</div>':'')+
-        step('FileText','3. Vendor agreement',eligible?'Ready':'Locked',eligible?'Review seller responsibilities':'Complete business verification first'):
+        step('FileText','3. Vendor agreement',eligible?'Ongoing':'Locked',eligible?'Next: review and accept the agreement':'Complete business verification first'):
         step('FileText','2. Reseller agreement',eligible?'Ready':'Locked',eligible?'Review seller responsibilities':'Complete personal verification first'))+
       '</ol><div class="earn-setup-action">'+Button('Continue',eligible?'earn-agreement':'earn-verify','primary','ArrowRight')+'</div></div>';
 

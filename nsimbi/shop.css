@@ -79,3 +79,36 @@
 .store-tracking-body {padding:16px;background:var(--surface);border-radius:0 0 24px 24px}
 .store-return-trigger {margin-top:16px;color:var(--purple)}
 .store-tracking-sheet .store-return {overflow-wrap:anywhere}
+
+.product-copy .product-coverage{display:block;margin-top:6px;color:var(--muted);font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
+.store-delivery-conflict{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px;border-top:1px solid var(--line)}
+.store-delivery-conflict strong{min-width:0;overflow-wrap:anywhere}
+.store-delivery-conflict .button{flex:none}
+
+.store-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-block:16px}
+.store-filters label,#store-location-form label{display:grid;gap:5px;font-size:.85rem}
+.store-filters input,.store-filters select,#store-location-form input,#store-location-form select{width:100%;min-width:0}
+#store-location-form{display:grid;gap:14px}
+.store-promotion{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:var(--tint);border-radius:16px;padding:16px;margin-top:12px}
+.store-promotion img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.store-promotion h2{font-size:1.125rem;margin-block:4px}
+.store-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+
+.store-order-group{display:grid;gap:8px;margin-block:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.store-order-group .facts{margin-block:0}
+.store-order-group>.button{justify-self:start}
+
+.store-location-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 14px;text-align:left}
+.store-location-trigger svg{width:18px;height:18px;flex:none}
+.store-delivery-field{display:grid;gap:6px}
+
+.store-tracking-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:16px;margin-top:14px;border-top:1px solid var(--line)}
+.store-tracking-actions .button{min-height:44px}
+.store-tracking-actions .store-tracking-help{background:var(--surface);border:1px solid var(--field-border);color:var(--ink)}
+@media(max-width:360px){.store-tracking-actions .button{width:100%}}
+
+.store-filters{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.store-filters .button{min-height:44px}
+.store-support-upload{padding:10px;border:1px dashed var(--field-border);border-radius:12px}
+.store-support-upload input{width:100%}
+#store-support-form [data-evidence-list]{padding-inline-start:20px;overflow-wrap:anywhere}

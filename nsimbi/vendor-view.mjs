@@ -1,5 +1,4 @@
 import {evidenceRows,vendorEvidenceDraft} from './verification-evidence.mjs';
-import {categories} from './earn.mjs';
 import {deliveryStates,evidenceFor,sellerTypes,hasListingChanges,hasHigherShare} from './vendor-model.mjs';
 import {escapeHTML as esc,pageHeader,stepProgress,vendorEnrollmentSteps} from './ui-components.mjs';
 
@@ -32,9 +31,9 @@ export function vendorPage(state, stage, errors, {Icon, IB, Button,fromEarn=fals
     <input type="radio" name="${name}" value="${item.id}" ${item.id===selected?'checked':''} required>
     <span class="profile-row-copy"><strong>${item.label}</strong><small>${item.detail}</small></span>
   </label>`).join('')}</div>`;
-  const form = (name, content, label) => {
+  const form = (name, content, label, disabled=false) => {
     const id='vendor-form-'+name;
-    formFooter=`<footer class="floating-action-bar"><div class="action-bar-buttons"><button class="button primary" type="submit" form="${id}"><span>${label}</span>${Icon('ArrowRight')}</button></div></footer>`;
+    formFooter=`<footer class="floating-action-bar"><div class="action-bar-buttons"><button class="button primary" type="submit" form="${id}" ${disabled?'disabled':''}><span>${label}</span>${Icon('ArrowRight')}</button></div></footer>`;
     return `<form id="${id}" class="seller-form" data-vendor-form="${name}">${content}</form>`;
   };
   const notice = (text, icon='Info') => `<div class="profile-notice seller-notice">${Icon(icon)}<p>${esc(text)}</p></div>`;
@@ -76,17 +75,15 @@ export function vendorPage(state, stage, errors, {Icon, IB, Button,fromEarn=fals
     body = form('details',`<h2 class="seller-section-title">Business details</h2><p class="profile-lead">${state.type === 'group' ? 'Start with the parent and the first company that will receive money from sales.' : esc(type.label)}</p>
       ${notice('Use sample details for this preview. Your draft stays in this browser.')}
       ${nameFields}
-      <div class="form-field"><label for="seller-category">First product category</label><select id="seller-category" name="category" aria-invalid="${!!errors.category}" ${errors.category?'aria-describedby="seller-error-category"':''}>
-      <option value="">Choose a category</option>${categories.map(category=>`<option ${state.fields.category===category?'selected':''}>${category}</option>`).join('')}
-      </select>${errors.category?`<small id="seller-error-category" class="seller-error">${esc(errors.category)}</small>`:''}</div>`,'Review requirements');
+      <div class="form-field"><label for="seller-category">First product category</label><input type="hidden" name="category" value="${esc(state.fields.category)}"><button type="button" id="seller-category" class="select-trigger seller-format-field" data-action="vendor-category" aria-haspopup="dialog" aria-invalid="${!!errors.category}"><span>${esc(state.fields.category||'Choose a category')}</span>${Icon('ChevronDown')}</button>${errors.category?`<small id="seller-error-category" class="seller-error">${esc(errors.category)}</small>`:''}</div>`,'Review requirements');
   } else if (stage === 'evidence') {
     title = 'Verification requirements';
     back = state.status === 'correction' ? 'vendor-workspace' : 'vendor-details';
-    const evidence=evidenceRows(evidenceFor(state.type),vendorEvidenceDraft,'vendor',{Icon,escape:esc});
+    const evidence=evidenceRows(evidenceFor(state.type),vendorEvidenceDraft,'vendor',{Icon,escape:esc,state:state.status});
     body = `<div class="seller-verification-intro"><span aria-hidden="true">${Icon('ShieldCheck')}</span><p>Review the checks for ${esc(seller)} before submitting your application.</p></div>` +
       card('What you’ll need',evidence) +
       form('evidence',`<p class="field-error" data-evidence-error role="alert"></p><fieldset><legend>Try a sample review</legend><p class="profile-lead">Use fictional details and sample files. This preview checks attachments locally and simulates the review.</p>
-      ${choices('sample',[{id:'match',label:'Matching details',detail:'See how approval works.'},{id:'mismatch',label:'Name mismatch',detail:'See how to correct an application.'}], state.status==='correction'?'':state.sample)}</fieldset>`,'Submit application');
+      ${choices('sample',[{id:'match',label:'Matching details',detail:'See how approval works.'},{id:'mismatch',label:'Name mismatch',detail:'See how to correct an application.'}], state.status==='correction'?'':state.sample)}</fieldset>`,'Submit application',!evidenceFor(state.type).every((item,index,items)=>state.status==='correction'&&index<items.length-1||vendorEvidenceDraft.has(item)));
   } else if(stage==='listing'&&state.listing.kind==='digital'){
     const listing=state.listing;
     title=editing?'Edit digital listing':'Digital listing';
@@ -160,7 +157,8 @@ export function vendorPage(state, stage, errors, {Icon, IB, Button,fromEarn=fals
         [state.type==='group'?'Selling company':state.type==='business'?'Registered business name':'Legal name',seller],
         ...(state.type==='group'?[['Parent company',state.fields.name]]:[]),
         ['Business type',type.label],['First product category',state.fields.category],['Verification',verification[0]]
-      ]),'Landmark')}`;
+      ]),'Landmark')}
+      ${card('Verification checks',evidenceRows(evidenceFor(state.type),vendorEvidenceDraft,'vendor',{Icon,escape:esc,state:state.status==='correction'?'locked':state.status}))}`;
   }
   const published=Boolean(state.listing.publication);
   const publicationActions=saved&&earned?Button(published?'Publish update':'Publish listing','vendor-publish-listing','primary'):'';

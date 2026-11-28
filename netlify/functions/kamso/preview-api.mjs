@@ -22,7 +22,7 @@ export function createPreviewAPI(store){
     if(writing&&request.body){
       for await(const chunk of request.body.pipeThrough(new TextDecoderStream())){
         body+=chunk;
-        if(body.length>(route==='catalogue'?14*1024*1024:4096))return json({error:'Request is too large'},413);
+        if(body.length>(route==='catalogue'?14*1024*1024:route==='fulfillment'?3*1024*1024:4096))return json({error:'Request is too large'},413);
       }
     }
     const req={method:request.method,headers:Object.fromEntries(request.headers),async *[Symbol.asyncIterator](){yield body;}};

@@ -1,4 +1,6 @@
-import {deliveryLocations,quoteDelivery} from './delivery-quote.mjs';
+import {customerSummaries} from './customer-summary.mjs';
+import {regionsByState} from './delivery-regions.mjs';
+import {deliveryLocations,quoteDelivery,readDeliveryLocation} from './delivery-quote.mjs';
 import {randomUUID} from 'node:crypto';
 import {offerById, validShopPrice, hasProfitSharing, campaignSplit, CAMPAIGN_FEE, MAX_CAMPAIGN_CREDITS} from './shop-pricing.mjs';
 import {fulfillmentChoices,orderStatus,returnLabels} from './order-status.mjs';
@@ -147,7 +149,8 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       }
       const subtotal=lines.reduce((n,l)=>n+l.unitKobo*l.quantity,0);
       const deliveryKobo=quoteDelivery([...cartOffers.values()],deliveryLocation);
-      const location = deliveryLocations([...cartOffers.values()]).find(([key]) => key === deliveryLocation)?.[1];
+      const [state,region]=readDeliveryLocation(deliveryLocation);
+      const location=Object.hasOwn(regionsByState,state)&&regionsByState[state].includes(region)?{state,region}:deliveryLocations([...cartOffers.values()]).find(([key])=>key===deliveryLocation)?.[1];
       if(deliveryKobo===null || (deliveryLocation && !location))invalid('Choose a delivery location served by every item in your cart.','cart_changed');
       if(deliveryLocation && input.deliveryQuote!==deliveryKobo)invalid('The delivery fee changed. Review your order again.','cart_changed');
       const paid=clock();
@@ -166,7 +169,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       if (c) {
         const quantity=lines[0].quantity;
         const split=campaignSplit(first.smartEarn,quantity,c.units,c.fee_percent);
-        order.feePolicy='Preview: '+c.fee_percent+'% of commission plus ₦100 per order';
+        order.feePolicy='Preview: '+c.fee_percent+'% of commission';
         order.split={...split,vendorKobo:order.totalKobo-split.grossKobo};
         db.prepare('UPDATE campaigns SET units=units+? WHERE id=?').run(quantity,c.id);
       }
@@ -179,13 +182,19 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       return receipt(order);
     } catch (e) {db.exec('ROLLBACK');throw e;}
   }
+  function customers(owner){
+    const id=ownerShop(owner)?.id;
+    if(!id)return [];
+    const rows=db.prepare('SELECT record FROM orders WHERE shop=?').all(id);
+    return customerSummaries(rows.map(row=>JSON.parse(row.record)));
+  }
   function list(owner,role,vendorAccount) {
     if(role==='vendor'&&!vendorAccount)return [];
     const sql=role==='vendor'?"SELECT record FROM orders WHERE json_extract(record,'$.vendorAccount')=?":'SELECT record FROM orders WHERE shop=?';
     const scope=role==='vendor'?vendorAccount:ownerShop(owner)?.id || '';
     return db.prepare(sql+' ORDER BY rowid DESC').all(scope).map(r=>{
-      const {trackingKey,vendorAccount,buyer,supportTicket,supportDescription,...publicOrder}=JSON.parse(r.record);
-      const result={...publicOrder,buyer:role==='vendor'?buyer:buyer?.name?{name:buyer.name}:undefined};
+      const {trackingKey,vendorAccount,buyer,supportTicket,supportDescription,supportAttachments,sellerSupport,...publicOrder}=JSON.parse(r.record);
+      const result={...publicOrder,sellerSupportTicket:sellerSupport?.[role]?.ticket,buyer:role==='vendor'?buyer:buyer?.name?{name:buyer.name}:undefined};
       if(role==='vendor'&&result.channel!=='vendor'){
         const vendorKobo=result.split?.vendorKobo;
         result.totalKobo=vendorKobo??null;
@@ -254,12 +263,39 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     const order=JSON.parse(row.record);
     if(order.supportTicket)return order.supportTicket;
     const category=shortText(input.category,24),description=shortText(input.description,500);
-    if(!['delivery','payment','product','other'].includes(category)||!description)invalid('Choose an issue and enter a description.');
+    if(!['delivery','payment','refund','product','other'].includes(category)||!description)invalid('Choose an issue and enter a description.');
     order.supportTicket={reference:'SUP-'+row.id,status:'Open',category,at:clock()};
+    const attachments=input.attachments??[];
+    if(!Array.isArray(attachments)||attachments.length>5||attachments.some(file=>{
+      if(!file||typeof file.name!=='string'||typeof file.data!=='string'||file.data.length>546136||!/^[A-Za-z0-9+/]+={0,2}$/.test(file.data))return true;
+      const bytes=Buffer.from(file.data,'base64');
+      if(bytes.length>409600)return true;
+      if(file.type==='image/jpeg')return bytes[0]!==255||bytes[1]!==216||bytes[2]!==255;
+      if(file.type==='image/png')return bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a';
+      return file.type!=='image/webp'||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP';
+    }))invalid('Choose up to five valid screenshots.');
     order.supportDescription=description;
+    order.supportAttachments=attachments.map(({name,type,data})=>({name:shortText(name,160),type,data}));
     const saved=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),row.id,row.record);
     if(!saved.changes)invalid('The order changed. Reopen tracking and try again.');
     return order.supportTicket;
+  }
+  function sellerSupport(owner,vendorAccount,input){
+    const role=input?.role,id=shortText(input?.id,36);
+    const scope=role==='vendor'?vendorAccount:role==='reseller'?ownerShop(owner)?.id:null;
+    if(!scope)invalid('Order unavailable.');
+    const sql=role==='vendor'?"SELECT record FROM orders WHERE id=? AND json_extract(record,'$.vendorAccount')=?":'SELECT record FROM orders WHERE id=? AND shop=?';
+    const row=db.prepare(sql).get(id,scope);
+    if(!row)invalid('Order unavailable.');
+    const order=JSON.parse(row.record);
+    const category=shortText(input.category,24),description=shortText(input.description,500);
+    if(!['delivery','payment','refund','product','other'].includes(category)||!description)invalid('Choose an issue and describe what happened.');
+    order.sellerSupport??={};
+    if(order.sellerSupport[role])return order.sellerSupport[role].ticket;
+    const ticket={reference:'SUP-'+randomUUID(),status:'Open',category,at:clock()};
+    order.sellerSupport[role]={ticket,description};
+    if(!db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),id,row.record).changes)invalid('The order changed. Reopen it and try again.');
+    return ticket;
   }
   function tracking(input) {
     const {paid,fulfillment,returnUntil,returnRequest,supportTicket,vendorAccount,digitalProduct}=JSON.parse(buyerOrder(input).record);
@@ -285,5 +321,5 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!result.changes)invalid('The order changed. Reopen tracking and try again.');
     return order.returnRequest;
   }
-  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,updateFulfillment,tracking,digitalDownload,requestReturn,requestSupport,acknowledgeReturn,decideReturn};
+  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,customers,updateFulfillment,tracking,digitalDownload,requestReturn,requestSupport,sellerSupport,acknowledgeReturn,decideReturn};
 }

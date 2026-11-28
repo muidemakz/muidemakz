@@ -60,7 +60,7 @@ export function campaignDetails(item,draft,video,{Icon,IB,Button,Fact},archive='
    ${[['Net earnings',amount(item.earningsKobo)],['Orders',item.orders||0],['Units sold',item.units||0]].map(([label,value])=>`<div><strong>${value}</strong><small>${label}</small></div>`).join('')}
   </div><p class="small muted">Earnings reflect recorded fees and are separate from your wallet balance.</p></section>
   <section class="order-card campaign-terms"><h2>Campaign terms</h2><dl>
-   ${Fact('Started',orderTime(item.started))}${Fact('Scheduled end',orderTime(item.ends))}${Fact('Kamso fee',(item.fee_percent??25)+'% of your share')}${Fact('Fee per order',amount(10000))}
+   ${Fact('Started',orderTime(item.started))}${Fact('Scheduled end',orderTime(item.ends))}${Fact('Kamso fee',(item.fee_percent??25)+'% of your share')}
   </dl></section>
   <section class="order-card campaign-studio" data-campaign-studio="${item.id}"><h2>UGC Studio</h2>
    <p class="small muted">Write your own copy, make a product video, or preview a clip you recorded.</p>

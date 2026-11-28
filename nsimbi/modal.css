@@ -31,9 +31,10 @@
   border-radius:0 0 24px 24px;
   align-items:stretch;
 }
+.sheet>.sheet-footer{padding-block-start:20px}
 .sheet[data-sheet-surface="inset"]>.sheet-footer{
   margin:0 var(--sheet-frame) var(--sheet-frame);
-  padding:8px var(--sheet-gutter);
+  padding:16px var(--sheet-gutter) 8px;
   gap:8px;
   flex-wrap:wrap;
   justify-content:flex-end;
@@ -85,3 +86,7 @@
 .sheet[data-sheet-kind="vendor-listing-kind"] .option-row{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:12px;justify-content:normal;min-height:68px}
 .sheet[data-sheet-kind="vendor-listing-kind"] .option-row:last-child{border-bottom:0}
 .sheet[data-sheet-kind="vendor-listing-kind"] .option-row>svg{width:16px;height:16px}
+
+.sheet-footer:has(>.sheet-footer-note){align-items:center;flex-wrap:nowrap}
+.sheet-footer>.sheet-footer-note{flex:1;min-width:0;margin:0;line-height:1.4}
+.sheet-footer:has(>.sheet-footer-note)>.button{flex:0 0 auto}

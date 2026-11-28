@@ -2,15 +2,15 @@ export const previewDelay=500;
 const pending=new WeakMap();
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function showLoading(region,label,{duration=previewDelay}={}){
- if(!region)return;
+export function showLoading(region,label,{duration=previewDelay,controls=false,onReady}={}){
+ if(!region){onReady?.();return;}
  const previous=pending.get(region);
  if(previous){clearTimeout(previous.timer);previous.layer.remove();pending.delete(region);delete region.dataset.flowLoading;if(previous.busy===null)region.removeAttribute('aria-busy');else region.setAttribute('aria-busy',previous.busy);}
  const bounds=region.getBoundingClientRect();
  const fragments=[];
  const walker=document.createTreeWalker(region,NodeFilter.SHOW_TEXT);
  const range=document.createRange();
- const media='img,svg,input,select,textarea,.product-photo,.bubble,.badge';
+ const media='img,svg,input,select,textarea,.product-photo,.bubble,.badge'+(controls?',button,a.button,.pin-dots>span,.step-progress li,.success-badge':'');
  for(let node=walker.nextNode();node;node=walker.nextNode()){
   if(!node.textContent.trim()||node.parentElement.closest(media+',.sr-only,[hidden]'))continue;
   range.selectNodeContents(node);
@@ -18,11 +18,11 @@ export function showLoading(region,label,{duration=previewDelay}={}){
  }
  for(const element of region.querySelectorAll(media)){
   if(element.parentElement.closest(media)||element.closest('[hidden]'))continue;
-  const kind=element.matches('img,.product-photo')?'image':element.matches('svg')?'icon':'control';
+  const kind=element.matches('img,.product-photo')?'image':element.matches('svg,.pin-dots>span,.success-badge')?'icon':'control';
   fragments.push({rect:element.getBoundingClientRect(),kind});
  }
  const shapes=fragments.filter(({rect})=>rect.width>0&&rect.height>0&&rect.bottom>bounds.top&&rect.top<Math.min(bounds.bottom,bounds.top+window.innerHeight));
- if(!shapes.length)return;
+ if(!shapes.length){onReady?.();return;}
  const layer=document.createElement('div');
  layer.className='flow-skeleton';
  const status=document.createElement('span');
@@ -51,6 +51,7 @@ export function showLoading(region,label,{duration=previewDelay}={}){
   delete region.dataset.flowLoading;
   if(busy===null)region.removeAttribute('aria-busy');else region.setAttribute('aria-busy',busy);
   pending.delete(region);
+  onReady?.();
   if(!reduced())region.animate([{opacity:.62,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'ease-out'});
  },duration);
  pending.set(region,{timer,layer,busy});

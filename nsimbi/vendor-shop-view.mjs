@@ -110,7 +110,7 @@ export function vendorShopPage({vendor,tab,orders,status,draft,roleControl,query
     ${inventory?'':dateRangeControls(scope,datePresets,dates,{IB,Icon})}
     ${commerceSearch(scope,query,inventory?'Search listings':tab==='returns'?'Search returns':'Search orders',Icon)}
     ${inventory?typeFilters:''}
-    <div class="vendor-inventory-actions">${inventory?Button('Delivery','vendor-delivery-settings','quiet','MapPin'):''}
-    ${inventory&&listings.length?Button('Publishing','vendor-manage-publication','quiet','Settings2'):''}</div></div>
+    <div class="vendor-inventory-actions">${inventory?Button('Delivery settings','vendor-delivery-settings','quiet','MapPin'):''}
+    ${inventory&&listings.length?Button('Publishing settings','vendor-manage-publication','quiet','Settings2'):''}</div></div>
     <div class="vendor-shop-content" id="commerce-results">${content}</div></section>`;
 }

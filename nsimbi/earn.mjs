@@ -1,3 +1,4 @@
+import {deliveryCoverage} from './delivery-quote.mjs';
 import {readDigitalFile,saveDigitalFile} from './digital-listing-files.mjs';
 import {campaignCard,campaignDetails,campaignIsOpen,campaignManageSheet,initialDraft,productVideo} from './campaign-view.mjs';
 import {categories, offers, offerById, hasProfitSharing, currency, readShopPrice, validShopPrice, restoreShopItems, campaignSplit, CAMPAIGN_FEE, MAX_CAMPAIGN_CREDITS} from './shop-pricing.mjs';
@@ -245,7 +246,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       if(order.returnRequest?.reviewedAt==null||order.returnRequest.decision)return {title:'Return decision unavailable',body:'<p>Refresh the order to see its current status.</p>',actions:''};
       return {title:'Decide return request',body:`<form id="order-return-form"><div class="form-field"><label for="return-decision">Decision</label><select id="return-decision" name="decision" required><option value="">Choose a decision</option><option value="refund">Record full demo refund · ${amount(order.totalKobo)}</option><option value="decline">Decline request</option></select></div><div class="form-field"><label for="return-decision-reason">Explanation for the buyer</label><textarea id="return-decision-reason" name="reason" maxlength="500" required></textarea></div><p id="order-return-error" class="field-error" role="alert"></p></form>`,actions:'<button class="button primary" type="submit" form="order-return-form">Save decision</button>'};
     }
-    if(kind==='order-track')return {title:'Track order',body:trackingTimeline(order,Icon),actions:''};
+    if(kind==='order-track')return {title:'Track order',body:trackingTimeline(order,Icon)+(order.sellerSupportTicket?'<p class="small muted">Support ticket '+esc(order.sellerSupportTicket.reference)+' is open.</p>':''),actions:order.sellerSupportTicket?'':Button('Get help with this order','seller-order-help','quiet')};
     const choices=role==='vendor'?fulfillmentChoices[orderStatus(order)]||[]:[];
     return {title:'Update status',body:`<form id="order-status-form">
       <div class="form-field"><label for="order-new-status">Delivery status</label><select id="order-new-status" name="status" required>${choices.map(status=>`<option value="${status}">${orderStatusLabels[status]}</option>`).join('')}</select></div>
@@ -269,7 +270,6 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       (refunded?Fact('Reversed by demo refund',amount(share.reversed))+Fact('Vendor share after refund',amount(share.remaining),true):''):''):!split?'':
       Fact(order.channel==='reseller'?'Gross shop earnings':'Gross commission',amount(split.grossKobo))+
       (Number.isInteger(split.cutKobo)?Fact('Kamso cut',amount(split.cutKobo)):'')+
-      (Number.isInteger(split.saleFeeKobo)?Fact('Reseller sale fee',amount(split.saleFeeKobo)):'')+
       (refunded?Fact('Original reseller share',amount(split.resellerNetKobo))+Fact('Reseller share after refund',amount(0),true):Fact('Pending earnings',amount(split.resellerNetKobo),true));
     return `<section class="commerce-page commerce-item-page order-detail-page">${header}
       <div class="order-detail-scroll"><div class="order-card order-status"><span class="order-status-icon" aria-hidden="true">${Icon('ReceiptText')}</span><div>
@@ -303,8 +303,11 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       return period==='all'||date>=start&&date<=end;
     });
     const matching=orders.filter(o=>!id||o.lines.some(line=>line.id===id));
+    const kept=matching.filter(order=>order.returnRequest?.decision?.kind!=='refund'&&orderStatus(order)!=='cancelled');
     return {
       orders:matching.length,
+      earnings:kept.reduce((sum,order)=>sum+(order.split?.resellerNetKobo??0),0),
+      earnedUnits:kept.reduce((sum,order)=>sum+order.lines.reduce((total,line)=>total+(!id||line.id===id?line.quantity:0),0),0),
       units:matching.reduce((sum,o)=>sum+o.lines.reduce((n,line)=>n+(!id||line.id===id?line.quantity:0),0),0),
       sales:matching.reduce((sum,order)=>sum+order.lines.reduce((total,line)=>total+(!id||line.id===id?line.unitKobo*line.quantity:0),0),0)
     };
@@ -364,7 +367,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     const previous=(smartAccess.campaigns||[]).filter(item=>!campaignIsOpen(item));
     const history=previous.length?'<section class="campaign-history"><h2>Past campaigns</h2>'+previous.map(item=>campaignCard(item,{Icon},true)).join('')+'</section>':'';
     if(campaignTab==='past')return tabs+(history||feature('TrendingUp','No past campaigns','Completed and cancelled campaigns will appear here.'));
-    if(campaignIsOpen(smartAccess.campaign))return tabs+'<section><h2>Active campaign</h2>'+campaignCard(smartAccess.campaign,{Icon})+'</section><section class="campaign-history"><h2>Available products</h2><p class="muted">You can start another campaign when your current campaign ends.</p></section>';
+    if(campaignIsOpen(smartAccess.campaign))return tabs+'<section class="campaign-history"><h2>Active campaign</h2>'+campaignCard(smartAccess.campaign,{Icon})+'</section><section class="campaign-history"><h2>Available products</h2><p class="muted">You can start another campaign when your current campaign ends.</p></section>';
     return tabs+(smartAccess.items.length?feature('TrendingUp','Start a campaign','Choose one eligible product from My shop. Review its campaign terms before starting.')+
       '<div class="commerce-orders">'+rows(smartAccess.items.map(offerById).filter(Boolean),'earn-review:')+'</div>':
       feature('ShoppingBag','Add a profit sharing product','Add an eligible offer to My shop, then return here to start your campaign.',Button('Browse catalogue','earn-profit-catalogue')));
@@ -431,7 +434,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
         eligible?(saved?'Start a campaign to use the campaign price. Until then, buyers see your regular shop price.':'Add this product to My shop to use it for Smart Earn.'):'Smart Earn is unavailable for this product.';
       const priceAction=Button(saved?'Edit price':'Add to my shop',(saved?'earn-edit:':'earn-detail:')+item,'primary');
       const digital=offer.kind==='digital'?'<section class="order-card"><h2>Digital download</h2><p>Download available from the paid receipt.</p><p>'+esc(offer.licence)+'</p>'+(offer.support?'<p>Support: '+esc(offer.support)+'</p>':'')+'</section>':'';
-      const delivery=offer.kind==='physical'?'<section class="order-card"><h2>Availability and delivery</h2><dl>'+Fact('Stock',offer.stock==null?'Stock not tracked':offer.stock?offer.stock+(offer.stock===1?' unit':' units'):'Sold out')+Fact('Delivery area',[offer.coverage,offer.deliveryState].filter(Boolean).join(', '))+Fact('Delivery fee',currency(offer.deliveryKobo/100))+'</dl></section>':'';
+      const delivery=offer.kind==='physical'?'<section class="order-card"><h2>Availability and delivery</h2><dl>'+Fact('Stock',offer.stock==null?'Stock not tracked':offer.stock?offer.stock+(offer.stock===1?' unit':' units'):'Sold out')+Fact('Delivery area',deliveryCoverage(offer))+(Array.isArray(offer.deliveryRates)?'':Fact('Delivery fee',currency((offer.deliveryKobo??50000)/100)))+'</dl></section>':'';
       const stats=salesState==='ready'?'<dl class="earn-item-stats">'+Fact('Units sold in 14 days',metrics(item,14).units)+Fact('All units sold',metrics(item).units)+'</dl>':
         '<p class="small muted">'+(salesState==='error'?'Shop sales are unavailable.':'Loading shop sales…')+'</p>';
       return '<section class="commerce-page commerce-item-page product-details-page">'+heading('Product details','earn-item-back')+
@@ -439,7 +442,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
         ${offerArt(offer)}
         <div class="product-detail-caption"><h2>${esc(name)}</h2>${variant.length?`<p>${esc(variant.join(' · '))}</p>`:''}</div></div><dl>`+Fact('Supply price',currency(offer.supplyKobo/100))+
         (saved?Fact('Your shop price',currency(state.prices[item]/100)):'')+(saved&&eligible&&campaign?.offer===item?Fact('Active campaign price',currency(offer.price)):'')+'</dl>'+
-        (pending?'<section class="order-card"><h2>Vendor update</h2><p>This listing is paused in your shop until you accept the updated terms.</p>'+Button('Review updated terms','earn-updated-offer:'+item,'quiet')+'</section>':'')+digital+delivery+(eligible&&saved&&!pending?'<section class="order-card smart-feature"><h2>Smart Earn available</h2><p>'+campaignNote+'</p></section>':'')+(readOnly?'':'<h2>Your shop sales</h2>'+stats) +
+        (pending?'<section class="order-card"><h2>Vendor update</h2><p>This listing is paused in your shop until you accept the updated terms.</p>'+Button('Review updated terms','earn-updated-offer:'+item,'quiet')+'</section>':'')+digital+delivery+(eligible&&saved&&!pending?'<section class="order-card smart-feature smart-product-callout"><span class="smart-product-symbol" aria-hidden="true">'+Icon('TrendingUp')+'</span><div><h2>Smart Earn available</h2><p>'+campaignNote+'</p></div></section>':'')+(readOnly?'':'<h2>Your shop sales</h2>'+stats) +
         '</div>'+
         (readOnly?'':`<footer class="floating-action-bar product-detail-actions">
           <div class="action-bar-buttons">${campaignAction}${priceAction}</div>
@@ -447,7 +450,8 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     }
     const catalogue=page==='catalogue';
     const campaigns=!catalogue&&tab==='smart';
-    const tabs=catalogue?'':pillTabs([['shop','My Shop'],['smart','Smart Earn']],tab,'earn-tab','Shop sections','shop-tabs');
+    const tabs=catalogue?'':pillTabs([['shop','My Shop'],['smart','Smart Earn'],['customers','Customers']],tab,'earn-tab','Shop sections','shop-tabs');
+    if(!catalogue&&tab==='customers')return '<section class="commerce-page">'+heading('Shop','',browse.roleControl)+tabs+(browse.customerContent||'')+'</section>';
     const floatingAdd=!catalogue&&!campaigns?`<div class="shop-catalogue-action">${Button('Add from catalogue','earn-open-catalogue','primary','Plus')}</div>`:'';
     const inventory=catalogue?(profitOnly?offers.filter(hasProfitSharing):offers):offers.filter(offer=>state.shop.includes(offer.id));
     const preferred=readOnly?[]:state.categories;
@@ -552,7 +556,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     }
     if(page==='earn-offer-intro'&&hasProfitSharing(offer)){
       const terms=offer.smartEarn;
-      return {title:'Smart Earn offer',body:smartOfferHeader(offer,'Promote this product for seven days to help bring more buyers to your shop.')+'<dl>'+Fact('Campaign price in your shop',currency(offer.price))+Fact('Vendor profit available to share',currency(terms.marginKobo/100))+Fact('Your starting share before fees',terms.basePercent+'%')+'</dl><p class="muted">Review your estimated earnings and fees before starting.</p>',actions:Button('Review offer','earn-confirm-offer:'+id)};
+      return {title:'Smart Earn offer',body:smartOfferHeader(offer,'Promote this product for seven days to help bring more buyers to your shop.')+'<dl>'+Fact('Campaign price in your shop',currency(offer.price))+Fact('Vendor profit available to share',currency(terms.marginKobo/100))+Fact('Your percentage of the profit',terms.basePercent+'%'+(terms.threshold>0&&terms.upperPercent>terms.basePercent?' – '+terms.upperPercent+'%':''))+'</dl>',actions:'<p class="small muted sheet-footer-note">Review your estimated earnings and fees before starting.</p>'+Button('Review offer','earn-confirm-offer:'+id,'primary')};
     }
     if ((page === 'earn-review' || page === 'earn-product-review') && hasProfitSharing(offer)) {
       const terms=offer.smartEarn;
@@ -562,7 +566,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       const tier=terms.threshold?`After ${terms.threshold} units, your share rises to ${terms.upperPercent}% of the shared profit on each additional unit. `:'';
       return {title:'Review campaign',body:smartOfferHeader(offer,'See what you could earn on a completed sale.')+'<dl>' + Fact('Sale price',currency(offer.price)) + Fact('Shared profit per unit',currency(terms.marginKobo/100)) +
         Fact('Your starting share ('+terms.basePercent+'%)',currency(split.grossKobo/100)) + '<div class="fact"><dt data-credit-fee-label>Kamso fee ('+fee+'% of share)</dt><dd data-credit-fee>'+currency(split.cutKobo/100)+'</dd></div>' +
-        Fact('Sale fee per completed order',currency(split.saleFeeKobo/100)) + '<div class="fact total"><dt>Net on a one unit sale</dt><dd data-credit-net>'+currency(split.resellerNetKobo/100)+'</dd></div>' + '</dl><p>'+tier+'The sale fee applies once per completed order. This campaign runs for seven days.</p>'+
+        '<div class="fact total"><dt>Net on a one unit sale</dt><dd data-credit-net>'+currency(split.resellerNetKobo/100)+'</dd></div>' + '</dl><p>'+tier+'This campaign runs for seven days.</p>'+
         `<div class="form-field"><label for="campaign-credits">Use credits</label>
         <select id="campaign-credits" ${cap?'':'disabled'}>${Array.from({length:cap+1},(_,n)=>`<option value="${n}">${n} ${n===1?'credit':'credits'}</option>`).join('')}</select>
         <small>${smartAccess?.credits||0} available. Each credit reduces the Kamso percentage fee by one point. Use up to 15 per campaign.</small></div>
@@ -709,7 +713,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     } finally { busy = false;stopLoading(); }
     open(action,id);
   }
-  return {setCampaignTab:tab=>{campaignTab=tab;},view,act,updatePrice,workspace,loadOrders,readOrders,useOrderHistory,metrics,updateCampaignCredits,grantWelcome:()=>loadSmartAccess('welcome-credits'),grantDaily:day=>loadSmartAccess('daily-credit',{day}),resetCampaignCredits:()=>{selectedCredits=0;},analyticsPage,orderPage,orderSheet,updateOrderStatus,vendorPreview,refreshSmartAccess,
+  return {creditBalance:()=>smartAccess?.credits??null,setCampaignTab:tab=>{campaignTab=tab;},view,act,updatePrice,workspace,loadOrders,readOrders,useOrderHistory,metrics,updateCampaignCredits,grantWelcome:()=>loadSmartAccess('welcome-credits'),grantDaily:day=>loadSmartAccess('daily-credit',{day}),resetCampaignCredits:()=>{selectedCredits=0;},analyticsPage,orderPage,orderSheet,updateOrderStatus,vendorPreview,refreshSmartAccess,
     recordSampleVerification:()=>loadSmartAccess('verify-sample'),campaignPage,campaignRecord,manageCampaign,currentCampaignId:()=>smartAccess?.campaign?.id,
     campaignSheet:(id,command)=>campaignManageSheet(campaignRecord(id),command,{Button}),
     showStudioFile,updateStudioField,makeStudioVideo,copyStudioCaption,previewSavedVideo};

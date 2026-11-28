@@ -1,6 +1,8 @@
+import {deviceAuthAvailable,deviceAuthSettings,verifyDeviceAuth} from './preview-device-auth.mjs';
+import {showLoading} from './flow-motion.mjs';
 import {stepProgress,escapeHTML as esc} from './ui-components.mjs';
 import {hasPreviewPin,verifyPreviewPin} from './preview-pin.mjs';
-import {createPreviewAccount,matchPreviewAccount,previewPhone,readPreviewAccount,resetPreviewPassword} from './preview-account.mjs';
+import {createPreviewAccount,publicAccount,matchPreviewAccount,previewPhone,readPreviewAccount,resetPreviewPassword} from './preview-account.mjs';
 import {startButtonLoading} from './button-feedback.mjs';
 
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
@@ -19,10 +21,10 @@ export function signIn(root,{Icon,onUnlock}){
  let identityMethod='BVN',identityVerified=false;
  let phoneVerified=false,challenge,disposeCode,recoveryPhone='',recoveryVerified=false,passwordUpdated=false;
  let stage=reducedMotion?'welcome':'splash',password='',pin='',firstPin='',busy=false,disposed=false;
- let splashTimer;
+ let splashTimer,entryLoading=false;
 
- function go(next){
-  if(busy||disposed)return;
+ function go(next,{loading=true}={}){
+  if(busy||disposed||entryLoading)return;
   stage=next;
   pin='';
   disposeCode?.();
@@ -31,7 +33,15 @@ export function signIn(root,{Icon,onUnlock}){
   if(next==='create')firstPin='';
   if(next==='phone-code'||next==='recover-code')challenge=previewCode(challenge?.value);
   draw();
-  if(!root.querySelector('dialog[open]'))root.querySelector('[data-entry-heading]')?.focus({preventScroll:true});
+  const focusHeading=()=>{if(!disposed&&!root.querySelector('dialog[open]'))root.querySelector('[data-entry-heading]')?.focus({preventScroll:true});};
+  if(!loading||reducedMotion){focusHeading();return;}
+  entryLoading=true;
+  const page=root.querySelector('.sign-in');
+  const title=page?.querySelector('[data-entry-heading]')?.textContent;
+  showLoading(page,title?'Loading '+title:'Loading Kamso',{duration:next==='identity-photo'||next==='verified-details'?550:350,controls:true,onReady:()=>{
+    entryLoading=false;
+    focusHeading();
+  }});
  }
 
  const heading=title=>`<h1 data-entry-heading tabindex="-1">${title}</h1>`;
@@ -68,6 +78,7 @@ export function signIn(root,{Icon,onUnlock}){
   dialog.addEventListener('cancel',event=>event.preventDefault());
   dialog.querySelector('button').onclick=()=>{dialog.close();next();};
   dialog.showModal();
+  if(!reducedMotion){const action=dialog.querySelector('button');action.disabled=true;showLoading(dialog.querySelector('.sheet-body'),'Loading confirmation',{duration:350,controls:true,onReady:()=>{action.disabled=false;action.focus({preventScroll:true});}});}
  }
  function pinPage(){
   const signing=stage==='login-passcode';
@@ -78,7 +89,7 @@ export function signIn(root,{Icon,onUnlock}){
   return `<section class="sign-in entry-pattern">${back()}${stage==='legacy'||signing?'':stepProgress(passcode?4:5,steps)}<div class="sign-in-intro">${heading(title)}<p class="sign-in-demo">${help}</p>
    <div class="pin-dots${passcode?' passcode-dots':''}" role="status" aria-label="0 of ${length} digits entered">${'<span></span>'.repeat(length)}</div><p class="entry-password-help" data-pin-status role="status"></p>${error()}</div>
    <div class="sign-in-keypad" role="group" aria-label="PIN keypad">${['1','2','3','4','5','6','7','8','9','','0','delete'].map(key=>key?
-    `<button type="button" data-pin-key="${key}" aria-label="${key==='delete'?'Delete PIN digit':key}">${key==='delete'?Icon('Backspace'):key}</button>`:'<span aria-hidden="true"></span>') .join('')}</div>${signing?'<button type="button" class="entry-text-action" data-entry-next="recover-phone">Forgot passcode?</button>':''}</section>`;
+    `<button type="button" data-pin-key="${key}" aria-label="${key==='delete'?'Delete PIN digit':key}">${key==='delete'?Icon('Backspace'):key}</button>`:'<span aria-hidden="true"></span>') .join('')}</div>${signing?(deviceAuthAvailable()&&deviceAuthSettings(account.phone).signIn?'<button type="button" class="button quiet" data-entry-device-auth>Use biometrics</button>':'')+'<button type="button" class="entry-text-action" data-entry-next="recover-phone">Forgot passcode?</button>':''}</section>`;
  }
 
  function draw(){
@@ -130,9 +141,19 @@ export function signIn(root,{Icon,onUnlock}){
   root.querySelectorAll('[data-id-method]').forEach(control=>control.onclick=()=>{
    if(identityMethod===control.dataset.idMethod)return;
    identityMethod=control.dataset.idMethod;
-   go('identity');
+   go('identity',{loading:false});
    root.querySelector('[data-id-method="'+identityMethod+'"]')?.focus();
   });
+  const deviceButton=root.querySelector('[data-entry-device-auth]');
+  if(deviceButton)deviceButton.onclick=async()=>{
+   if(busy||disposed||entryLoading)return;
+   try{
+    const verified=await runEntryAction(deviceButton,()=>verifyDeviceAuth(account.phone,'signIn'));
+    if(disposed)return;
+    if(verified)onUnlock(publicAccount(account));
+    else feedback('Device verification failed. Use your passcode.');
+   }catch{if(!disposed)feedback('Device verification was interrupted. Use your passcode or try again.');}
+  };
   const sample=root.querySelector('[data-use-sample]');
   if(sample)sample.onclick=()=>{const input=root.querySelector('#entry-identity');input.value='00000000000';input.focus();input.removeAttribute('aria-invalid');feedback('');};
   const entryForm=root.querySelector('.entry-form');
@@ -164,7 +185,7 @@ export function signIn(root,{Icon,onUnlock}){
  }
 
  async function submitStep(currentForm){
-  if(busy||disposed)return;
+  if(busy||disposed||entryLoading)return;
   for(const input of currentForm.querySelectorAll('[aria-invalid]'))input.removeAttribute('aria-invalid');
   const data=new FormData(currentForm);
   const control=currentForm.querySelector('button[type=submit]');
@@ -222,7 +243,7 @@ export function signIn(root,{Icon,onUnlock}){
  }
 
  async function enterDigit(value){
-  if(root.querySelector('dialog[open]')||!pinStages.includes(stage)||busy||disposed)return;
+  if(root.querySelector('dialog[open]')||!pinStages.includes(stage)||busy||disposed||entryLoading)return;
   feedback('');
   if(value==='delete')pin=pin.slice(0,-1);
   else if(/^\d$/.test(value)&&pin.length<digitCount())pin+=value;
@@ -271,7 +292,7 @@ export function signIn(root,{Icon,onUnlock}){
  }
 
  const keyboard=event=>{
-  if(root.querySelector('dialog[open]')||root.dataset.view!=='signin'||!pinStages.includes(stage)||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(entryLoading||root.querySelector('dialog[open]')||root.dataset.view!=='signin'||!pinStages.includes(stage)||event.ctrlKey||event.metaKey||event.altKey)return;
   if(/^\d$/.test(event.key)||event.key==='Backspace'){
    event.preventDefault();
    void enterDigit(event.key==='Backspace'?'delete':event.key);
@@ -279,7 +300,7 @@ export function signIn(root,{Icon,onUnlock}){
  };
  document.addEventListener('keydown',keyboard,true);
  draw();
- if(stage==='splash')splashTimer=setTimeout(()=>go('welcome'),550);
+ if(stage==='splash')splashTimer=setTimeout(()=>go('welcome',{loading:false}),550);
 
  return {dispose(){
   disposed=true;

@@ -29,8 +29,7 @@ export function campaignSplit(terms,quantity,previousUnits=0,feePercent=CAMPAIGN
   const upperUnits=quantity-baseUnits;
   const grossKobo=Math.round(terms.marginKobo*(baseUnits*terms.basePercent+upperUnits*(terms.upperPercent||0))/100);
   const cutKobo=Math.round(grossKobo*feePercent/100);
-  const saleFeeKobo=10000;
-  return {baseUnits,upperUnits,grossKobo,cutKobo,saleFeeKobo,resellerNetKobo:grossKobo-cutKobo-saleFeeKobo};
+  return {baseUnits,upperUnits,grossKobo,cutKobo,resellerNetKobo:grossKobo-cutKobo};
 }
 
 export function readShopPrice(raw) {

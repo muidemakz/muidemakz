@@ -1,4 +1,4 @@
-export function deliveryLocations(items) {
+export function deliveryLocations(items,{includePartial=false}={}) {
   const restricted = items.filter(item => Array.isArray(item.deliveryRates));
   const locations = new Map();
   for (const item of restricted) {
@@ -8,7 +8,7 @@ export function deliveryLocations(items) {
       }
     }
   }
-  return [...locations].filter(([key]) => quoteDelivery(items, key) !== null);
+  return [...locations].filter(([key]) => includePartial || quoteDelivery(items, key) !== null);
 }
 
 export function readDeliveryLocation(value) {
@@ -29,4 +29,18 @@ export function quoteDelivery(items, location) {
     return (exact || statewide)?.feeKobo;
   });
   return fees.includes(undefined) ? null : Math.max(...fees);
+}
+
+export function deliveryCoverage(item) {
+  if (item.kind === 'digital') return '';
+  if (!Array.isArray(item.deliveryRates)) return [item.coverage,item.deliveryState].filter(Boolean).join(', ') || 'Confirm at checkout';
+  if (!item.deliveryRates.length) return 'Delivery unavailable';
+  const states=new Map();
+  for(const {state,regions} of item.deliveryRates){
+    const entry=states.get(state)||{regions:new Set(),whole:false};
+    for(const region of regions)entry.regions.add(region);
+    if(!regions.length)entry.whole=true;
+    states.set(state,entry);
+  }
+  return [...states].map(([state,{regions,whole}])=>whole?state+' (statewide)':state+' ('+[...regions].join(', ')+')').join(' · ');
 }
