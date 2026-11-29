@@ -109,6 +109,8 @@
 
 .store-filters{grid-template-columns:minmax(0,1fr) auto;align-items:end}
 .store-filters .button{min-height:44px}
-.store-support-upload{padding:10px;border:1px dashed var(--field-border);border-radius:12px}
-.store-support-upload input{width:100%}
+.store-return .store-support-upload{gap:8px;cursor:pointer}
+.store-upload-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--action)}
+.store-upload-icon svg{width:17px;height:17px}
+#store-support-form [data-evidence-list]:empty,#store-support-form .error:empty{display:none}
 #store-support-form [data-evidence-list]{padding-inline-start:20px;overflow-wrap:anywhere}

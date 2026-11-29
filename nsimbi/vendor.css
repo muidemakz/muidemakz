@@ -144,9 +144,9 @@
 .seller-photo-controls strong,.seller-photo-controls small{display:block}
 .seller-photo-controls small{font-size:12px;color:var(--muted)}
 .seller-photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px}
-.seller-photo-picker{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:99px;background:var(--tint);color:var(--action);font-size:12px;font-weight:700;cursor:pointer}
-.seller-photo-picker:focus-within{outline:2px solid var(--focus);outline-offset:2px}
-.seller-photo-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+
+
+
 .seller-photo-actions .icon-button{width:44px;height:44px}
 #seller-photo-error:empty{display:none}
 .seller-preview-photo{aspect-ratio:1;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--soft)}
@@ -188,10 +188,10 @@
 .vendor-shop-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--tint);color:var(--action)}
 .vendor-shop-icon svg{width:17px;height:17px}
 
-.seller-digital-file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
-.seller-digital-file strong,.seller-digital-file small{display:block;overflow-wrap:anywhere}
-.seller-digital-file strong{font-size:13px;color:var(--ink)}
-.seller-digital-file small{margin-top:3px;font-size:11px;color:var(--muted)}
+
+
+
+
 .seller-form textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
 .seller-card p{overflow-wrap:anywhere}
 

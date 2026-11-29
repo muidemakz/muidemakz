@@ -2,8 +2,8 @@
 .reward-name-wrap{display:inline-flex;position:relative;isolation:isolate;--reward-progress:0}
 .reward-glow{position:absolute;inset:-7px;border-radius:22px;background:conic-gradient(from -90deg,#a78bfa calc(var(--reward-progress)*1turn),transparent 0);opacity:calc(.3 + var(--reward-progress)*.5);filter:drop-shadow(0 0 calc(var(--reward-progress)*12px) #9b70ed);transition:background 200ms,filter 220ms,opacity 220ms;z-index:-1}
 .reward-glow:after{content:'';position:absolute;inset:4px;border-radius:19px;background:var(--canvas)}
-.reward-hint{display:block;font-size:11px;line-height:1.5;letter-spacing:0;font-weight:450;color:var(--muted);margin:12px 0 17px;min-height:17px}
-.home-prompt{display:block}.home-question .greet{display:inline-flex;align-items:center}
+.reward-hint{display:block;font-size:11px;line-height:1.5;letter-spacing:0;font-weight:450;color:var(--muted);margin:0 0 13px;min-height:17px;font-variant-numeric:tabular-nums}
+.home-prompt{display:block}.home-question .greet{display:inline-flex;align-items:center;margin-bottom:14px}
 .reward-traveller{position:fixed;left:0;top:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fff,#c4a2ff 35%,#7c3aed80 60%,transparent 72%);box-shadow:0 0 24px #a78bfa;pointer-events:none;z-index:100}
 .reward-credit-label{position:fixed;left:0;top:0;z-index:100;pointer-events:none;font:700 16px var(--font);color:var(--action);padding:6px 10px;border-radius:99px;background:var(--surface);box-shadow:0 3px 16px #5b21b633}
 .home-hero .mini-balance{position:relative;isolation:isolate}.reward-highlight:after{content:'';position:absolute;inset:-6px;border-radius:20px;pointer-events:none;border:2px solid var(--action);background:linear-gradient(110deg,transparent 20%,#c4b5fd50,transparent 80%);animation:reward-shimmer 550ms ease-out both}
@@ -11,7 +11,7 @@
 .reward-popup{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0;text-align:center}.reward-popup>p{margin:0}.reward-gift{display:grid;place-items:center;width:68px;height:68px;border-radius:22px;background:var(--tint);color:var(--action)}.reward-gift svg{width:34px;height:34px}
 .reward-sound{display:flex;align-items:center;gap:8px;min-height:44px;background:transparent;color:var(--muted);font-size:12px;border:0}.reward-sound svg{width:16px;height:16px}.reward-sound[aria-pressed=false]{opacity:.7}
 .reward-notice{font-size:11px;line-height:1.5;color:var(--success);text-align:center;padding:0 12px}.reward-notice:empty{display:none}.reward-notice>strong,.reward-notice>span{display:block}
-@media(max-height:720px){.reward-hint{font-size:10px;margin:9px 0 12px}.home-question{font-size:20px}.home-question .name-tag{font-size:23px}}
+@media(max-height:720px){.reward-hint{font-size:10px;margin:0 0 10px}.home-question{font-size:20px}.home-question .name-tag{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.reward-glow{transition:none;filter:none}.reward-highlight:after{animation:none;opacity:.4;transform:none}}
 @property --reward-progress{syntax:'<number>';inherits:true;initial-value:0}
 .reward-name-wrap{transition:--reward-progress 220ms ease-out}
@@ -46,10 +46,10 @@
 @media(max-width:359px){.reward-return{--reward-return-number-size:32px}.reward-countdown-panel{padding:var(--s4) var(--s3)}}
 @media(prefers-reduced-motion:reduce){.reward-reminder-feedback{animation:none}}
 .home-question:has(.reward-discovery){padding-top:64px}
-.reward-discovery{position:absolute;right:-46px;top:-64px;width:110px;text-align:center;font-family:Caveat,cursive;font-size:20px;font-weight:600;line-height:1.05;color:var(--ink);pointer-events:none;animation:reward-discover 15s ease-in-out infinite}
-.reward-discovery svg{display:block;width:30px;height:30px;margin:0 auto;color:var(--action);transform:rotate(-12deg)}
+.reward-discovery{position:absolute;right:0;top:-72px;width:110px;text-align:center;font-family:Caveat,cursive;font-size:20px;font-weight:600;line-height:1.05;color:var(--ink);pointer-events:none;animation:reward-discover 15s ease-in-out infinite}
+.reward-discovery svg{display:block;width:30px;height:30px;margin:0 0 0 auto;color:var(--action)}
 .is-tapping .reward-discovery{visibility:hidden}
-@keyframes reward-discover{0%,18%{opacity:1;transform:translateY(0)}20%,99%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes reward-discover{0%,4%,18%,100%{opacity:1;transform:translateX(0)}1%{opacity:1;transform:translateX(-4px)}2%{opacity:1;transform:translateX(4px)}3%{opacity:1;transform:translateX(-2px)}20%,99%{opacity:0;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.reward-discovery{animation-name:reward-discover-still}}
 @keyframes reward-discover-still{0%,19%{opacity:1}20%,99%{opacity:0}100%{opacity:1}}
 @font-face{font-family:Caveat;src:url('./assets/Caveat.ttf') format('truetype');font-weight:400 700;font-display:swap}

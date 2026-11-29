@@ -1,15 +1,15 @@
 
 import {escapeHTML as esc,pageHeader,pillTabs,resultCount,emptyState,commerceSearch,dateRangeControls,secondaryOptions} from './ui-components.mjs';
-import {earnPeriodStart,orderPeriods} from './earn.mjs';
+import {earnPeriodStart,vendorActivityPeriods} from './earn.mjs?v=chat-activity-1';
 import {day} from './model.mjs';
 import {currency} from './shop-pricing.mjs';
 import {orderStatusBadge,orderTime} from './order-view.mjs';
 import {orderStatus,returnLabels,vendorProceeds} from './order-status.mjs';
 
 export const vendorInventoryTypes=[['all','All types'],['physical','Physical'],['digital','Digital']];
-export const vendorShopTabs=[['inventory','Inventory'],['sales','Sales'],['smart','Smart Earn'],['returns','Returns']];
+export const vendorShopTabs=[['inventory','Inventory'],['combined','My shop'],['sales','Sales'],['smart','Smart Earn'],['returns','Returns']];
 
-export function vendorShopPage({vendor,tab,orders,status,draft,roleControl,query='',type='all',dates={period:'all',start:'',end:''}},{Icon,IB,Button}){
+export function vendorShopPage({vendor,tab,orders,status,draft,roleControl,resellerOffers=null,query='',type='all',dates={period:'all',start:'',end:''}},{Icon,IB,Button}){
   const title=pageHeader({title:'Shop',primary:true,className:'commerce-heading',
     right:roleControl+IB('Share preview shop','vendor-preview-link','Share2')},{IB});
   const titleByChannel={reseller:'Reseller shops',campaign:'Smart Earn',vendor:'Direct shop'};
@@ -49,7 +49,14 @@ export function vendorShopPage({vendor,tab,orders,status,draft,roleControl,query
   }).join('')}</div>`;
   const empty=(title,detail,icon)=>emptyState({title,detail,icon},{Icon});
   let content;
-  if(tab==='inventory'){
+  if(tab==='combined'){
+    const own=listings.filter(item=>item.publication&&matches(item.title,item.variant));
+    const resale=(resellerOffers||[]).filter(item=>matches(item.title,item.variant,item.category));
+    const combinedSection=(title,items,row)=>`<section class="vendor-shop-section"><header><h2>${title}</h2><p>${resultCount(items.length,'product')}</p></header>${items.length?`<div class="vendor-shop-list">${items.map(row).join('')}</div>`:empty(search?'No matching products':'No products yet',search?'Try another search.':title==='Your listings'?'Published products appear here.':'Products added from Catalogue appear here.','ShoppingBag')}</section>`;
+    const combinedRow=(item,action,price,photo)=>`<button type="button" class="vendor-shop-row" data-action="${action}:${esc(item.id)}"><span class="seller-photo-thumb">${photo?`<img src="${esc(photo)}" alt="">`:Icon(item.kind==='digital'?'FileText':'Image')}</span><span class="vendor-shop-row-copy"><strong>${esc(item.title)}</strong><small>${esc(item.variant||item.category||'')}</small></span><span class="vendor-shop-row-value">${currency(price)}</span>${Icon('ChevronRight')}</button>`;
+    content=combinedSection('Your listings',own,item=>combinedRow(item,'vendor-shop-listing',Number(item.price),item.photo))+
+      combinedSection('Resold products',resale,item=>combinedRow(item,'earn-item',item.shopPrice,item.photo));
+  }else if(tab==='inventory'){
     content=`<section class="vendor-shop-section">
       <header><div><h2>Listings</h2><p>${resultCount(filterListings.length,'listing')}</p></div>
         ${Button('Add listing','earn-vendor-listing','primary','Plus')}</header>
@@ -103,12 +110,12 @@ export function vendorShopPage({vendor,tab,orders,status,draft,roleControl,query
   const scope='vendor-'+tab;
   const inventory=tab==='inventory';
   const typeFilters=secondaryOptions(vendorInventoryTypes,type,'vendor-inventory-type','Listing type');
-  const datePresets=secondaryOptions(orderPeriods,dates.period,'vendor-shop-period','Activity date');
+  const datePresets=secondaryOptions(vendorActivityPeriods,dates.period,'vendor-shop-period','Activity date');
   return `<section class="commerce-page vendor-shop">${title}
-    ${pillTabs(vendorShopTabs,tab,'vendor-shop-tab','Vendor shop sections','shop-tabs')}
+    ${pillTabs(vendorShopTabs.filter(([id])=>id!=='combined'||resellerOffers!==null),tab,'vendor-shop-tab','Vendor shop sections','shop-tabs')}
     <div class="vendor-shop-tools">
-    ${inventory?'':dateRangeControls(scope,datePresets,dates,{IB,Icon})}
-    ${commerceSearch(scope,query,inventory?'Search listings':tab==='returns'?'Search returns':'Search orders',Icon)}
+    ${inventory||tab==='combined'?'':dateRangeControls(scope,datePresets,dates,{IB,Icon})}
+    ${commerceSearch(scope,query,inventory?'Search listings':tab==='combined'?'Search products':tab==='returns'?'Search returns':'Search orders',Icon)}
     ${inventory?typeFilters:''}
     <div class="vendor-inventory-actions">${inventory?Button('Delivery settings','vendor-delivery-settings','quiet','MapPin'):''}
     ${inventory&&listings.length?Button('Publishing settings','vendor-manage-publication','quiet','Settings2'):''}</div></div>

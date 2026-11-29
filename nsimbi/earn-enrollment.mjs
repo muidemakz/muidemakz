@@ -33,9 +33,9 @@ export function earnBanner({role,active,status,metrics,listingCount,listingDraft
   const metric=(value,unit='')=>`<span class="earn-tile-metric">${esc(value)}${unit?` <small>${esc(unit)}</small>`:''}</span>`;
   const main={
     id:'earn-main',wide:!vendor,title:vendor?'Inventory':'Earnings',
-    subtitle:vendor?'Saved in Kamso':status==='error'?'Earnings unavailable':ready?metrics.earnedUnits+' '+(metrics.earnedUnits===1?'unit':'units')+' sold':'',
+    subtitle:vendor?'Saved in Kamso':status==='error'?'Earnings unavailable':'',
     action:'',
-    detail:vendor?metric(listingCount,listingCount===1?'item':'items'):(ready?metric(currency(metrics.earnings/100)):loading?skeleton('Updating earnings'):'')+periodControl
+    detail:vendor?metric(listingCount,listingCount===1?'item':'items'):(ready?metric(currency(metrics.earnings/100))+'<span class="earn-tile-caption">'+metrics.earnedUnits+' '+(metrics.earnedUnits===1?'unit':'units')+' sold</span>':loading?skeleton('Updating earnings'):'')+periodControl
   };
   const orders={
     id:'earn-orders',title:'Orders',subtitle:vendor?'View vendor orders':status==='error'?'Count unavailable':'',

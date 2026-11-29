@@ -13,7 +13,8 @@ export {categories, offers} from './shop-pricing.mjs';
 export const storageKey = 'kamso-reseller-demo-v1';
 const week = 7 * 24 * 60 * 60 * 1000;
 export const earnPeriods=[['all','All time'],['today','Today'],['7d','Last 7 days'],['1m','Past month'],['3m','Last 3 months'],['6m','Last 6 months'],['1y','Last 12 months']];
-export const orderPeriods=[['today','Today'],['7d','7 days'],['1m','1 month'],['3m','3 months'],['6m','6 months'],['1y','1 year'],['all','All time']];
+export const vendorActivityPeriods=[['today','Today'],['7d','7 days'],['1m','1 month'],['3m','3 months'],['6m','6 months'],['1y','1 year'],['all','All time']];
+export const orderPeriods=vendorActivityPeriods.filter(([key])=>key!=='3m');
 export function earnPeriodStart(period,end) {
   if(period==='today')return end;
   if(period==='all')return '';
@@ -289,15 +290,15 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       <section class="order-card"><h2>Order information</h2><dl>
       ${Fact('Vendor',order.vendor)}${Fact('Source',order.channel==='campaign'?'Smart Earn campaign':order.channel==='reseller'?'Reseller shop':order.channel==='vendor'?'Vendor link':'Not recorded')}
       ${order.reseller?.name?Fact('Reseller',order.reseller.name):''}${order.digitalProduct?'':status==='delivered'?Fact('Return window ends',paidAt(order.returnUntil)):Fact('Return window','48 hours after delivery')}${Fact('Order reference',order.id)}</dl></section></div>
-      <footer class="floating-action-bar order-floating-actions"><div class="action-bar-buttons">${Button('Track order','order-track',role==='vendor'&&fulfillmentChoices[status]?'quiet':'primary','ArrowRight')}
-      ${role==='vendor'&&fulfillmentChoices[status]?Button('Update status','order-update','primary'):''}</div></footer>
+      <footer class="order-action-footer"><div class="floating-action-bar order-floating-actions"><div class="action-bar-buttons">${Button('Track order','order-track',role==='vendor'&&fulfillmentChoices[status]?'quiet':'primary','ArrowRight')}
+      ${role==='vendor'&&fulfillmentChoices[status]?Button('Update status','order-update','primary'):''}</div></div></footer>
       </section>`;
   }
-  function metrics(id, days, period='all') {
+  function metrics(id, days, period='all', channel='', entries=resellerHistory, end=day(now())) {
     const threshold=days?now()-days*86400000:0;
-    const end=day(now());
     const start=earnPeriodStart(period,end);
-    const orders=resellerHistory.filter(order=>{
+    const orders=entries.filter(order=>{
+      if(channel&&order.channel!==channel)return false;
       if(order.paid<threshold)return false;
       const date=period==='all'?'':day(order.paid);
       return period==='all'||date>=start&&date<=end;
@@ -372,7 +373,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       '<div class="commerce-orders">'+rows(smartAccess.items.map(offerById).filter(Boolean),'earn-review:')+'</div>':
       feature('ShoppingBag','Add a profit sharing product','Add an eligible offer to My shop, then return here to start your campaign.',Button('Browse catalogue','earn-profit-catalogue')));
   }
-  function ordersWorkspace(loading,{query='',group='all',period='all',start='',end='',channel='all',canEarn=true}={}) {
+  function ordersWorkspace(loading,{query='',group='all',period='all',start='',end='',channel='all',canEarn=true,orderSideTabs=''}={}) {
     const pending=loading==='loading';
     const refresh=`<button type="button" class="icon-button orders-refresh" data-action="orders-refresh" aria-label="Refresh orders" aria-disabled="${pending}" aria-busy="${pending}">${Icon('RotateCcw')}</button>`;
     const header=heading('Orders','',refresh);
@@ -394,7 +395,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
       <div class="order-counts" role="group" aria-label="Order status">${groups.map(([id,label])=>
       `<button type="button" data-action="order-group:${id}" aria-pressed="${group===id}"><strong>${counts[id]}</strong><span>${label}</span></button>`).join('')}</div>
       <div class="order-search-source">${commerceSearch('orders',query,'Search order ID or product',Icon)}
-      <button type="button" class="button quiet order-source-button" data-action="order-source" aria-haspopup="dialog" aria-label="Filter by order source, ${channelLabels[channel]}">${channel==='all'?'Source':channelLabels[channel]}${Icon('ChevronDown')}</button></div></div>`;
+      <button type="button" class="select-trigger order-source-button" data-action="order-source" aria-haspopup="dialog" aria-label="Filter by order source, ${channelLabels[channel]}"><span>${channel==='all'?'Source':channelLabels[channel]}</span>${Icon('ChevronDown')}</button></div></div>`;
     const list=rows.map(order=>{
       const status=orderStatus(order),first=order.lines[0],more=order.lines.length-1;
       const thumbnail=order.lines.find(line=>offerById(line.id));
@@ -411,7 +412,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     const content=controls+(pending?skeleton:loading==='error'?'<p role="alert">Could not load orders. Refresh to try again.</p>':
       `<div id="commerce-results"><p class="commerce-result-count" role="status">${resultCount(rows.length,'order')}</p>
       ${list||emptyState({icon:'ReceiptText',title:history.length?'No matching orders':canEarn?'No orders yet':'Sell with Kamso',detail:history.length?'Try a different source, status, date or search.':canEarn?'Paid shop orders will appear here.':'Set up Earn to sell through your shop and track paid orders here.',action:!history.length&&!canEarn?Button('Get started','earn','primary'):''},{Icon})}</div>`);
-    return '<section class="commerce-page">'+header+'<div class="commerce-orders">'+content+'</div></section>';
+    return '<section class="commerce-page">'+header+orderSideTabs+'<div class="commerce-orders">'+content+'</div></section>';
   }
   function workspace(page, tab, loading='', item=null, salesState='', filter='all', profitOnly=false, browse={}) {
     const state=restoreEarn(read());
@@ -713,7 +714,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     } finally { busy = false;stopLoading(); }
     open(action,id);
   }
-  return {creditBalance:()=>smartAccess?.credits??null,setCampaignTab:tab=>{campaignTab=tab;},view,act,updatePrice,workspace,loadOrders,readOrders,useOrderHistory,metrics,updateCampaignCredits,grantWelcome:()=>loadSmartAccess('welcome-credits'),grantDaily:day=>loadSmartAccess('daily-credit',{day}),resetCampaignCredits:()=>{selectedCredits=0;},analyticsPage,orderPage,orderSheet,updateOrderStatus,vendorPreview,refreshSmartAccess,
+  return {savedShopOffers:()=>state.shop.flatMap(id=>{const offer=offerById(id);return offer?[{...offer,shopPrice:state.prices[id]/100}]:[];}),creditBalance:()=>smartAccess?.credits??null,setCampaignTab:tab=>{campaignTab=tab;},view,act,updatePrice,workspace,loadOrders,readOrders,useOrderHistory,metrics,updateCampaignCredits,grantWelcome:()=>loadSmartAccess('welcome-credits'),grantDaily:day=>loadSmartAccess('daily-credit',{day}),resetCampaignCredits:()=>{selectedCredits=0;},analyticsPage,orderPage,orderSheet,updateOrderStatus,vendorPreview,refreshSmartAccess,
     recordSampleVerification:()=>loadSmartAccess('verify-sample'),campaignPage,campaignRecord,manageCampaign,currentCampaignId:()=>smartAccess?.campaign?.id,
     campaignSheet:(id,command)=>campaignManageSheet(campaignRecord(id),command,{Button}),
     showStudioFile,updateStudioField,makeStudioVideo,copyStudioCaption,previewSavedVideo};

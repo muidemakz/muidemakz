@@ -187,3 +187,39 @@
 .entry-id-options button[aria-pressed=true]{background:var(--action);color:white}
 .entry-pattern .entry-back.icon-button{border:1px solid var(--line);background:var(--surface);box-shadow:0 2px 8px #24163412}
 .entry-password-toggle svg{width:20px;height:20px;vertical-align:middle}
+
+.tour-mic-check{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tour-mic-check p,.tour-mic-check [data-mic-status],.tour-mic-check [data-mic-transcript]{margin-top:6px}
+.tour-mic-check [data-mic-transcript]{color:var(--muted);overflow-wrap:anywhere}
+.biometric-choices .profile-row{position:relative;gap:12px;min-height:64px}
+.biometric-choices .profile-row input{position:absolute;left:12px;opacity:0}
+.biometric-check{display:grid;place-items:center;flex:0 0 22px;height:22px;border:1px solid var(--field-border);border-radius:7px;color:transparent}
+.biometric-check svg{width:16px;height:16px}
+.biometric-choices input:checked+.biometric-check{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.biometric-choices .profile-row:has(:checked){background:var(--tint)}
+.earn-role-welcome{border-radius:18px;background:var(--tint);padding:14px 16px 16px}
+.earn-role-welcome h2{margin:0;font-size:24px;letter-spacing:-.04em}
+
+.entry-code-cells.payment-code-cells{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,256px);margin:0 auto 8px}
+.payment-code-cells i{display:grid;place-items:center;min-height:48px;border:1px solid var(--field-border);border-radius:12px;background:var(--soft);font-style:normal;color:var(--action)}
+.payment-code-cells[data-pin-count='1'] i:first-child::before,.payment-code-cells[data-pin-count='2'] i:nth-child(-n+2)::before,.payment-code-cells[data-pin-count='3'] i:nth-child(-n+3)::before,.payment-code-cells[data-pin-count='4'] i::before{content:'•';font-size:22px;line-height:1}
+[data-sheet-kind='chat-beneficiaries'] .update-row{align-items:center}
+[data-sheet-kind='chat-beneficiaries'] .update-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+[data-sheet-kind='chat-beneficiaries'] .update-row svg{flex:none}
+
+.chat-reply-balance{display:block;margin:4px 0 8px;font-size:clamp(22px,5vw,30px);line-height:1.15}
+.chat-cancel-label{display:block;margin-bottom:5px;color:var(--danger,#b3261e)}
+.bubble .fund-account-card,.bubble .order-card{margin-top:10px}
+#chat-beneficiary-results .period-choices{margin-top:8px}
+
+.chat-order-item{display:flex;gap:8px;align-items:center;margin:8px 0}
+.chat-order-item img{flex:none;object-fit:cover;border-radius:8px}
+.chat-order-item svg{width:24px;flex:none}
+#chat-order-results .update-row{align-items:center}
+#chat-order-results .update-row span{flex:1;min-width:0}
+#chat-order-results .period-choices{margin-top:8px}
+
+.recipient-type-choices .profile-row{width:100%;gap:12px;text-align:left}
+.recipient-type-choices .profile-row[aria-pressed='true']{background:var(--tint)}
+.recipient-type-radio{width:20px;height:20px;flex:none;border:1px solid var(--field-border);border-radius:50%}
+.recipient-type-choices [aria-pressed='true'] .recipient-type-radio{border:6px solid var(--action);background:var(--surface)}

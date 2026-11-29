@@ -48,7 +48,7 @@
 .commerce-orders .option-row {padding:14px 0}
 .commerce-search {margin-bottom:12px;background:var(--surface);border-color:var(--line)}
 .commerce-result-count {margin:0 0 8px;font-size:12px;font-weight:700;color:var(--muted)}
-.order-list-tools {display:grid;gap:10px}
+.order-list-tools {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .order-period {justify-self:start}
 .order-period button {min-height:44px}
 .order-counts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--wallet-gap);padding:var(--wallet-gap);border-radius:var(--wallet-frame-radius);background:var(--tint)}
@@ -106,7 +106,7 @@
 .commerce-item-scroll {flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:16px;padding-bottom:16px}
 .commerce-item-scroll .product-photo {width:100%;border-radius:20px}
 .earn-page .button {border-radius:99px;min-height:44px}
-.commerce-item-page>.floating-action-bar{--action-bar-inset:calc(var(--wallet-gutter) - var(--commerce-gutter))}
+.commerce-item-page>.floating-action-bar,.commerce-item-page .order-floating-actions{--action-bar-inset:calc(var(--wallet-gutter) - var(--commerce-gutter))}
 .earn-banner {width:100%;min-height:72px;text-align:left;border:1px solid var(--line);border-radius:20px;padding:14px;background:var(--tint);color:var(--ink)}
 button.earn-banner {display:flex;align-items:center;gap:10px;flex-shrink:0}
 .earn-banner>span:nth-last-child(2) {flex:1;min-width:0}
@@ -313,8 +313,10 @@ button.campaign-summary:active{background:var(--tint)}
 .kamso-dock-button.conversation-cta{touch-action:none}
 
 .order-search-source{display:flex;align-items:stretch;gap:8px}
-.order-search-source>.commerce-search{flex:1;min-width:0}
-.order-source-button.button{gap:5px;max-width:122px;padding-inline:10px;border-radius:999px;font-size:12px;text-align:left}
+.order-search-source>.commerce-search{flex:1;min-width:0;margin:0}
+.app .order-source-button.select-trigger{flex:0 1 auto;width:auto;min-width:0;max-width:42%;min-height:44px;gap:5px;padding:0 10px;border-radius:12px;background:var(--surface);font-size:12px}
+.order-source-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order-action-footer{flex:none;border-top:1px solid var(--line);padding-top:6px}
 .order-source-button svg{width:14px;height:14px;flex:none}
 .order-detail-skeleton{padding-top:14px}
 
@@ -453,8 +455,8 @@ button.campaign-summary:active{background:var(--tint)}
 .campaign-history>.campaign-summary{margin-top:4px}
 
 .screen.orders:has(.order-side-tabs){display:flex;flex-direction:column;min-height:0}
-.order-side-tabs{margin:8px 16px;flex:none}
-.buyer-orders{padding:16px}
+.order-side-tabs{margin-bottom:16px}
+.buyer-orders .buyer-order-period{margin-bottom:14px}
 .buyer-order-row{display:flex;align-items:center;gap:12px;padding:12px 0;color:var(--ink);text-decoration:none}
 .buyer-order-row+.buyer-order-row{border-top:1px solid var(--line)}
 .buyer-order-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -478,7 +480,8 @@ button.campaign-summary:active{background:var(--tint)}
 .customer-detail{display:grid;align-content:start;gap:12px;padding:16px}
 .customer-detail-hero{display:grid;justify-items:center;gap:8px;text-align:center}
 
-.wallet-credit-pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:10px auto 0;padding:2px 5px 2px 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8rem;color:var(--ink)}
+.earn-tile-caption{font-size:11px;color:var(--muted)}
+.wallet-credit-pill{display:flex;width:fit-content;max-width:100%;align-items:center;justify-content:center;gap:7px;margin:10px auto 0;padding:2px 5px 2px 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.8rem;color:var(--ink)}
 .wallet-credit-pill>svg{width:16px;height:16px;color:var(--action)}
 .wallet-credit-pill .icon-button{width:30px;height:30px;min-width:30px;border:0;background:transparent;box-shadow:none}
 .wallet-prompt-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block-end:4px}
@@ -500,3 +503,23 @@ button.campaign-summary:active{background:var(--tint)}
 .smart-product-symbol{width:42px;height:42px;display:grid;place-items:center;background:var(--surface);color:var(--action);border-radius:12px}
 .smart-product-symbol svg{width:22px;height:22px}
 #seller-order-help-form textarea{min-height:104px;border:1px solid var(--field-border);border-radius:14px;padding:12px;font:inherit;color:var(--ink);background:var(--surface)}
+
+.seller-photo-picker{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:99px;background:var(--tint);color:var(--action);font-size:12px;font-weight:700;cursor:pointer}
+.seller-photo-picker:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.seller-photo-picker input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.seller-digital-file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.seller-digital-file strong,.seller-digital-file small{display:block;overflow-wrap:anywhere}
+.seller-digital-file strong{font-size:13px;color:var(--ink)}
+.seller-digital-file small{margin-top:3px;font-size:11px;color:var(--muted)}
+
+.wallet-gesture-hint{width:max-content;max-width:calc(100vw - 32px);pointer-events:none;font-weight:600}
+.resume-carousel .activity-see-all{background:var(--tint)}
+#chat-activity-results .update-row{align-items:center}
+#chat-activity-results .update-row>span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+#chat-activity-results .update-row small{font-weight:400}
+#chat-activity-results .update-row>svg{flex-shrink:0;color:var(--action)}
+#chat-activity-results .update-row:last-child{border-bottom:0}
+
+.scan-pay-frame{display:grid;place-items:center;min-height:180px;overflow:hidden;border-radius:16px;background:#211c2d}
+.scan-pay-frame video,.scan-pay-frame canvas{display:block;width:100%;max-height:48dvh;object-fit:contain}
+.chat-scenario-mode .chat-top>.icon-button,.chat-scenario-mode .chat-top>.header-actions,.chat-scenario-mode .wallet-link,.chat-scenario-mode .dictation-button{display:none}
