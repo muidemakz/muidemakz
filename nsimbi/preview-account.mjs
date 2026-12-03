@@ -11,16 +11,17 @@ export function previewPhone(value){
  return '+234'+cleaned.slice(-10);
 }
 
+const optionalPin=value=>value===''||isPreviewSecret(value);
 export function readPreviewAccount(){
  try{
   const record=JSON.parse(localStorage.getItem(key));
   if(!record||!validName(record.name)||(record.email!==''&&!isEmail(record.email))||typeof record.phone!=='string'||
-     previewPhone(record.phone)!==record.phone||!isPreviewSecret(record.password)||!isPreviewSecret(record.pin))return null;
+     previewPhone(record.phone)!==record.phone||!isPreviewSecret(record.password)||!optionalPin(record.pin))return null;
   return record;
  }catch{return null;}
 }
 
-export const publicAccount=({name,firstName,lastName,email,phone,emailVerified,signInMethod})=>({name,firstName,lastName,email,phone,emailVerified:!!email&&emailVerified!==false,signInMethod});
+export const publicAccount=({name,firstName,lastName,email,phone,emailVerified,signInMethod,pin,walletActivated,offersSeen,residentialAddress})=>({name,firstName,lastName,email,phone,emailVerified:!!email&&emailVerified!==false,signInMethod,pinSet:Boolean(pin),walletActivated:walletActivated===true,offersSeen:offersSeen===true,...(typeof residentialAddress==='string'&&residentialAddress.trim()?{residentialAddress:residentialAddress.trim().slice(0,300)}:{})});
 
 export function verifyPreviewEmail(email){
  const account=readPreviewAccount();
@@ -31,12 +32,36 @@ export function verifyPreviewEmail(email){
  return publicAccount(verified);
 }
 
-export async function createPreviewAccount(contact,password,pin){
- const [passwordSecret,pinSecret]=await Promise.all([createPreviewSecret(password),createPreviewSecret(pin)]);
+export async function createPreviewAccount(contact,password,pin=''){
+ const passwordSecret=await createPreviewSecret(password);
+ const pinSecret=pin?await createPreviewSecret(pin):'';
  if(readPreviewAccount())return null;
  const record={...contact,password:passwordSecret,pin:pinSecret};
  localStorage.setItem(key,JSON.stringify(record));
  return publicAccount(record);
+}
+
+export function updatePreviewAccount(phone,patch={}){
+ const account=readPreviewAccount();
+ if(!account||account.phone!==phone)return null;
+ const next={...account};
+ if(typeof patch.name==='string'&&validName(patch.name))next.name=patch.name;
+ if(typeof patch.firstName==='string'&&patch.firstName&&validName(patch.firstName))next.firstName=patch.firstName;
+ if(typeof patch.lastName==='string'&&patch.lastName&&validName(patch.lastName))next.lastName=patch.lastName;
+ if(typeof patch.walletActivated==='boolean')next.walletActivated=patch.walletActivated;
+ if(typeof patch.offersSeen==='boolean')next.offersSeen=patch.offersSeen;
+ localStorage.setItem(key,JSON.stringify(next));
+ return publicAccount(next);
+}
+
+export async function setPreviewPin(pin){
+ if(!/^\d{4}$/.test(pin))return null;
+ const account=readPreviewAccount();
+ if(!account)return null;
+ const secret=await createPreviewSecret(pin);
+ const next={...account,pin:secret};
+ localStorage.setItem(key,JSON.stringify(next));
+ return publicAccount(next);
 }
 
 export async function matchPreviewAccount(identifier,password){

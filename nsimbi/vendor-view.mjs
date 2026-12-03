@@ -95,6 +95,8 @@ export function vendorPage(state, stage, errors, {Icon, IB, Button,fromEarn=fals
       ${field('price','Supply price (₦)',listing,{mode:'decimal',max:12,placeholder:'5000.00'})}
       <div class="form-field"><label for="seller-licence">Licence terms</label><textarea id="seller-licence" name="licence" rows="3" maxlength="600" aria-invalid="${Boolean(errors.licence)}" ${errors.licence?'aria-describedby="seller-error-licence"':''}>${esc(listing.licence)}</textarea>${errors.licence?`<small id="seller-error-licence" class="seller-error">${esc(errors.licence)}</small>`:''}</div>
       ${field('support','Support email',listing,{mode:'email',max:120,placeholder:'support@example.com'})}
+      ${field('digitalUrl','Delivery link (optional)',listing,{max:2048,placeholder:'https://…'})}
+      <p class="small muted">Add a link or attach a file. If you enter a link, buyers receive it after payment.</p>
       <div class="seller-digital-file"><span class="profile-row-icon">${Icon('FileText')}</span>
       <div><strong>${listing.fileName?esc(listing.fileName):'Product file'}</strong><small>PDF or ZIP, up to 10 MB</small></div>
       <label class="seller-photo-picker"><input id="seller-digital-file" type="file" accept=".pdf,.zip" aria-label="${listing.fileName?'Replace file':'Choose file'}" aria-describedby="seller-digital-status"><span>${listing.fileName?'Replace':'Choose file'}</span></label></div>
@@ -161,9 +163,11 @@ export function vendorPage(state, stage, errors, {Icon, IB, Button,fromEarn=fals
       ${card('Verification checks',evidenceRows(evidenceFor(state.type),vendorEvidenceDraft,'vendor',{Icon,escape:esc,state:state.status==='correction'?'locked':state.status}))}`;
   }
   const published=Boolean(state.listing.publication);
+  if(stage==='preview'&&saved&&earned&&published)body+=card('UGC Studio','<p>Use credits to make a flyer or product video with your branding.</p>'+Button('Open UGC Studio','product-studio:vendor:'+state.listingId,'quiet','Sparkles'));
   const publicationActions=saved&&earned?Button(published?'Publish update':'Publish listing','vendor-publish-listing','primary'):'';
   const secondaryAction=saved?(published?Button('Unpublish','vendor-withdraw-listing','quiet'):Button('Remove','vendor-remove-listing','quiet')):'';
   const setupStep=['type','details','evidence'].indexOf(stage)+1;
+  if(stage==='workspace'&&state.status==='approved')body+=Button('Storefront branding','shop-brand:vendor','quiet','ShoppingBag');
   const enrollmentStep=setupStep||(stage==='workspace'&&fromEarn&&!earned?3:0);
   const progress=enrollmentStep?fromEarn?stepProgress(enrollmentStep+1,vendorEnrollmentSteps):stepProgress(enrollmentStep,['Business type','Details','Evidence']):
     (!editing&&(stage==='listing'||stage==='preview'))?stepProgress(stage==='listing'?1:2,['Listing details','Review and save']):'';

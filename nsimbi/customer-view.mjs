@@ -1,4 +1,4 @@
-import {escapeHTML as esc,emptyState,pageHeader} from './ui-components.mjs';
+import {escapeHTML as esc,emptyState,pageHeader,commerceSearch} from './ui-components.mjs';
 import {offerArt} from './commerce-view.mjs';
 import {offerById} from './shop-pricing.mjs';
 import {orderTime} from './order-view.mjs';
@@ -17,8 +17,10 @@ export function customerResults(customers,status,{query,location},{Icon,Button})
 }
 
 export function customerList(customers,status,filters,ui){
- const locations=[...new Set(customers.flatMap(customer=>customer.locations))].sort();
- return '<div class="customer-filters"><label class="form-field">Search customers<input id="customer-search" type="search" value="'+esc(filters.query)+'" placeholder="Name or location"></label><label class="form-field">Location<select id="customer-location"><option value="">All locations</option>'+locations.map(location=>'<option '+(filters.location===location?'selected':'')+'>'+esc(location)+'</option>').join('')+'</select></label></div><div id="customer-results">'+customerResults(customers,status,filters,ui)+'</div>';
+ const label=filters.location||'Location';
+ return '<div class="order-search-source customer-filters">'+commerceSearch('customers',filters.query,'Search customers',ui.Icon)+
+  '<button type="button" class="select-trigger order-source-button" data-action="customer-location" aria-haspopup="dialog" aria-label="Filter by location, '+esc(filters.location||'All locations')+'"><span>'+esc(label)+'</span>'+ui.Icon('ChevronDown')+'</button></div>'+
+  '<div id="customer-results">'+customerResults(customers,status,filters,ui)+'</div>';
 }
 
 export function customerDetail(customer,status,{Icon,IB,Fact}){

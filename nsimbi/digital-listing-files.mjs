@@ -31,4 +31,5 @@ async function withFileStore(mode,operation){
 
 export const saveDigitalFile=(id,blob)=>withFileStore('readwrite',store=>store.put(blob,id));
 export const readDigitalFile=id=>withFileStore('readonly',store=>store.get(id));
+export const readDigitalFiles=prefix=>withFileStore('readonly',store=>store.getAll(IDBKeyRange.bound(prefix,prefix+'\uffff')));
 export const removeDigitalFile=id=>withFileStore('readwrite',store=>store.delete(id));

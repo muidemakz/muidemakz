@@ -19,6 +19,19 @@ export function commerceSearch(scope,query,placeholder,Icon) {
     <input id="commerce-search" type="search" data-commerce-search="${scope}" aria-label="${escapeHTML(placeholder)}" placeholder="${escapeHTML(placeholder)}" value="${escapeHTML(query)}">
     <button type="button" data-action="commerce-search-clear" aria-label="Clear search" ${query?'':'hidden'}>${Icon('X')}</button></label>`;
 }
+export function commerceFilter(label,description,action,Icon) {
+  return `<button type="button" class="select-trigger order-source-button" data-action="${escapeHTML(action)}" aria-haspopup="dialog" aria-label="${escapeHTML(description)}"><span>${escapeHTML(label)}</span>${Icon('ChevronDown')}</button>`;
+}
+export function sheetFooterActions(actions,note=''){
+  return `<div class="sheet-footer-group">${note}<div class="sheet-footer-controls">${actions}</div></div>`;
+}
+export function quantityStepper({title,quantity,minus,plus,maximum,field}){
+  const label=escapeHTML(title);
+  return `<div class="quantity-stepper buyer-quantity" role="group" aria-label="Quantity for ${label}">
+    <button type="button" data-action="${escapeHTML(minus)}" aria-label="Remove one ${label}"><span aria-hidden="true">−</span></button>
+    ${field??`<output>${quantity}</output>`}
+    <button type="button" data-action="${escapeHTML(plus)}" aria-label="Add one ${label}" ${quantity>=maximum?'disabled':''}><span aria-hidden="true">+</span></button></div>`;
+}
 export function brandImage(name,{size=36,className='provider-logo'}={}){const file=providerAssets[name];return file?`<img class="${className}" src="./assets/providers/${file}.png" width="${size}" height="${size}" alt="" decoding="async">`:'';}
 export function pageHeader({title,subtitle='',back='wpage-back',backLabel='Back to wallet',right='',className='',primary=false}, {IB}){return `<header class="page-header ${className}${primary?' destination-header':''}">${primary?'':back?IB(backLabel,back,'ArrowLeft'):'<span aria-hidden="true"></span>'}<div class="page-header-title"><h1>${escapeHTML(title)}</h1>${subtitle?`<p>${escapeHTML(subtitle)}</p>`:''}</div><div class="page-header-trailing">${right}</div></header>`;}
 export function choiceThumbnail(value,key,{Icon}){if(providerAssets[value])return `<span class="option-thumbnail" aria-hidden="true">${brandImage(value)}</span>`;const icon=key==='forWho'?(value==='me'?'User':'Users'):key==='bundle'?'Wifi':'';return icon?`<span class="option-thumbnail option-icon" aria-hidden="true">${Icon(icon)}</span>`:'';}

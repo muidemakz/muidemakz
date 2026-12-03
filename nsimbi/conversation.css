@@ -62,3 +62,66 @@
 .option-thumbnail.option-icon svg{width:21px;height:21px}
 .selected-option-label{display:flex;align-items:center;gap:9px;min-width:0}
 .selected-option-label>.option-thumbnail{width:28px;height:28px;flex-basis:28px;border-radius:7px;padding:2px}
+
+.compose-area{padding:2px 12px max(4px,env(safe-area-inset-bottom))}
+.suggestions{gap:6px;margin-bottom:6px;padding:1px 1px 2px}
+.suggestion-chip{min-height:34px;padding:6px 11px;font-size:11.5px;gap:5px;border-radius:99px}
+.suggestion-chip svg{width:13px;height:13px}
+.composer{padding:6px 6px 6px 14px;border-radius:22px}
+.composer textarea{min-height:38px;height:38px;padding:6px 0;font-size:15px;line-height:22px}
+.composer-tool{width:36px;height:36px}
+.dictation-button{width:36px;height:36px}
+
+/* ---------- Rest state for the message container ---------- */
+/* At rest the composer is one compact pill. Focusing or typing expands it to the
+   full two-row composer with its tool row. */
+.compose-area.is-rest .composer{
+  grid-template-columns:40px minmax(0,1fr) 36px 40px;
+  grid-template-rows:auto;
+  align-items:center;
+  padding:6px;
+  border-radius:99px;
+  min-height:56px;
+}
+.compose-area.is-rest .composer textarea{
+  grid-column:2;grid-row:1;
+  min-height:38px;height:38px;
+  padding:6px 8px;
+  align-self:center;
+}
+.compose-area.is-rest .composer-tool{grid-column:1;grid-row:1;justify-self:center}
+.compose-area.is-rest .dictation-button{grid-column:3;grid-row:1;justify-self:center}
+.compose-area.is-rest #composer-cta{grid-column:4;grid-row:1;justify-self:end}
+.compose-area .suggestions{animation:composer-extras .18s ease-out}
+.reply-skeleton small{display:block;margin-top:7px;font-size:12px;color:var(--muted)}
+.chat-status-banner{--status-ink:var(--action);--status-bg:var(--tint);display:flex;align-items:flex-start;gap:10px;margin:10px 0;padding:12px;border-radius:14px;background:var(--status-bg);color:var(--status-ink)}
+.chat-status-banner[data-tone="success"]{--status-ink:var(--success);--status-bg:var(--success-bg)}
+.chat-status-banner[data-tone="warning"]{--status-ink:var(--warning);--status-bg:var(--warning-bg)}
+.chat-status-banner[data-tone="muted"]{--status-ink:var(--ink);--status-bg:var(--soft)}
+.chat-status-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--surface)}
+.chat-status-icon svg{width:17px;height:17px}
+.chat-status-banner div{min-width:0;overflow-wrap:anywhere}
+.chat-status-banner small,.chat-status-banner strong{display:block}
+.chat-status-banner small{font-size:11px;line-height:1.35}
+.chat-status-banner strong{margin-top:2px;font-size:15px;line-height:1.35}
+.chat-status-banner .chat-status-detail{margin-top:4px;color:var(--muted);font-size:12px}
+.composer:has(textarea:focus){outline:2px solid var(--focus);outline-offset:2px}
+.composer textarea:focus{outline:none}
+@keyframes composer-extras{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.compose-area .suggestions{animation:none}}
+
+.chat-shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chat-shortcut-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:76px;min-width:0;padding:7px 3px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:center;line-height:1.3;font:600 11px/1.3 var(--font),sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.chat-shortcut-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:12px;background:var(--soft);color:var(--focus)}
+.chat-shortcut-icon svg{width:17px;height:17px}
+.chat-shortcut-remove{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--soft);color:var(--ink)}
+.chat-shortcut-remove svg{width:10px;height:10px}
+.chat-shortcut-tile[aria-pressed="true"]{border-color:var(--focus);background:var(--tint)}
+.chat-shortcut-tile:disabled{opacity:.55;cursor:default}
+.chat-shortcut-picker+.chat-shortcut-picker{margin-top:20px}
+.chat-shortcut-picker h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0 0 8px}
+.chat-shortcut-picker h3 small{color:var(--muted);font-size:12px;font-weight:500}
+.suggestion-rail{display:flex;align-items:flex-start;gap:6px}
+.suggestion-rail>.suggestions{min-width:0;flex:1}
+.chat-shortcut-more{margin-top:1px;background:var(--tint);color:var(--ink);border-color:var(--focus);font-weight:650}
+@media(max-width:359px){.chat-shortcut-tile{padding-inline:2px;font-size:10px}}

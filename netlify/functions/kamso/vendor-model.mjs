@@ -17,10 +17,11 @@ export function evidenceFor(type) {
 export const deliveryStates=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Federal Capital Territory','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 export const digitalFormats=[['pdf','PDF document'],['zip','ZIP archive']];
 export const hasHigherShare=listing=>listing.higherShare==='on'||(!listing.higherShare&&Boolean(listing.threshold||listing.upperPercent));
-const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,name:80, entity:80, category:32, title:100, variant:80, price:12, stock:6, coverage:80, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
-const listingFields=['higherShare','kind','licence','support','digitalFileId','fileName','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
+const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,digitalUrl:2048,name:80, entity:80, category:32, title:100, variant:80, price:12, stock:6, coverage:80, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
+const listingFields=['higherShare','kind','licence','support','digitalFileId','fileName','digitalUrl','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
 const cleanListing=listing=>({
   ...Object.fromEntries(listingFields.map(key=>[key,clean(key,listing?.[key])])),
+  ...(typeof listing?.sku==='string'&&listing.sku.trim()?{sku:listing.sku.trim().slice(0,80)}:{}),
   kind:listing?.kind==='digital'?'digital':'',
   higherShare:['on','off'].includes(listing?.higherShare)?listing.higherShare:'',
   publication:typeof listing?.publication==='string'&&/^[a-f0-9-]{36}$/i.test(listing.publication)?listing.publication:'',
@@ -72,6 +73,12 @@ export function validateDelivery(record){
   if(!money(record.delivery))errors.delivery='Enter a delivery fee. Use 0 for free delivery.';
   return errors;
 }
+export function digitalDeliveryUrl(value) {
+  try {
+    const url=new URL(value);
+    return url.protocol==='https:'&&!url.username&&!url.password?url.href:'';
+  } catch {return '';}
+}
 export function validateListing(listing) {
   const errors = {};
   if (!listing.title.trim()) errors.title = 'Enter a product name.';
@@ -90,6 +97,10 @@ export function validateListing(listing) {
   if(listing.kind==='digital'){
     if(!listing.licence?.trim())errors.licence='Explain how buyers can use this file.';
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(listing.support?.trim()||''))errors.support='Enter a support email buyers can use.';
+    if(listing.digitalUrl?.trim()){
+      if(!digitalDeliveryUrl(listing.digitalUrl))errors.digitalUrl='Enter a valid HTTPS link.';
+      return errors;
+    }
     if(!/^[a-f0-9-]{36}$/i.test(listing.digitalFileId||'')||!listing.fileName)errors.fileName='Attach a PDF or ZIP.';
     const format=digitalFormats.find(([,label])=>label===listing.variant)?.[0];
     if(format&&listing.fileName&&!listing.fileName.toLowerCase().endsWith('.'+format))errors.fileName='Attach a '+format.toUpperCase()+' file for the selected format.';
@@ -101,7 +112,7 @@ export function validateListing(listing) {
 }
 
 export function saveListing(state,id) {
-  if(!['pending','correction','approved'].includes(state.status)||Object.keys(validateListing(state.listing)).length)return state;
+  if(!['draft','pending','correction','approved'].includes(state.status)||Object.keys(validateListing(state.listing)).length)return state;
   const listing={...cleanListing(state.listing),id:state.listingId||id};
   if(listing.profitSharing!=='on'||!hasHigherShare(listing)){listing.threshold='';listing.upperPercent='';listing.higherShare='';}
   const listings=state.listings.filter(item=>item.id!==listing.id);

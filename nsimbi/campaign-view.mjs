@@ -1,7 +1,19 @@
-import {escapeHTML as esc,pageHeader} from './ui-components.mjs';
+import {escapeHTML as esc,pageHeader,sheetFooterActions} from './ui-components.mjs';
 import {offerArt} from './commerce-view.mjs';
 import {currency,offerById} from './shop-pricing.mjs';
 import {orderTime} from './order-view.mjs';
+import {welcomePanel,confirmationSheet} from './onboarding-view.mjs';
+
+export function campaignQuickSheet(offer,{end,paused,estimate,backAction},{Icon,Button}){
+ const art='<div class="campaign-sheet-photo">'+offerArt(offer,112)+'</div>';
+ return {title:'Your Smart Earn campaign',inlineTitle:true,
+   body:welcomePanel(paused?'Your campaign is paused':'Your campaign is live',offer.title,art,{Icon,heading:'Campaign details',rows:[
+     ['Clock','Ends '+orderTime(end),'Times are shown in Lagos time.'],
+     ['TrendingUp',estimate+' estimated per unit','Estimated net earnings at the starting rate.'],
+     ['Share2','Bring buyers to your offer',paused?'Resume in Smart Earn to take new orders.':'Share your campaign link so buyers can shop at the offer price.']
+   ]}),
+   actions:sheetFooterActions(Button('Back',backAction,'quiet')+(paused?'':Button('Share campaign','earn-campaign-link','primary','Share2')))};
+}
 
 const stateNames={active:'Active',paused:'Paused',cancelled:'Cancelled',ended:'Ended'};
 const actionNames={pause:'Pause campaign',resume:'Resume campaign',extend:'Extend by 7 days',cancel:'Cancel campaign'};
@@ -35,7 +47,7 @@ export function campaignCard(item,{Icon},compact=false){
  </button>`;
 }
 
-export function campaignManageSheet(item,command,{Button}){
+export function campaignManageSheet(item,command,{Button,Icon}){
  if(!campaignIsOpen(item))return {title:'Campaign ended',body:'<p>You can still view its results and existing orders.</p>'};
  const choose=item.status==='paused'?'resume':'pause';
  if(!Object.hasOwn(actionNames,command)){
@@ -44,8 +56,9 @@ export function campaignManageSheet(item,command,{Button}){
   ${item.extended?'':Button(actionNames.extend,'earn-campaign-command:extend','quiet')}
   ${Button(actionNames.cancel,'earn-campaign-command:cancel','quiet')}</div>`};
  }
- return {title:actionNames[command],body:`<p>${commandNotes[command]}</p><p class="field-error" data-campaign-error role="status"></p>`,
-  actions:Button(command==='cancel'?'Cancel campaign':'Confirm','earn-campaign-apply','primary')};
+ return confirmationSheet({title:actionNames[command],icon:command==='cancel'?'CircleAlert':command==='extend'?'Clock':'TrendingUp',
+  message:commandNotes[command],status:'<p class="field-error" data-campaign-error role="status"></p>',
+  actions:Button('Back','earn-campaign-command:options','quiet')+Button(command==='cancel'?'Cancel campaign':'Confirm','earn-campaign-apply','primary')},Icon);
 }
 
 export function campaignDetails(item,draft,video,{Icon,IB,Button,Fact},archive=''){
@@ -86,13 +99,55 @@ export function initialDraft(item,name){
   caption:`Shop ${product} with ${name||'me'}. Available through my Smart Earn campaign.`};
 }
 
-export async function productVideo(offer,headline){
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Video export is unavailable in this browser.');
+async function productArtwork(offer,headline,brand){
  const photo=offer.version&&!offer.photo?null:new Image();
  if(photo){photo.src=offer.photo||'./assets/products/'+offer.id+'.jpg';await photo.decode();}
+ const logo=brand?.logo?new Image():null;
+ if(logo){logo.src=brand.logo;await logo.decode();}
  const canvas=document.createElement('canvas');
  canvas.width=480;canvas.height=640;
  const context=canvas.getContext('2d');
+ await document.fonts?.load('700 27px PlusJakartaSans');
+ const draw=ratio=>{
+  const size=480+36*ratio;
+  context.fillStyle=brand?.color||'#211438';
+  context.fillRect(0,0,480,640);
+  if(brand?.color){context.fillStyle='rgba(0,0,0,.55)';context.fillRect(0,0,480,640);}
+  if(photo)context.drawImage(photo,(480-size)/2,(480-size)/2,size,size);
+  else{
+   context.fillStyle=brand?.color||'#6f47b5';context.fillRect(40,40,400,413);
+   context.fillStyle='#f0e6ff';context.font='bold 70px PlusJakartaSans, system-ui';context.fillText(offer.format||'Product',90,270,290);
+  }
+  context.fillStyle='#fff';
+  context.font='bold 27px PlusJakartaSans, system-ui';
+  const words=headline.trim().split(/\s+/);
+  let line='',y=524;
+  for(const word of words){
+   const next=line?line+' '+word:word;
+   if(line&&context.measureText(next).width>416){context.fillText(line,32,y,416);y+=33;line=word;}
+   else line=next;
+  }
+  context.fillText(line,32,y,416);
+  if(logo){
+   const scale=Math.min(32/logo.width,32/logo.height);
+   context.drawImage(logo,32,592,logo.width*scale,logo.height*scale);
+  }
+  context.fillStyle='#fff';context.font='17px PlusJakartaSans, system-ui';
+  context.fillText(brand?.name||'Kamso',logo?76:32,613,logo?372:416);
+ };
+ return {canvas,draw};
+}
+
+export async function productFlyer(offer,headline,brand){
+ const {canvas,draw}=await productArtwork(offer,headline,brand);
+ draw(0);
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Could not create the flyer.')),'image/png'));
+}
+
+export async function productVideo(offer,headline,brand,duration=5000){
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Video export is unavailable in this browser.');
+ const {canvas,draw:drawFrame}=await productArtwork(offer,headline,brand);
+ drawFrame(0);
  const stream=canvas.captureStream(24);
  try{
   const recorder=new MediaRecorder(stream);
@@ -106,27 +161,8 @@ export async function productVideo(offer,headline){
   await new Promise(resolve=>{
    const start=performance.now();
    function draw(time){
-    const ratio=Math.min((time-start)/5000,1);
-    const size=480+36*ratio;
-    context.fillStyle='#211438';
-    context.fillRect(0,0,480,640);
-    if(photo)context.drawImage(photo,(480-size)/2,(480-size)/2,size,size);
-    else{
-     context.fillStyle='#6f47b5';context.fillRect(40,40,400,413);
-     context.fillStyle='#f0e6ff';context.font='bold 70px system-ui';context.fillText(offer.format,90,270,290);
-    }
-    context.fillStyle='#fff';
-    context.font='bold 27px system-ui';
-    const words=headline.trim().split(/\s+/);
-    let line='',y=524;
-    for(const word of words){
-     const next=line?line+' '+word:word;
-     if(line&&context.measureText(next).width>416){context.fillText(line,32,y,416);y+=33;line=word;}
-     else line=next;
-    }
-    context.fillText(line,32,y,416);
-    context.fillStyle='#d9c8ff';context.font='17px system-ui';
-    context.fillText('Kamso Smart Earn',32,613);
+    const ratio=Math.min((time-start)/duration,1);
+    drawFrame(ratio);
     if(ratio<1)requestAnimationFrame(draw);else resolve();
    }
    requestAnimationFrame(draw);

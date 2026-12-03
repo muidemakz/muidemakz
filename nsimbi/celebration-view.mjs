@@ -1,0 +1,2 @@
+const CONFETTI_COLORS=['#5b21b6','#a78bfa','#f0abfc','#34d399','#fbbf24','#60a5fa'];
+export function confetti(){let out='';for(let i=0;i<20;i++){const left=(i*5.3+3)%96,delay=((i%7)*0.11).toFixed(2),color=CONFETTI_COLORS[i%CONFETTI_COLORS.length],rot=(i*53)%360;out+='<span style="left:'+left+'%;--d:'+delay+'s;--c:'+color+';--r:'+rot+'deg"></span>';}return '<div class="confetti" aria-hidden="true">'+out+'</div>';}

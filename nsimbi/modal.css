@@ -90,3 +90,10 @@
 .sheet-footer:has(>.sheet-footer-note){align-items:center;flex-wrap:nowrap}
 .sheet-footer>.sheet-footer-note{flex:1;min-width:0;margin:0;line-height:1.4}
 .sheet-footer:has(>.sheet-footer-note)>.button{flex:0 0 auto}
+.sheet-footer-group{display:flex;align-items:center;justify-content:flex-end;width:100%;gap:8px}
+.sheet-footer-group>.sheet-footer-note{flex:1;min-width:0;margin:0;line-height:1.35}
+.sheet-footer-controls{display:flex;align-items:stretch;justify-content:flex-end;flex:none;gap:8px}
+.sheet-footer-controls>.button{flex:none}
+@media(max-width:380px){
+  .sheet-footer-controls{gap:5px}
+}

@@ -18,3 +18,6 @@ export function vendorProceeds(order){
   const reversed=order.returnRequest?.decision?.kind==='refund'?original:0;
   return {original,reversed,remaining:original-reversed};
 }
+
+export const supportIssueLabels={delivery:'Delivery',payment:'Payment',refund:'Refund',product:'Product',other:'Something else'};
+export const supportTransitions={Open:['In review'],'In review':['Resolved'],Resolved:['In review']};

@@ -1,34 +1,87 @@
-import {readPurchases,savePurchase} from './buyer-purchases.mjs';
+import {confetti} from './celebration-view.mjs';
+import {conversation} from './conversation.mjs';
+import {chatComposer,conversationHeader,pendingChatAction,chatTyping,composerAttachment,composerButton,composerTools,photoPicker,resizeComposerField,submitComposerOnEnter,syncChatComposer,syncComposerLayout} from './chat-shell.mjs';
+import {buyerVendorLabel,buyerVendorNumbers,privateBuyerReceipt} from './buyer-privacy.mjs';
+import {buyerConversationHistory,readBuyerDraft,readBuyerMessages,readPurchases,saveBuyerCheckout,saveBuyerDraft,saveBuyerMessages,savePurchase,searchBuyerHistory} from './buyer-purchases.mjs';
 import {regionsByState} from './delivery-regions.mjs';
-import {readDeliveryLocation,quoteDelivery} from './delivery-quote.mjs';
-import {startButtonLoading} from './button-feedback.mjs';
+import {readDeliveryLocation,quoteDelivery,checkoutGroups,checkoutDelivery} from './delivery-quote.mjs';
+import {startButtonLoading,withActionProgress,showActionNotice,copyWithFeedback} from './button-feedback.mjs';
 import {showLoading} from './flow-motion.mjs';
+import {easeScroll,revealInThread} from './scroll-motion.mjs';
 import {offers, currency,setPublishedOffers} from './shop-pricing.mjs';
-import {resultCount,escapeHTML as esc} from './ui-components.mjs';
+import {commerceFilter,commerceSearch,optionRows,quantityStepper,resultCount,emptyState,escapeHTML as esc} from './ui-components.mjs';
 import {productTile,offerArt} from './commerce-view.mjs';
 import {renderIcon} from './icon-view.mjs';
-import {trackingTimeline} from './order-view.mjs';
+import {buyerOrderDetails,orderTime,trackingTimeline} from './order-view.mjs';
 import {returnLabels} from './order-status.mjs';
+import {applyStorefrontTheme,storefrontName} from './storefront-brand.mjs';
 
 const root = document.getElementById('store');
 const announcer = document.getElementById('store-announcer');
 const query = new URLSearchParams(location.search);
 const type = query.get('type');
 const id = query.get('id');
+const smartEarnPreview=type==='reseller'&&id==='smart-earn-preview';
 const requestedOrder=query.get('order');
-const key = 'kamso-buyer:' + type + ':' + id;
-const supplier = item => item.vendorName||(['journal','budget-planner'].includes(item.id) ? 'Paper Room' : 'Studio House');
+const resumeChat=query.get('chat')==='1';
+const building = query.get('build') === '1';
+const orderLink=query.get('link');
+let closedOrderLink='';
+let linkedItems = query.get('items');
+let linkRevision;
+const key = 'kamso-buyer:' + type + ':' + id +
+  (building ? ':builder' : requestedOrder ? ':order-view:'+requestedOrder : orderLink ? ':saved-link:'+orderLink : linkedItems !== null ? ':link:' + linkedItems : '');
+const supplier = item => item.supplierGroup??(['journal','budget-planner'].includes(item.id)?1:2);
+let buyerSupplierGroups=new Map();
+const supplierFor=item=>buyerSupplierGroups.get(item.id)??supplier(item);
 const digitalOnly=items=>items.length>0&&items.every(item=>item.kind==='digital');
 const bag=renderIcon('ShoppingBag');
 const button = (label,action,primary=false) => '<button class="button ' + (primary?'neutral':'quiet') + '" data-action="' + action + '">' + esc(label) + '</button>';
 const fact = (label,value) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
 const cartLimit=99;
-const feedbackTimers=new WeakMap();
 let saved = {};
 try { saved = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
+let savedDraft;
+if(!building&&!requestedOrder)try{savedDraft=readBuyerDraft(localStorage,type,id,linkedItems,orderLink);}catch{}
+if(!saved.cart&&savedDraft)saved.cart=Object.fromEntries(savedDraft.lines.map(line=>[line.id,line.quantity]));
 let cart = Object.fromEntries(offers.filter(o => Number.isInteger(saved.cart?.[o.id]) && saved.cart[o.id]>0 && saved.cart[o.id]<=cartLimit).map(o=>[o.id,saved.cart[o.id]]));
+let buyerMessages=savedDraft?.messages||[];
+let buyerReplyPending=false;
+let checkoutStarting=false;
+let confirmedHere=saved.confirmedHere===true;
+let buyerChatStarted=Boolean(orderLink)||linkedItems!==null||resumeChat||Boolean(saved.attempt)||saved.buyerChatStarted===true;
+let openedChat=saved.openedChat===true;
+let showResumedCart=resumeChat&&!requestedOrder;
+let receiptMessageCount=0;
+let celebratePayment=false;
+let paymentFollowupStage=3;
+let chatReturnScreen=['linked','address','review','receipt'].includes(saved.chatReturnScreen)?saved.chatReturnScreen:'';
+let chatSearch=null,chatSearchIndex=0;
+let buyerPhoto='', buyerDraft=typeof saved.buyerDraft==='string'?saved.buyerDraft:'', voiceState={};
+const buyerVoice=conversation({
+ onChange(next){
+   voiceState=next;
+   syncBuyerComposer();
+ },
+ onText(normalized,spoken){
+   const form=root.querySelector('#message-form');
+   if(!form)return;
+   const dictating=voiceState.mode==='dictation';
+   if(dictating)buyerVoice.stop();
+   form.elements.message.value=dictating?spoken:normalized;
+   buyerDraft=form.elements.message.value;
+   if(dictating){form.elements.message.focus();syncBuyerComposer();resizeComposerField(form.elements.message);}else form.requestSubmit();
+ }
+});
+const hasBuyerDraft=()=>Boolean(buyerDraft.trim()||buyerPhoto);
+function syncBuyerComposer(){
+  syncChatComposer(root,{voiceState,ready:hasBuyerDraft(),busy:buyerReplyPending,Icon:renderIcon});
+}
+function syncBuyerComposerLayout(){
+  syncComposerLayout(root,{active:hasBuyerDraft()||buyerReplyPending||voiceState.active});
+}
 let checkoutIds=Array.isArray(saved.checkoutIds)?saved.checkoutIds:null;
-let search='',category='';
+let search=typeof saved.search==='string'?saved.search:'',category=typeof saved.category==='string'?saved.category:'';
 let deliveryLocation=typeof saved.deliveryLocation==='string'?saved.deliveryLocation:'';
 let address = typeof saved.address === 'string' ? saved.address : '';
 let buyerPhone=typeof saved.buyerPhone==='string'?saved.buyerPhone:'';
@@ -36,19 +89,42 @@ let buyerEmail=typeof saved.buyerEmail==='string'?saved.buyerEmail:'';
 let buyerName = typeof saved.buyerName === 'string' ? saved.buyerName : '';
 let receipt = saved.receipt || null;
 if (!receipt) {try {receipt=JSON.parse(localStorage.getItem(key+':last-receipt'));} catch {}}
+receipt=privateBuyerReceipt(receipt);
 let reviewedDeliveryQuote=saved.reviewedDeliveryQuote;
 let requestedReceipt=null;
-if(requestedOrder)try{requestedReceipt=readPurchases(localStorage).find(purchase=>purchase.type===type&&purchase.shopId===id&&purchase.receipt.id===requestedOrder)?.receipt||null;}catch{}
-if(requestedReceipt)receipt=requestedReceipt;
+if(requestedOrder)try{requestedReceipt=readPurchases(localStorage).filter(purchase=>purchase.type===type&&purchase.shopId===id).flatMap(({receipt})=>[receipt,...receipt.orders||[]]).find(receipt=>receipt.id===requestedOrder)||null;}catch{}
+if(requestedReceipt){
+  receipt=requestedReceipt;
+  confirmedHere=true;
+  buyerChatStarted=true;
+  buyerMessages=readBuyerMessages(localStorage,requestedReceipt.id);
+}
+if(confirmedHere&&receipt){
+  if(!requestedReceipt)buyerMessages=readBuyerMessages(localStorage,receipt.id);
+  receiptMessageCount=buyerMessages.length;
+}
+let reviewedLinkRevision=saved.reviewedLinkRevision??saved.linkRevision;
 let attempt = saved.attempt || null, reviewedPrices = saved.reviewedPrices, reviewedVersions=saved.reviewedVersions, paying = false;
 let shop,shopUnavailable=false, refreshing = false, screen = attempt && Object.keys(cart).length?'review':requestedReceipt?'receipt':'catalogue', error = '';
 const currentPrice = item => shop.prices?.[item.id] ?? item.price*100;
 const reviewPrice = item => reviewedPrices?.[item.id] ?? currentPrice(item);
-const fetchShop = async () => {
-  const response=await fetch('./api/shop?'+new URLSearchParams({type,id}));
+const fetchShop = async (countView=false) => {
+  if(smartEarnPreview)return {
+    name:'Muidemakz',items:['flask','tote'],promotedProduct:'flask',
+    prices:{flask:500000,tote:550000},originalPrices:{flask:750000}
+  };
+  const response=await fetch('./api/shop?'+new URLSearchParams({type,id,...(orderLink?{link:orderLink,...(countView?{pageView:'1'}:{})}:{})}));
   if (!response.ok) throw Error();
   const result=await response.json();
-  if(Array.isArray(result.offers))setPublishedOffers(result.offers.filter(offer=>offer.version));
+  if(orderLink){
+    closedOrderLink=result.orderLinkState==='active'?'':result.orderLinkState||'unavailable';
+    linkedItems=closedOrderLink?null:JSON.stringify(result.linkedItems);
+    linkRevision=result.linkRevision;
+  }
+  if(Array.isArray(result.offers)){
+    buyerSupplierGroups=new Map(result.offers.map(offer=>[offer.id,offer.supplierGroup]));
+    setPublishedOffers(result.offers.filter(offer=>offer.version));
+  }
   return result;
 };
 function trimCart() {
@@ -63,7 +139,27 @@ function trimCart() {
   }
   return changed;
 }
-function persist() { try { sessionStorage.setItem(key,JSON.stringify({cart,address,deliveryLocation,checkoutIds,buyerName,buyerPhone,buyerEmail,receipt,attempt,reviewedPrices,reviewedVersions,reviewedDeliveryQuote})); } catch {} }
+const shopName=()=>storefrontName(shop.branding?.name||shop.name);
+function persistBuyerSession(){
+  try{
+    sessionStorage.setItem(key,JSON.stringify({screen:checkoutStarting?'address':screen,openedChat,chatReturnScreen,search,category,cart,buyerChatStarted,buyerDraft,address,deliveryLocation,checkoutIds,linkRevision,reviewedLinkRevision,buyerName,buyerPhone,buyerEmail,receipt,confirmedHere,attempt,reviewedPrices,reviewedVersions,reviewedDeliveryQuote}));
+  }catch{}
+}
+function persist(){
+  persistBuyerSession();
+  if(building||!shop)return;
+  const messages=buyerMessages.map(({question,answer,action,label})=>({question,answer,action,label}));
+  try{
+    if(confirmedHere&&receipt)saveBuyerMessages(localStorage,receipt.id,messages);
+    if(!requestedOrder){
+      const items=itemsInCart();
+      const lines=items.map(item=>({id:item.id,title:item.title,quantity:cart[item.id]}));
+      saveBuyerDraft(localStorage,{type,shopId:id,items:linkedItems,link:orderLink,name:shopName(),lines,
+        total:items.reduce((sum,item)=>sum+currentPrice(item)*cart[item.id],0)/100
+      },confirmedHere?[]:messages);
+    }
+  }catch{}
+}
 const cartUnits=()=>Object.values(cart).reduce((total,quantity)=>total+quantity,0);
 const cartLabel=units=>`View cart, ${units} ${units===1?'item':'items'}`;
 function purchaseControls(product) {
@@ -71,22 +167,26 @@ function purchaseControls(product) {
   const title=esc(product.title);
   if(!quantity&&product.stock===0)return '<button type="button" class="product-control buyer-add" disabled>Sold out</button>';
   if(!quantity)return `<button type="button" class="product-control buyer-add" data-action="add:${product.id}" aria-label="Add ${title} to cart">Add to cart</button>`;
-  if(product.kind==='digital')return '<button class="product-control buyer-add" type="button" data-action="minus:'+product.id+'">Remove from cart</button>';
-  return `<div class="buyer-quantity" role="group" aria-label="Quantity for ${title}">
-    <button type="button" data-action="minus:${product.id}" aria-label="Remove one ${title}"><span aria-hidden="true">−</span></button>
-    <input class="buyer-quantity-input" inputmode="numeric" data-quantity-for="${product.id}" aria-label="Quantity for ${title}" value="${quantity}">
-    <button type="button" data-action="add:${product.id}" aria-label="Add one ${title}" ${quantity>=Math.min(cartLimit,product.stock??cartLimit)?'disabled':''}><span aria-hidden="true">+</span></button></div>`;
+  return quantityStepper({title:product.title,quantity,minus:'minus:'+product.id,plus:'add:'+product.id,
+    maximum:Math.min(cartLimit,product.stock??cartLimit),field:`<input class="buyer-quantity-input" inputmode="numeric" data-quantity-for="${esc(product.id)}" aria-label="Quantity for ${title}" value="${quantity}">`});
 }
-function showCardFeedback(card,message,product) {
-  const feedback=card.querySelector('.buyer-product-feedback');
-  clearTimeout(feedbackTimers.get(feedback));
-  feedback.textContent=message;
-  feedbackTimers.set(feedback,setTimeout(()=>{feedback.textContent='';},2200));
-  announcer.textContent=`${product.title}. ${message}.`;
-}
-const groupFor=item=>item.kind==='digital'||item.id===shop.promotedProduct?'item:'+item.id:'vendor:'+(item.vendorId||supplier(item));
+const groupsFor=items=>checkoutGroups([...items].sort((a,b)=>a.id.localeCompare(b.id)),shop.promotedProduct,supplierFor);
+const vendorNumbersFor=groups=>buyerVendorNumbers(groups,group=>supplierFor(group[0]));
+const deliveryFor=items=>checkoutDelivery(groupsFor(items),deliveryLocation);
 const itemsInCart=()=>offers.filter(item=>cart[item.id]);
 const checkoutItems=()=>itemsInCart().filter(item=>!checkoutIds||checkoutIds.includes(item.id));
+function requestBuyerPayment(items){
+  return fetch('./api/orders',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({attempt,type,id,orderLink,linkRevision:reviewedLinkRevision??linkRevision,cart:Object.fromEntries(items.map(item=>[item.id,cart[item.id]])),
+      prices:reviewedPrices,versions:reviewedVersions,buyerName,buyerPhone,buyerEmail,address,deliveryLocation,deliveryQuote:reviewedDeliveryQuote})});
+}
+function acceptBuyerPayment(value){
+  receipt=privateBuyerReceipt({...value,...(type==='vendor'?{}:{storeName:shopName()})});
+  for(const line of receipt.lines)delete cart[line.id];
+  checkoutIds=null;reviewedPrices=undefined;reviewedVersions=undefined;screen='receipt';confirmedHere=true;
+  try{savePurchase(localStorage,type,id,receipt);saveBuyerCheckout(localStorage,attempt,null);}catch{}
+  attempt=null;
+}
 
 function wireBuyerSheet(dialog){
   let startedOutside=false;
@@ -99,15 +199,16 @@ function wireBuyerSheet(dialog){
   dialog.addEventListener('click',event=>{if(startedOutside&&outside(event))dialog.close();startedOutside=false;});
   dialog.addEventListener('close',()=>dialog.remove());
 }
-function buyerDialog(title,body){
+function buyerDialog(title,body,actions=''){
   const dialog=document.createElement('dialog');
   dialog.className='store-tracking-sheet';
   dialog.setAttribute('aria-labelledby','store-dialog-title');
-  dialog.innerHTML='<header><h2 id="store-dialog-title">'+esc(title)+'</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">'+renderIcon('X')+'</button></form></header><div class="store-tracking-body">'+body+'</div>';
+  dialog.innerHTML='<header><h2 id="store-dialog-title">'+esc(title)+'</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">'+renderIcon('X')+'</button></form></header><div class="store-tracking-body">'+body+'</div>'+
+    (actions?'<footer class="sheet-footer">'+actions+'</footer>':'');
   wireBuyerSheet(dialog);
   document.body.append(dialog);dialog.showModal();return dialog;
 }
-function chooseLocation(){
+function chooseLocation(afterSave){
   const [state='',region='']=readDeliveryLocation(deliveryLocation);
   const dialog=buyerDialog('Where should we deliver?','<form id="store-location-form" class="form-field"><label>State<select name="state" required><option value="">Choose a state</option>'+Object.keys(regionsByState).map(value=>'<option '+(value===state?'selected':'')+'>'+esc(value)+'</option>').join('')+'</select></label><label>Area<select name="region" required></select></label><label>Phone number<input type="tel" autocomplete="tel" name="phone" maxlength="24" value="'+esc(buyerPhone)+'"></label><p class="store-field-error" role="alert"></p><button type="submit" class="button neutral">Save location</button></form>');
   const form=dialog.querySelector('#store-location-form');
@@ -124,7 +225,7 @@ function chooseLocation(){
   form.onsubmit=event=>{
     event.preventDefault();const phone=form.elements.phone.value.trim();
     if(phone&&!/^(?:\+?234|0)[789]\d{9}$/.test(phone.replace(/[\s()-]/g,''))){form.querySelector('[role=alert]').textContent='Enter a valid Nigerian phone number or leave it blank.';form.elements.phone.focus();return;}
-    buyerPhone=phone;deliveryLocation=JSON.stringify([form.elements.state.value,form.elements.region.value]);delete checkoutErrors['delivery-location'];persist();dialog.close();render();root.querySelector('[data-action="buyer-location"]')?.focus();
+    buyerPhone=phone;deliveryLocation=JSON.stringify([form.elements.state.value,form.elements.region.value]);delete checkoutErrors['delivery-location'];persist();dialog.close();render();if(afterSave)afterSave();else root.querySelector('[data-action="buyer-location"]')?.focus();
   };
 }
 function locationTrigger(label){return '<button type="button" class="select-trigger store-location-trigger" data-action="buyer-location" aria-haspopup="dialog"><span>'+esc(label)+'</span>'+renderIcon('ChevronDown')+'</button>';}
@@ -132,60 +233,35 @@ function cartNotice(title,text,confirm){
   const dialog=buyerDialog(title,'<p>'+esc(text)+'</p><div class="store-dialog-actions"><form method="dialog"><button class="button quiet">Continue shopping</button></form>'+(confirm?'<button type="button" class="button neutral" data-confirm-add>Add to cart</button>':'')+'</div>');
   if(confirm)dialog.querySelector('[data-confirm-add]').onclick=()=>{dialog.close();confirm();};
 }
-function changeQuantity(action,item,target,value,confirmed=false) {
+function changeQuantity(action,item,target,value,afterChange) {
   const product=offers.find(offer=>offer.id===item);
   if(!product||!shop.items.includes(item))return;
-  const card=target.closest('.buyer-product-tile');
-  if(action==='add'&&product.kind!=='digital'){
+  if(action==='add'&&!cart[item]&&!building&&!smartEarnPreview&&product.kind!=='digital'){
     if(!deliveryLocation){chooseLocation();return;}
     if(quoteDelivery([product],deliveryLocation)===null){
       cartNotice('Delivery unavailable','This product does not deliver to your selected area.');return;
     }
   }
-  if(action==='add'&&!confirmed&&!cart[item]){
-    const other=itemsInCart().find(existing=>groupFor(existing)!==groupFor(product));
-    if(other){
-      const differentVendor=(other.vendorId||supplier(other))!==(product.vendorId||supplier(product));
-      cartNotice(differentVendor?'Separate delivery':'Separate checkout',differentVendor?'This item is from a different vendor. A separate delivery fee may apply. You can review each order and its total in your cart.':'This item is checked out separately. You can review each order in your cart.',()=>changeQuantity(action,item,target,value,true));return;
-    }
-  }
   const before=cart[item]||0;
-  const requested=action==='set'?Number(value):before+(action==='add'?1:-1);
+  const requested=action==='remove'?0:action==='set'?Number(value):before+(action==='add'?1:-1);
   const maximum=Math.min(cartLimit,product.stock??cartLimit);
   const quantity=Math.max(0,Math.min(maximum,requested));
   if(quantity===before){
     if(action==='set')target.value=String(before);
-    if(requested>maximum){error='Maximum available for '+product.title+' is '+maximum+'.';render();}
+    if(requested>maximum){announcer.textContent='Maximum available for '+product.title+' is '+maximum+'.';}
     return;
   }
   if(quantity)cart[item]=quantity;
   else delete cart[item];
   persist();
   const message=requested>maximum?'Maximum available: '+maximum:quantity===0?'Removed from cart':`${quantity} in cart`;
-  if(card){
-    const focused=card.contains(document.activeElement);
-    const controls=card.querySelector('.buyer-product-actions');
-    for(const tile of root.querySelectorAll('.buyer-product-tile'))if(tile.dataset.productId===item)tile.querySelector('.buyer-product-actions').innerHTML=purchaseControls(product);
-    const cartButton=root.querySelector('.store-cart');
-    const units=cartUnits();
-    cartButton.setAttribute('aria-label',cartLabel(units));
-    cartButton.querySelector('strong').textContent=units;
-    showCardFeedback(card,message,product);
-    if(focused){
-      const next=controls.querySelector(`[data-action="${action}:${item}"]:not(:disabled)`)||controls.querySelector('button:not(:disabled)');
-      next?.focus({preventScroll:true});
-    }
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      controls.querySelector('output, .buyer-add')?.animate([{transform:'scale(.88)',opacity:.65},{transform:'scale(1)',opacity:1}],
-        {duration:160,easing:'cubic-bezier(.2,.7,.2,1)'});
-    }
-  } else {
-    render();
-    const next=root.querySelector(`[data-action="${action}:${item}"]`)||root.querySelector('[data-action="checkout"], .store-checkout h2');
-    if(next?.matches('h2'))next.tabIndex=-1;
-    next?.focus({preventScroll:true});
-    announcer.textContent=`${product.title}. ${message}.`;
-  }
+  if(afterChange){afterChange();announcer.textContent=product.title+'. '+message+'.';return;}
+  render();
+  const tile=root.querySelector(`.buyer-product-tile[data-product-id="${CSS.escape(item)}"]`);
+  const next=tile?.querySelector('.buyer-product-actions button:not(:disabled)')||root.querySelector(`[data-action="${action}:${item}"]`)||root.querySelector('[data-action="checkout"], .store-checkout h2');
+  if(next?.matches('h2'))next.tabIndex=-1;
+  next?.focus({preventScroll:true});
+  announcer.textContent=`${product.title}. ${message}.`;
 }
 const checkoutErrors={};
 const checkoutFieldError=id=>`<small class="store-field-error" id="${id}-error" ${checkoutErrors[id]?'':'hidden'}>${esc(checkoutErrors[id]||'')}</small>`;
@@ -193,64 +269,112 @@ const checkoutFieldState=id=>`aria-invalid="${Boolean(checkoutErrors[id])}" aria
 function orderStatusContent(order){
   const timeline=trackingTimeline(order,renderIcon);
   const decision=order.returnRequest?.decision;
-  if(decision)return timeline+`<section class="store-return"><h3>${decision.kind==='refund'?'Demo refund recorded':'Return declined'}</h3><p>${esc(decision.reason)}</p>${decision.kind==='refund'?'<p>'+currency(decision.amountKobo/100)+' · '+esc(decision.reference)+'</p>':''}<p>Case reference: ${esc(order.returnRequest.reference||'RET-'+receipt.id)}</p></section>`;
+  if(decision)return timeline+`<section class="store-return"><h3>${decision.kind==='refund'?'Demo refund recorded':'Return declined'}</h3><p>${esc(decision.reason)}</p>${decision.kind==='refund'?'<p>'+currency(decision.amountKobo/100)+' · '+esc(decision.reference)+'</p>':''}<p>Case reference: ${esc(order.returnRequest.reference||'RET-'+order.id)}</p></section>`;
   if(order.returnRequest)return timeline+`<section class="store-return"><h3>Return requested</h3><p>${esc(returnLabels[order.returnRequest.reason]||'Other issue')}. ${order.returnRequest.reviewedAt!=null?'The vendor has acknowledged your request and is reviewing it.':'Your request is with the vendor.'}</p>${order.returnRequest.reference?`<p>Case reference: ${esc(order.returnRequest.reference)}</p>`:""}</section>`;
   if(!order.returnsEnabled)return timeline;
   if(order.fulfillment?.status==='delivered'&&Date.now()>=order.returnUntil)return timeline+'<section class="store-return"><h3>Returns</h3><p>The return window has closed. You can still open a support ticket.</p></section>';
   return timeline;
 }
+function buyerSupportUpdates(ticket,action){
+  const updates=ticket.events||[];
+  return '<section class="order-card store-return" data-buyer-ticket tabindex="-1"><h3>Support ticket</h3><dl class="facts">'+
+    fact('Status',ticket.status)+fact('Reference',ticket.reference)+
+    (Number.isFinite(ticket.at)?fact('Opened',orderTime(ticket.at)):'')+'</dl>'+
+    (updates.length?'<ol class="order-timeline buyer-ticket-updates">'+updates.slice().reverse().map(event=>
+      '<li><span>'+renderIcon('MessageCircle')+'</span><div><strong>'+esc(event.status)+'</strong><p>'+esc(event.note)+'</p><small>'+
+      esc(orderTime(event.at))+' · '+esc(event.source)+'</small></div></li>').join('')+'</ol>':'')+(action?'<div class="store-tracking-actions">'+action+'</div>':'')+'</section>';
+}
 function trackingContent(order){
   const canReturn=order.returnsEnabled&&!order.returnRequest&&order.fulfillment?.status!=='cancelled'&&
     !(order.fulfillment?.status==='delivered'&&Date.now()>=order.returnUntil);
-  const support=order.supportTicket
-    ? '<section class="store-return"><h3>Support ticket open</h3><p>'+esc(order.supportTicket.reference)+'</p><p>This preview records your ticket. A support team is not connected.</p></section>'
-    : '';
+  const reopen=order.supportTicket?.status==='Resolved';
+  const help='<button class="button quiet store-tracking-help" type="button" data-return-screen="support">'+
+    (reopen?'Reopen support ticket':'Get help with this order')+'</button>';
+  const support=order.supportTicket?buyerSupportUpdates(order.supportTicket,reopen?help:''):'';
   const actions=(canReturn?'<button class="button neutral" type="button" data-return-screen="request">Request a return</button>':'')+
-    (!order.supportTicket?'<button class="button quiet store-tracking-help" type="button" data-return-screen="support">Get help with this order</button>':'');
+    (!order.supportTicket?help:'');
   return orderStatusContent(order)+support+(actions?'<footer class="store-tracking-actions">'+actions+'</footer>':'');
 }
-function supportForm(){
-  return `<section class="store-return"><p>Order ${esc(receipt.id)}</p><form id="store-support-form">
+function supportForm(order,reopen=false){
+  return `<section class="store-return"><p>Order ${esc(order.id)}</p><form id="store-support-form">
     <label>Issue<select name="category" required><option value="">Choose an issue</option><option value="delivery">Delivery</option><option value="payment">Payment issue</option><option value="refund">Refund request or status</option><option value="product">Product</option><option value="other">Something else</option></select></label>
     <label>Describe the issue<textarea name="description" maxlength="500" rows="3" required></textarea></label>
-    <label class="seller-digital-file store-support-upload"><span class="store-upload-icon" aria-hidden="true">${renderIcon('Image')}</span><span><strong>Add screenshots</strong><small id="store-evidence-help">Up to five images, 400 KB each.</small></span><span class="seller-photo-picker"><input name="evidence" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose screenshots" aria-describedby="store-evidence-help"><span>Choose files</span></span></label><ul data-evidence-list></ul><p class="error" role="status"></p><div class="store-tracking-actions"><button class="button quiet" type="button" data-return-screen="tracking">Back to tracking</button><button class="button primary" type="submit">Create ticket</button></div></form></section>`;
+    <label class="seller-digital-file store-support-upload"><span class="store-upload-icon" aria-hidden="true">${renderIcon('Image')}</span><span><strong>Add screenshots</strong><small id="store-evidence-help">Up to five images, 400 KB each.</small></span><span class="seller-photo-picker"><input name="evidence" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose screenshots" aria-describedby="store-evidence-help"><span>Choose files</span></span></label><ul data-evidence-list></ul><p class="error" role="status"></p><div class="store-tracking-actions"><button class="button quiet" type="button" data-return-screen="tracking">Back to tracking</button><button class="button primary" type="submit">${reopen?'Reopen ticket':'Create ticket'}</button></div></form></section>`;
 }
-function returnForm(){
-  return `<section class="store-return"><p>This request covers the entire order.</p><p class="small">Order ${esc(receipt.id)}</p><form id="store-return-form"><label>Reason<select name="reason" required><option value="">Choose a reason</option>${Object.entries(returnLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+function returnForm(order){
+  return `<section class="store-return"><p>This request covers the entire order.</p><p class="small">Order ${esc(order.id)}</p><form id="store-return-form"><label>Reason<select name="reason" required><option value="">Choose a reason</option>${Object.entries(returnLabels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
     <label>Note (optional)<textarea name="note" maxlength="500" rows="3"></textarea></label>
     <p class="error" role="status"></p><button class="button primary" type="submit">Send request</button></form><button class="button quiet" type="button" data-return-screen="tracking">Back to tracking</button></section>`;
 }
-async function showTracking({returnIntent=false}={}) {
-  if(document.querySelector('.store-tracking-sheet'))return;
+async function fetchBuyerTracking(order){
+  if(!order.trackingKey)return order;
+  const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'track',id:order.id,key:order.trackingKey})});
+  if(!response.ok)throw Error('Status unavailable');
+  return response.json();
+}
+function fillDigitalDelivery(container,order){
+  const slot=container.querySelector('[data-digital-delivery]');
+  if(!slot)return;
+  const help='<button class="button quiet" type="button" data-action="buyer-order-support">Get help with this order</button>';
+  void fetchBuyerTracking(order).then(tracked=>{
+    if(!slot.isConnected)return;
+    const legacyFile=!Object.hasOwn(tracked,'digitalDelivery')&&order.lines.length===1&&order.lines[0].id==='budget-planner';
+    const url=tracked.digitalDelivery?.url;
+    slot.innerHTML=url?'<a class="button primary" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Open product link</a>':
+      tracked.digitalDelivery?.file||legacyFile?'<button class="button primary" type="button" data-action="open-paid-file">Download purchased file</button>':
+      '<p>The digital product is unavailable.</p>'+help;
+  }).catch(()=>{if(slot.isConnected)slot.innerHTML='<p>Could not check digital delivery.</p>'+help;});
+  slot.addEventListener('click',event=>{
+    const target=event.target.closest('button');
+    if(!target)return;
+    event.stopPropagation();
+    if(target.dataset.action==='open-paid-file')void downloadPaidProduct(target,container.querySelector('[data-file-status]'));
+    else{container.closest('dialog')?.close();void showTracking({supportIntent:true});}
+  });
+}
+function receiptDetails(order){
+  return buyerOrderDetails(order,renderIcon)+(order.digital&&!order.orders?'<section class="order-card"><h2>Digital delivery</h2><div data-digital-delivery><p role="status">Checking availability…</p></div><p data-file-status role="status"></p></section>':'');
+}
+async function showTracking({returnIntent=false,supportIntent=false,order=receipt}={}) {
+  if(document.querySelector('.store-tracking-sheet[open]'))return;
+  const trackingTitle='Track order';
+  if(order.orders){
+    const picker=buyerDialog(trackingTitle,receiptActions(order));
+    picker.addEventListener('click',event=>{
+      const part=order.orders.find(item=>item.id===event.target.closest('[data-track-part]')?.dataset.trackPart);
+      if(!part)return;
+      picker.close();
+      void showTracking({order:part,returnIntent,supportIntent});
+    });
+    return;
+  }
   const dialog=document.createElement('dialog');
   dialog.className='store-tracking-sheet';
   dialog.setAttribute('aria-labelledby','store-track-title');
-  dialog.innerHTML=`<header><h2 id="store-track-title">Track order</h2>
+  dialog.innerHTML=`<header><h2 id="store-track-title">${trackingTitle}</h2>
     <form method="dialog"><button type="submit" class="icon-button" aria-label="Close tracking">${renderIcon('X')}</button></form></header>
-    <div class="store-tracking-body"><p role="status">Checking delivery status…</p></div>`;
+    <div class="store-tracking-body"><p role="status">Checking order status…</p></div>`;
   wireBuyerSheet(dialog);
   document.body.append(dialog);
   dialog.showModal();
   const body=dialog.querySelector('.store-tracking-body');
-  let latest=receipt;
+  let latest=order;
   try{
-    if(receipt.trackingKey){
-      const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'track',id:receipt.id,key:receipt.trackingKey})});
-      if(!response.ok)throw Error('Status unavailable');
-      latest=await response.json();
-    }
+    latest=await fetchBuyerTracking(order);
     body.innerHTML=trackingContent(latest);
-    if(returnIntent&&body.querySelector('[data-return-screen="request"]')){dialog.querySelector('h2').textContent='Request a return';body.innerHTML=returnForm();body.querySelector('select')?.focus();}
+    if(returnIntent&&body.querySelector('[data-return-screen="request"]')){dialog.querySelector('h2').textContent='Request a return';body.innerHTML=returnForm(order);body.querySelector('select')?.focus();}
+    if(supportIntent&&body.querySelector('[data-return-screen="support"]')){dialog.querySelector('h2').textContent='Get help with this order';body.innerHTML=supportForm(order,latest.supportTicket?.status==='Resolved');body.querySelector('select')?.focus();}
   }catch{
-    body.innerHTML='<p role="alert">Could not refresh delivery status. Reopen tracking to try again.</p>'+trackingTimeline(receipt,renderIcon);
+    body.innerHTML='<p role="alert">Could not refresh order updates. Reopen this sheet to try again.</p>'+trackingTimeline(order,renderIcon);
   }
   const title=dialog.querySelector('h2');
   body.addEventListener('click',event=>{
     const mode=event.target.closest('[data-return-screen]')?.dataset.returnScreen;
     if(!mode)return;
-    title.textContent=mode==='request'?'Request a return':mode==='support'?'Get help with this order':'Track order';
-    body.innerHTML=mode==='request'?returnForm():mode==='support'?supportForm():trackingContent(latest);
+    if(mode==='ticket'){const ticket=body.querySelector('[data-buyer-ticket]');ticket?.focus();ticket?.scrollIntoView({block:'nearest'});return;}
+    title.textContent=mode==='request'?'Request a return':mode==='support'?'Get help with this order':trackingTitle;
+    body.innerHTML=mode==='request'?returnForm(order):mode==='support'?supportForm(order,latest.supportTicket?.status==='Resolved'):trackingContent(latest);
     body.querySelector('select,[data-return-screen]')?.focus();
   });
   body.addEventListener('change',event=>{
@@ -281,14 +405,15 @@ async function showTracking({returnIntent=false}={}) {
         const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve({name:file.name,type:file.type,data:String(reader.result).split(',')[1]});reader.readAsDataURL(file);
       })));
       const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:support?'request-support':'request-return',id:receipt.id,key:receipt.trackingKey,...payload})});
+        body:JSON.stringify({action:support?'request-support':'request-return',...(support&&latest.supportTicket?.status==='Resolved'?{reopen:true}:{}),id:order.id,key:order.trackingKey,...payload})});
       const result=await response.json();
       if(!response.ok){feedback.textContent=result.error||'Could not send the request. Try again.';return;}
       const field=support?'supportTicket':'returnRequest';
-      receipt={...receipt,[field]:result};
+      receipt=receipt.id===order.id?{...receipt,[field]:result}:
+        {...receipt,orders:receipt.orders.map(part=>part.id===order.id?{...part,[field]:result}:part)};
       try{localStorage.setItem(key+':last-receipt',JSON.stringify(receipt));}catch{}
       latest={...latest,[field]:result};
-      title.textContent='Track order';
+      title.textContent=trackingTitle;
       body.innerHTML=trackingContent(latest);
       const confirmation=support ? [...body.querySelectorAll('.store-return h3')].at(-1) : body.querySelector('.store-return h3');
       confirmation.tabIndex=-1;confirmation.focus();
@@ -296,81 +421,421 @@ async function showTracking({returnIntent=false}={}) {
     finally{stopLoading();}
   });
 }
-async function downloadReceiptFile(control){
- const status=root.querySelector('[data-download-status]');
- const stopLoading=startButtonLoading(control);
- status.textContent='Preparing your download…';
- try{
-  const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({action:'download',id:receipt.id,key:receipt.trackingKey})});
-  if(!response.ok)throw Error('Download unavailable.');
-  const blob=await response.blob();
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');
-  link.href=url;
-    const name=response.headers.get('Content-Disposition')?.split("filename*=UTF-8''")[1];
-    link.download=name?decodeURIComponent(name):'kamso-download';
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-  if(status.isConnected)status.textContent='Download started.';
- }catch{if(status.isConnected)status.textContent='Could not download the file. Try again.';}
- finally{stopLoading();}
+async function downloadPaidProduct(control,status){
+  const stop=startButtonLoading(control);
+  try{
+    const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'download',id:receipt.id,key:receipt.trackingKey})});
+    if(!response.ok)throw Error();
+    const file=URL.createObjectURL(await response.blob());
+    const link=document.createElement('a');link.href=file;
+    const filename=response.headers.get('Content-Disposition')?.split("filename*=UTF-8''")[1];
+    link.download=filename?decodeURIComponent(filename):'kamso-purchase';
+    link.click();setTimeout(()=>URL.revokeObjectURL(file),1000);
+    status.textContent='Download started.';
+  }catch{status.textContent='Could not download the product. Try again or get help with this order.';}
+  finally{stop();}
 }
-function render() {
-  const items = ['address','review'].includes(screen)?checkoutItems():itemsInCart();
-  const units = cartUnits();
-  const price = screen==='review' ? reviewPrice : currentPrice;
-  const subtotal = items.reduce((n,o)=>n+price(o)*cart[o.id],0)/100;
+async function shareBuyerReceipt(control){
+  const order=receipt;
+  const scope=control.closest('dialog')||document.body;
+  const lines=order.lines.map(line=>line.quantity+' × '+line.title+' · '+currency(line.unitKobo*line.quantity/100));
+  const text=['Kamso order receipt',order.storeName||'Shop order',orderTime(order.paid),
+    'Reference: '+order.id,'',...lines,
+    ...(order.deliveryKobo?[ 'Delivery: '+currency(order.deliveryKobo/100) ]:[]),
+    'Total paid: '+currency(order.total),...(order.paymentMethod?['Payment method: '+order.paymentMethod]:[])].join('\n');
+  if(!navigator.share){
+    await copyWithFeedback(control,text,{success:'Receipt copied.',failure:'Could not copy the receipt. Try again.',scope});
+    return;
+  }
+  try{
+    await withActionProgress(control,'Sharing…',()=>navigator.share({title:'Kamso order receipt',text}));
+    showActionNotice('Receipt shared.',{scope});
+  }catch(error){
+    showActionNotice(error.name==='AbortError'?'Sharing cancelled.':'Could not share the receipt. Try again.',{scope,error:error.name!=='AbortError'});
+  }
+}
+const joinBanner='<aside class="buyer-join"><span class="order-status-icon">'+renderIcon('MessageCircle')+'</span><div><strong>Make this your Kamso</strong><p>Create an account to keep track of orders and do more in chat.</p><a class="button quiet" href="./index.html">Get started</a></div></aside>';
+function paymentFollowup(){
+  const thankYou=paymentFollowupStage>=1?'<div class="message assistant"><div class="bubble"><p>Thank you for your order.</p>'+
+    (shopUnavailable?'':'<div class="buyer-order-actions">'+button('Continue shopping','catalogue')+'</div>')+'</div></div>':'';
+  return thankYou+(paymentFollowupStage>=3?'<div class="message assistant">'+joinBanner+'</div>':buyerReplyPending?'':chatTyping());
+}
+function stagePaymentFollowup(orderId){
+  for(const [stage,delay] of [[1,500],[3,1050]])setTimeout(()=>{
+    if(receipt?.id!==orderId)return;
+    paymentFollowupStage=stage;
+    const slot=root.querySelector('[data-payment-followup]');
+    if(!slot)return;
+    const thread=slot.closest('.thread');
+    const follow=thread.scrollHeight-thread.clientHeight-thread.scrollTop<100;
+    slot.innerHTML=paymentFollowup();
+    if(follow)easeScroll(thread,thread.scrollHeight);
+  },delay);
+}
+function receiptActions(order) {
+  return '<section class="buyer-fulfilment" aria-label="Delivery groups"><p class="buyer-fulfilment-intro">Your order has '+order.orders.length+' delivery groups. Choose which one to track.</p>'+
+    order.orders.map(part=>'<button type="button" class="buyer-order-row" data-track-part="'+esc(part.id)+'"><span><strong>'+
+      (part.digital?'Digital delivery':'Physical delivery')+'</strong><small>'+
+      (part.vendorNumber?buyerVendorLabel(part.vendorNumber)+' · ':'')+esc(part.lines.map(line=>line.title).join(', '))+'</small></span>'+renderIcon('ChevronRight')+'</button>').join('')+'</section>';
+}
+function receiptButtons(){
+  return '<button type="button" class="button quiet" data-action="share-buyer-receipt">Share receipt</button>'+
+    '<button type="button" class="button primary" data-action="tracking">Track order</button>';
+}
+function openBuyerReceipt(){
+  const dialog=buyerDialog('Order details',receiptDetails(receipt)+'<p data-receipt-status role="status"></p>',receiptButtons());
+  dialog.classList.add('buyer-action-sheet');
+  fillDigitalDelivery(dialog,receipt);
+  dialog.querySelector('footer').addEventListener('click',event=>{
+    const control=event.target.closest('[data-action]');
+    if(!control)return;
+    if(control.dataset.action==='share-buyer-receipt'){void shareBuyerReceipt(control);return;}
+    dialog.close();void showTracking();
+  });
+}
+function openLinkedOrder(){
+  const action=query.get('action');
+  if(['return','support','track'].includes(action))void showTracking({returnIntent:action==='return',supportIntent:action==='support'});
+  else if(!resumeChat)openBuyerReceipt();
+}
+
+function showBuyerHistory(){
+  let history=[];
+  try{history=buyerConversationHistory(localStorage);}catch{}
+  const historyInvite='<aside class="buyer-join buyer-history-invite"><span class="order-status-icon" aria-hidden="true">'+renderIcon('ShoppingBag')+'</span><div><strong>Keep track of what you buy with Kamso</strong><p>Create an account with the phone number you use at checkout to find this browser’s purchases under Orders.</p><a class="button primary" href="./index.html?signup=1">Create a Kamso account</a></div></aside>';
+  const dialog=buyerDialog('Conversation history',
+    '<label class="history-search">'+renderIcon('Search')+'<input type="search" aria-label="Search conversations" placeholder="Search shops, items or messages" autofocus></label>'+
+    '<p class="history-label" role="status"></p><div class="history-list"></div>'+historyInvite);
+  dialog.classList.add('buyer-history-sheet','buyer-action-sheet');
+  const input=dialog.querySelector('input');
+  const results=dialog.querySelector('.history-list');
+  const status=dialog.querySelector('.history-label');
+  function update(){
+    const matches=searchBuyerHistory(history,input.value);
+    status.textContent=input.value.trim()?matches.length+' '+(matches.length===1?'conversation':'conversations')+' found':'Saved on this browser';
+    results.innerHTML=matches.map(entry=>
+      '<a class="history-item" href="'+esc(entry.href)+'"><span class="buyer-history-icon">'+renderIcon(entry.status==='Paid'?'CircleCheck':'ShoppingBag')+'</span>'+
+      '<span class="buyer-history-copy"><strong>'+esc(entry.name)+'</strong><small>'+esc(entry.description)+'</small></span>'+
+      '<span class="buyer-history-state"><strong>'+esc(currency(entry.total))+'</strong><small>'+entry.status+'</small></span>'+renderIcon('ChevronRight')+'</a>'
+    ).join('')||(history.length?'<p>Try another shop, product or phrase.</p>':'<p>Your carts and paid orders will appear here as you shop.</p>');
+  }
+  input.addEventListener('input',update);
+  update();
+}
+function searchConversation(step=0){
+  const rows=[...root.querySelectorAll('.thread .message:not(.typing)')];
+  const terms=(chatSearch||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  rows.forEach(row=>row.classList.remove('search-match','search-current'));
+  const matches=terms.length?rows.filter(row=>{
+    const text=(row.textContent+' '+(row.dataset.searchText||'')).toLowerCase();
+    return terms.every(term=>text.includes(term));
+  }):[];
+  chatSearchIndex=step?(chatSearchIndex+step+matches.length)%Math.max(matches.length,1):0;
+  matches.forEach(row=>row.classList.add('search-match'));
+  const selected=matches[chatSearchIndex];
+  if(selected){selected.classList.add('search-current');revealInThread(selected);}
+  const count=root.querySelector('#buyer-chat-search-count');
+  if(count)count.textContent=matches.length?(chatSearchIndex+1)+' of '+matches.length:terms.length?'No results':'';
+}
+const emptyCartMessage='Your cart is empty. Continue shopping to add items.';
+function buyerChat(messages,showActions=false){
+  const empty=!itemsInCart().length;
+  return messages.map(({question,answer,action,label,photo},index)=>{
+    if(empty&&action==='buyer-chat-cart'&&index===messages.length-1&&showActions){
+      answer=emptyCartMessage;
+      action='';
+    }
+    return '<div class="message user"><div class="bubble">'+(photo?'<img class="buyer-chat-photo" src="'+esc(photo)+'" alt="Attached photo">':'')+esc(question)+'</div></div>'+
+    (answer?'<div class="message assistant"><div class="bubble"><p>'+esc(answer)+'</p>'+
+    (index===messages.length-1&&showActions?'<div class="buyer-order-actions">'+button('Continue shopping','catalogue')+(action?(action==='join-kamso'?'':button(action==='buyer-updates'?'Track order':label,action==='buyer-updates'?'tracking':action,action!=='buyer-receipt')):'')+'</div>':'')+(index===messages.length-1&&showActions&&action==='join-kamso'?joinBanner:'')+'</div></div>':'')
+  }).join('');
+}
+root.addEventListener('submit',event=>{
+  if(event.target.id!=='message-form'||!buyerChatStarted)return;
+  event.preventDefault();
+  const question=event.target.elements.message.value.trim();
+  if(buyerReplyPending||(!question&&!buyerPhoto))return;
+  const items=itemsInCart();
+  const paid=screen==='receipt'&&confirmedHere&&receipt;
+  let reply={answer:'I can help with this order here. You can use the full Kamso chat for payments, shopping and more.',action:'join-kamso'};
+  if(/\b(history|past orders|previous orders|recent orders|order history)\b/i.test(question)){
+    reply={answer:'You can reopen carts and paid orders from this browser, including conversations from other shops.',action:'buyer-history',label:'View conversation history'};
+  }else if(/\b(receipt|paid|payment status|payment went through)\b/i.test(question)){
+    reply=paid?{answer:'Your receipt is ready.',action:'buyer-receipt',label:'View receipt'}:
+      {answer:'There’s no confirmed receipt for this order on this device.'};
+  }else if(paid&&/\b(ticket|updates?)\b/i.test(question)){
+    reply={answer:paid.orders?'Choose a delivery group to see its updates.':'Check the latest order and support updates here.',
+      action:'tracking',label:'Track order'};
+  }else if(paid&&/\b(return)\b/i.test(question)&&!paid.digital&&!paid.orders){
+    reply={answer:'Open the return options for this order.',action:'buyer-order-return',label:'Return options'};
+  }else if(paid&&/\b(help|support|problem|issue|return|refund)\b/i.test(question)){
+    reply={answer:paid.orders?'Choose the delivery group you need help with.':'I can open support for this order.',
+      action:paid.orders?'tracking':'buyer-order-support',label:paid.orders?'Track order':'Get order help'};
+  }else if(paid&&/\b(track|delivery|shipping|return|download)\b/i.test(question)){
+    reply={answer:'Track your order for payment, delivery and support updates.',action:'tracking',label:'Track order'};
+  }else if(/\b(deliver\w*|shipping|address|location)\b/i.test(question)){
+    reply=!items.length?{answer:emptyCartMessage}:digitalOnly(items)?
+      {answer:'These products are delivered digitally. You can track delivery after checkout.',action:'buyer-chat-cart',label:'Review cart'}:
+      {answer:'Choose where you want your order delivered to check availability and fees.',action:'buyer-location',label:deliveryLocation?'Change delivery area':'Choose delivery area'};
+  }else if(/\b(pay|checkout|check out|buy)\b/i.test(question)){
+    reply=items.length?{answer:'Review the items and any delivery fees before confirming payment.',action:'buyer-chat-cart',label:'Review cart'}:
+      {answer:emptyCartMessage};
+  }else if(/\b(my order|this order|your order|review order|cart|subtotal|total|price|cost)\b/i.test(question)&&paid){
+    reply={answer:paid.lines.map(line=>line.quantity+' × '+line.title).join(', ')+'. Paid '+currency(paid.total)+'.',action:'buyer-receipt',label:'View receipt'};
+  }else if(/\b(my order|this order|your order|review order|cart|subtotal|total|price|cost)\b/i.test(question)&&!items.length){
+    reply={answer:emptyCartMessage};
+  }else if(/\b(my order|this order|your order|review order|cart|subtotal|total|price|cost)\b/i.test(question)){
+    const amount=items.reduce((sum,item)=>sum+currentPrice(item)*cart[item.id],0);
+    reply={answer:items.map(item=>cart[item.id]+' × '+item.title).join(', ')+'. Items subtotal: '+currency(amount/100)+'.',action:'buyer-chat-cart',label:'Review cart'};
+  }
+  if(!question&&buyerPhoto)reply={answer:'Photo attached. Type what you’d like to check about this order.'};
+  const message={question,photo:buyerPhoto};
+  buyerMessages.push(message);showResumedCart=false;
+  buyerDraft='';buyerPhoto='';buyerReplyPending=true;render();
+  setTimeout(()=>{
+    Object.assign(message,reply);buyerReplyPending=false;persist();render();
+    if(voiceState.active&&voiceState.mode==='conversation')buyerVoice.reply(reply.answer);
+    else if(chatSearch===null)root.querySelector('#message')?.focus({preventScroll:true});
+  },650);
+});
+const subtotalFor=(items, price=currentPrice)=>items.reduce((sum,item)=>sum+price(item)*cart[item.id],0);
+function cartItems(items,{editable=false,removable=false,price=currentPrice,compact=false}={}){
+  const groups=groupsFor(items);
+  const vendorNumbers=vendorNumbersFor(groups);
+  return groups.map((group,index)=>'<section class="store-order-group buyer-cart-group">'+(compact&&groups.length===1?'':'<header>'+(vendorNumbers[index]?'<strong>'+buyerVendorLabel(vendorNumbers[index])+'</strong>':'')+'<small>'+
+    (digitalOnly(group)?'Digital download':'Physical delivery')+'</small></header>')+
+    group.map(item=>'<div class="cart-line" data-cart-line="'+esc(item.id)+'">'+offerArt(item,52)+'<div><strong>'+esc(item.title)+'</strong><small data-cart-line-units>'+
+      cart[item.id]+' × '+currency(price(item)/100)+'</small>'+
+      (editable?'<div class="buyer-cart-quantity">'+purchaseControls(item)+'</div>':'')+'</div><div class="cart-line-trailing"><strong data-cart-line-total>'+
+      currency(price(item)*cart[item.id]/100)+'</strong>'+(removable?'<button type="button" class="cart-remove" data-action="remove:'+esc(item.id)+'" aria-label="Remove '+esc(item.title)+' from cart">'+renderIcon('Trash2')+'</button>':'')+'</div>'+'</div>').join('')+'</section>'
+  ).join('');
+}
+const cartSubtotal=items=>'<dl class="facts buyer-cart-subtotal">'+fact('Items subtotal',currency(subtotalFor(items)/100))+'</dl>';
+function sharedOrderMessage(name,showActions){
+  if(closedOrderLink){
+    const explanation=closedOrderLink==='paid'?'This order link has already been paid.':
+      closedOrderLink==='expired'?'This order link has expired.':'This order link is no longer available.';
+    return '<div class="message assistant"><div class="bubble"><p>'+explanation+
+      ' Ask '+esc(name)+' for a new link, or continue shopping.</p><div class="buyer-order-actions">'+
+      button('Continue shopping','catalogue',true)+'</div></div></div>';
+  }
+  const items=itemsInCart();
+  return '<div class="message assistant"><div class="bubble"><p>'+
+    (items.length?(linkedItems!==null?'Here’s the order '+esc(name)+' shared with you.':'Here’s your cart from '+esc(name)+'.'):emptyCartMessage)+
+    '</p>'+(items.length?'<section class="buyer-chat-cart"><h2>Review cart</h2>'+cartItems(items,{editable:showActions})+cartSubtotal(items)+'</section>':'')+
+    (showActions?'<div class="buyer-order-actions">'+button('Continue shopping','catalogue')+(!smartEarnPreview?(items.length?(refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','buyer-checkout',true)):''):'')+'</div>':'')+'</div></div>';
+}
+function startCheckout(){
+  if(closedOrderLink)return;
+  if(smartEarnPreview){
+    buyerChatStarted=true;screen='linked';showResumedCart=true;persist();render();return;
+  }
+  if(buyerReplyPending||!itemsInCart().length)return;
+  if(requestedOrder){
+    const destination=new URL('./shop.html',location.href);
+    destination.search=new URLSearchParams({type,id,items:JSON.stringify(itemsInCart().map(item=>[item.id,cart[item.id]])),chat:'1',checkout:'1'});
+    location.assign(destination);return;
+  }
+  if(confirmedHere){confirmedHere=false;buyerMessages=[];}
+  showResumedCart=false;
+  buyerChatStarted=true;
+  if(linkedItems===null){
+    const destination=new URL(location.href);
+    destination.searchParams.set('chat','1');
+    history.replaceState(null,'',destination);
+  }
+  screen='linked';
+  checkoutIds=null;
+  if(buyerMessages.at(-1)?.question!=='I want to check out')buyerMessages.push({question:'I want to check out'});
+  checkoutStarting=true;buyerReplyPending=true;persist();render();
+  setTimeout(()=>{
+    checkoutStarting=false;buyerReplyPending=false;
+    if(screen!=='linked')return;
+    screen=itemsInCart().length?'address':'linked';
+    if(screen==='linked')showResumedCart=true;
+    persist();render();
+    revealInThread(root.querySelector('.buyer-inline-checkout')?.closest('.message'));
+  },650);
+}
+function storefrontProducts(available=offers.filter(offer=>shop.items.includes(offer.id))){
+  const promotion=available.find(item=>item.id===shop.promotedProduct);
+  const query=search.trim().toLowerCase();
+  const choices=available.filter(item=>(!category||item.category===category)&&(!query||item.title.toLowerCase().includes(query)))
+    .sort((a,b)=>Number(b.id===shop.promotedProduct)-Number(a.id===shop.promotedProduct));
+  return (!query&&!category&&promotion?'<section class="store-promotion buyer-product-tile" data-product-id="'+esc(promotion.id)+'">'+offerArt(promotion,96)+'<div><span class="store-promotion-label">Running offer</span><h2>'+esc(promotion.title)+'</h2><p>'+currency(currentPrice(promotion)/100)+'</p>'+'<div class="buyer-product-actions">'+button('View product','buyer-product:'+promotion.id)+'</div></div></section>':'')+
+    (choices.length?'<div class="product-grid">'+choices.map(offer=>productTile(offer,{priceKobo:currentPrice(offer),originalPriceKobo:shop.originalPrices?.[offer.id],purchaseControls:purchaseControls(offer),detailsAction:'buyer-product:'+offer.id})).join('')+'</div>':
+    emptyState({icon:'ShoppingBag',title:'No products found',detail:'Try a different search or category.'},{Icon:renderIcon}));
+}
+function updateStoreSearch(){
+  root.querySelector('#buyer-product-results').innerHTML=storefrontProducts();
+  root.querySelector('[data-action="commerce-search-clear"]').hidden=!search;
+}
+function openCartReview(){
+  if(!itemsInCart().length){announcer.textContent=emptyCartMessage;return;}
+  const dialog=buyerDialog('Review cart','','<button type="button" class="button primary" data-cart-checkout>Checkout</button>');
+  dialog.classList.add('buyer-cart-sheet','buyer-action-sheet','buyer-cart-review');
+  const body=dialog.querySelector('.store-tracking-body');
+  const checkout=dialog.querySelector('[data-cart-checkout]');
+  const refresh=()=>{
+    const items=itemsInCart();
+    body.innerHTML=items.length?cartItems(items,{editable:true,removable:true})+cartSubtotal(items):'<p>Your cart is empty.</p>';
+    checkout.hidden=!items.length;
+  };
+  refresh();
+  checkout.onclick=()=>{dialog.close();startCheckout();};
+  dialog.addEventListener('click',event=>{
+    const target=event.target.closest('.buyer-cart-quantity [data-action], .cart-remove');
+    if(!target)return;
+    const [action,item]=target.dataset.action.split(':');
+    changeQuantity(action,item,target,undefined,()=>{
+      render();refresh();
+      const control=body.querySelector('[data-action="'+CSS.escape(target.dataset.action)+'"]:not(:disabled)');
+      (control||body.querySelector('[data-quantity-for]')||dialog.querySelector('header button')).focus({preventScroll:true});
+    });
+  });
+  dialog.addEventListener('input',({target})=>{
+    if(!target.matches('[data-quantity-for]'))return;
+    const value=target.value.trim(),item=target.dataset.quantityFor;
+    if(!/^\d+$/.test(value)||Number(value)<1)return;
+    changeQuantity('set',item,target,value,()=>{
+      const product=itemsInCart().find(offer=>offer.id===item);
+      const row=target.closest('[data-cart-line]'),quantity=cart[item],price=currentPrice(product);
+      if(Number(target.value)!==quantity)target.value=quantity;
+      row.querySelector('[data-cart-line-units]').textContent=quantity+' × '+currency(price/100);
+      row.querySelector('[data-cart-line-total]').textContent=currency(price*quantity/100);
+      row.querySelector('[data-action^="add:"]').disabled=quantity>=Math.min(cartLimit,product.stock??cartLimit);
+      body.querySelector('.buyer-cart-subtotal dd').textContent=currency(subtotalFor(itemsInCart())/100);
+      render();
+    });
+  });
+  dialog.addEventListener('focusout',({target})=>{
+    if(target.matches('[data-quantity-for]')&&target.value!==String(cart[target.dataset.quantityFor])){
+      target.value=cart[target.dataset.quantityFor];
+      announcer.textContent='Enter a whole number of at least one, or use Remove.';
+    }
+  });
+}
+let paymentReview=null;
+function render({scroll=true}={}) {
+  const previousTop=root.querySelector('.thread')?.scrollTop;
+  if(paymentReview){const previous=paymentReview;paymentReview=null;previous.close();}
+  if(!checkoutItems().length&&(['address','review'].includes(screen)||attempt)){
+    screen='linked';
+    checkoutIds=null;
+    attempt=null;
+    showResumedCart=true;
+    persist();
+  }
+  const items=['address','review'].includes(screen)?checkoutItems():itemsInCart();
+  const units=cartUnits();
+  const price=screen==='review'?reviewPrice:currentPrice;
+  const subtotal=subtotalFor(items,price)/100;
   const digital=digitalOnly(items);
   const [deliveryState='',deliveryArea='']=readDeliveryLocation(deliveryLocation);
   const unavailable=items.filter(item=>Array.isArray(item.deliveryRates)&&(item.deliveryRates.length===0||deliveryLocation&&quoteDelivery([item],deliveryLocation)===null));
-  const fee=screen==='review'&&Number.isInteger(reviewedDeliveryQuote)?reviewedDeliveryQuote:quoteDelivery(items,deliveryLocation);
+  const fee=screen==='review'&&Number.isInteger(reviewedDeliveryQuote)?reviewedDeliveryQuote:deliveryFor(items);
   const delivery=(fee??0)/100;
-  const name = type === 'vendor' ? shop.name : shop.name + '’s shop';
+  const reviewGroups=screen==='review'?groupsFor(items):[];
+  const reviewVendors=vendorNumbersFor(reviewGroups);
+  const name=shopName();
+  applyStorefrontTheme(root,screen==='catalogue'?shop.branding?.color:undefined);
   let body;
-  if (screen === 'catalogue') {
-    const available=offers.filter(o=>shop.items.includes(o.id));
-    const promotion=available.find(item=>item.id===shop.promotedProduct);
-    const choices=available.filter(item=>(!category||item.category===category)&&(!search||item.title.toLowerCase().includes(search.toLowerCase()))).sort((a,b)=>Number(b.id===shop.promotedProduct)-Number(a.id===shop.promotedProduct));
-    body=locationTrigger(deliveryLocation?[deliveryArea,deliveryState].filter(Boolean).join(', '):'Set delivery location')+
-      (promotion?'<section class="store-promotion buyer-product-tile" data-product-id="'+esc(promotion.id)+'">'+offerArt(promotion,96)+'<div><small>Smart Earn offer</small><h2>'+esc(promotion.title)+'</h2><p>'+currency(currentPrice(promotion)/100)+'</p>'+'<div class="buyer-product-actions">'+purchaseControls(promotion)+'</div><p class="buyer-product-feedback" aria-hidden="true"></p>'+'</div></section>':'')+
-      '<div class="store-filters"><label class="form-field">Search products<input id="store-search" type="search" value="'+esc(search)+'"></label><button type="button" class="button quiet" data-action="buyer-categories" aria-haspopup="dialog">'+renderIcon('SlidersHorizontal')+esc(category||'Categories')+'</button></div>'+
-      (choices.length?'<div class="product-grid">'+choices.map(offer=>productTile(offer,{priceKobo:currentPrice(offer),originalPriceKobo:shop.originalPrices?.[offer.id],purchaseControls:purchaseControls(offer)})).join('')+'</div>':'<div class="store-empty"><h2>No products found</h2><p>Try a different search or category.</p></div>');
-  } else if (screen === 'cart') {
-    body = '<h2>Your cart</h2>' + (items.length ? items.map(o=>'<div class="cart-line">'+offerArt(o,64)+'<div><strong>'+esc(o.title)+'</strong><small>'+currency(currentPrice(o)/100)+' each</small><div class="actions">'+button('Remove one','minus:'+o.id)+ '<span>'+cart[o.id]+'</span>'+button('Add one','add:'+o.id)+'</div></div></div>').join('') +
-      '<dl class="facts">'+fact('Items subtotal',currency(subtotal))+'</dl>'+(refreshing?button('Refresh prices','refresh-prices',true):[...new Map(items.map(item=>[groupFor(item),item])).values()].map(item=>{
-        const group=items.filter(other=>groupFor(other)===groupFor(item));
-        const amount=group.reduce((sum,other)=>sum+currentPrice(other)*cart[other.id],0);
-        const rate=!digitalOnly(group)&&!deliveryLocation?null:quoteDelivery(group,deliveryLocation);
-        const label=group.length>1?supplier(item):item.title.split(' · ')[0];
-        return '<section class="store-order-group"><strong>'+esc(label)+'</strong><dl class="facts">'+fact('Delivery',rate===null?'Check delivery area':currency(rate/100))+(rate===null?'':fact('Order total',currency((amount+rate)/100)))+'</dl>'+button('Checkout order','checkout-group:'+item.id,true)+'</section>';
-      }).join('')) : '<p>Your cart is empty.</p>') +
-      (receipt ? button('View last order','receipt') : '') + button('Continue shopping','catalogue');
-  } else if (screen === 'address') {
-    body = (digital?'<h2>Contact details</h2>':'<h2>Delivery details</h2>')+'<label>Sample buyer name (optional)<input maxlength="80" id="buyer-name" value="'+esc(buyerName)+'" placeholder="e.g. Ada Okafor"></label>'+
-      '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>Email (optional)<input type="email" autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label><p class="small muted">Use sample contact details. This preview shows updates on the receipt.</p>'+
+  root.classList.toggle('buyer-storefront',screen==='catalogue');
+  if(screen==='catalogue'){
+    body=(building?'<p>Select products and quantities, then open the cart to create your link.</p>':locationTrigger(deliveryLocation?[deliveryArea,deliveryState].filter(Boolean).join(', '):'Set delivery location'))+
+      '<div class="order-search-source buyer-store-filters">'+commerceSearch('store',search,'Search products',renderIcon)+
+      commerceFilter(category||'Category','Filter by category, '+(category||'all categories'),'buyer-categories',renderIcon)+'</div>'+
+      '<div id="buyer-product-results">'+storefrontProducts()+'</div>';
+  } else if(screen==='linked'){
+    body=sharedOrderMessage(name);
+  } else if(screen==='cart'){
+    body='<h2>Review cart</h2>'+(items.length?cartItems(items,{editable:true})+cartSubtotal(items)+
+      (building?button('Create link','create-order-link',true):refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','buyer-checkout',true)):'<p>Your cart is empty.</p>')+button('Continue shopping','catalogue');
+  } else if(screen==='address'){
+    body=(digital?'<h2>Contact details</h2>':'<h2>Delivery details</h2>')+'<label>Full name (optional)<input maxlength="80" id="buyer-name" value="'+esc(buyerName)+'" placeholder="e.g. Ada Okafor"></label>'+
+      '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>'+ (items.some(item=>item.kind==='digital')?'Email address':'Email (optional)') +'<input type="email" '+(items.some(item=>item.kind==='digital')?'required ':'')+' autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label>'+
       (digital?'':'<div class="store-delivery-field"><span>Delivery location</span>'+locationTrigger(deliveryLocation?[deliveryArea,deliveryState].filter(Boolean).join(', '):'Choose delivery location')+'</div>'+checkoutFieldError('delivery-location'))+
-
-      (digital?'':'<label>Use a sample address<input maxlength="140" id="address" '+checkoutFieldState('address')+' value="'+esc(address)+'" placeholder="12 Sample Street, Lagos">'+checkoutFieldError('address')+'</label>') +
+      (digital?'':'<label>Delivery address<input maxlength="140" id="address" autocomplete="street-address" '+checkoutFieldState('address')+' value="'+esc(address)+'" placeholder="Street address">'+checkoutFieldError('address')+'</label>')+
       (unavailable.length?'<section class="store-return"><h3>Can’t deliver these items</h3><p>Choose another location or remove these items.</p>'+unavailable.map(item=>'<div class="store-delivery-conflict"><strong>'+esc(item.title)+'</strong>'+button('Remove item','remove-undeliverable:'+item.id)+'</div>').join('')+'</section>':'')+
-      (unavailable.length||!digital&&!deliveryLocation?'<button type="button" class="button neutral" disabled>Review order</button>':button('Review order','review',true))+button('Back to cart','cart');
+      (unavailable.length||!digital&&!deliveryLocation?'<button type="button" class="button neutral" disabled>Review order</button>':button('Review order','review',true))+button('Back to cart','buyer-chat-cart');
   } else if (screen === 'review') {
-    body = '<h2>Review your order</h2><dl class="facts">' + items.map(o=>fact(o.title+' × '+cart[o.id],currency(reviewPrice(o)*cart[o.id]/100))).join('') + fact('Vendor',type==='vendor'?shop.name:supplier(items[0])) +
-      (buyerName.trim()?fact('Buyer',buyerName):'')+(digital?fact('Delivery',items[0]?.format?items[0].format+' download':'PDF download'):fact('Delivery address',address)+fact('Delivery',currency(delivery)))+fact('Total',currency(subtotal+delivery))+'</dl><p>'+(digital?'Your file will be available from this receipt after demo payment. '+esc(items[0].licence):'Demo payment. The 48 hour return window starts when the order is delivered.')+'</p>' +
-      button(attempt?'Check payment':'Confirm demo payment','pay',true)+(attempt?'':button('Back to details','address'));
+    body = '<h2>Review your order</h2><dl class="facts">' + items.map(o=>fact(o.title+' × '+cart[o.id],currency(reviewPrice(o)*cart[o.id]/100))).join('') +
+      (buyerName.trim()?fact('Buyer',buyerName):'')+(digital?fact('Delivery',items[0]?.format?items[0].format+' download':'PDF download'):fact('Delivery address',address)+fact('Delivery',currency(delivery)))+fact('Total',currency(subtotal+delivery))+'</dl><p>'+(digital?'Open Track order after payment to access your digital purchase. '+esc(items[0].licence):'Demo payment. The 48 hour return window starts when the order is delivered.')+'</p>' +
+      (attempt?'<p role="status">Payment confirmation was interrupted. Check the same payment before trying again.</p>':'')+button(attempt?'Check payment':'Confirm demo payment','pay',true)+(attempt?'':button('Back to details','address'));
   } else {
-    const purchased = (receipt.lines || []).map(line=>fact(line.title+' × '+line.quantity,currency(line.unitKobo*line.quantity/100))).join('');
-    body = '<h2>Demo order confirmed</h2><dl class="facts">'+fact('Order',receipt.id)+fact('Vendor',receipt.vendor)+purchased+
-      (receipt.digital?fact('Delivery','Digital download'):Number.isInteger(receipt.deliveryKobo)?fact('Delivery',currency(receipt.deliveryKobo/100)):'')+fact('Paid',currency(receipt.total))+
-      (receipt.digital?'':fact('Returns','Up to 48 hours after delivery'))+'</dl>'+(shopUnavailable?'':button('Continue shopping','catalogue')+(cartUnits()?button('Back to cart','cart'):''))+
-      (receipt.digital?button(receipt.lines?.[0]?.id==='budget-planner'?'Download PDF':'Download file','download',true)+'<p data-download-status role="status"></p>':button('Track order','tracking',true));
+    body=receiptDetails(receipt)+receiptButtons()+'<p data-receipt-status role="status"></p>';
   }
-  root.innerHTML = '<header class="store-header"><div class="store-top"><span class="store-brand">Kamso</span>'+
+  const inChat=buyerChatStarted&&['linked','address','review','receipt'].includes(screen);
+  root.classList.toggle('buyer-chat-app',inChat);
+  root.classList.toggle('app',inChat);
+  if(inChat)root.dataset.view='chat';else delete root.dataset.view;
+  if(inChat){
+    openedChat=true;
+    const hasSearchFocus=root.querySelector('#buyer-chat-search')===document.activeElement;
+    const iconButton=(label,action,icon)=>'<button type="button" class="icon-button" aria-label="'+label+'" data-action="'+action+'">'+renderIcon(icon)+'</button>';
+    const searchBar=chatSearch!==null?'<div class="chat-search-bar"><input id="buyer-chat-search" type="search" placeholder="Search this conversation" aria-label="Search this conversation" value="'+esc(chatSearch)+'"><small id="buyer-chat-search-count" role="status"></small>'+iconButton('Previous result','buyer-search-prev','ChevronUp')+iconButton('Next result','buyer-search-next','ChevronDown')+'</div>':'';
+    const paidChat=screen==='receipt'&&confirmedHere&&receipt;
+    const pending=attempt?pendingChatAction('Payment · Check status','buyer-resume',renderIcon):
+      screen==='address'||screen==='review'?pendingChatAction('Checkout · Continue','buyer-resume',renderIcon):
+      screen==='linked'&&cartUnits()?pendingChatAction('Cart · Review cart','buyer-chat-cart',renderIcon):'';
+    const header=conversationHeader(iconButton('Back to shop','catalogue','ArrowLeft'),'<strong>Kamso</strong>',iconButton('Search this conversation','buyer-search','Search')+iconButton('Conversation history','buyer-history','Clock'),searchBar+pending);
+    const chips=(paidChat?['Show my receipt','What’s in my order?']:['What’s in my order?','How does delivery work?','How do I pay?']).map(question=>
+      '<button type="button" class="suggestion-chip" data-buyer-question="'+esc(question)+'">'+esc(question)+'</button>').join('');
+    const formReply=screen==='address'?'<div class="message assistant"><div class="bubble"><p>'+
+      (digital?'Where should I send the order details?':'Where should we deliver your order? Fill in your details below.')+
+      '</p><div class="event-card purchase-card buyer-inline-checkout">'+body+'</div></div></div>':'';
+    const receiptReply=paidChat?'<div class="message assistant" data-search-text="'+esc(receipt.lines.map(line=>line.title).join(' ')+' '+(receipt.storeName||'')+' '+receipt.id)+'"><div class="completed-payment"><button type="button" class="paid-event '+(celebratePayment?'acknowledged just-acknowledged':'acknowledged')+'" data-action="buyer-receipt" aria-label="View order receipt">'+(celebratePayment?confetti():'')+renderIcon('CircleCheck')+'<span class="paid-copy"><strong>Order paid</strong><small>'+esc(orderTime(receipt.paid))+' · View receipt</small></span><strong>'+currency(receipt.total)+'</strong>'+renderIcon('ChevronRight')+'</button></div>'+
+      '</div><div class="buyer-payment-followup" data-payment-followup>'+paymentFollowup()+'</div>':'';
+    const activeReply=!buyerReplyPending&&['linked','receipt'].includes(screen);
+    const orderCard=paidChat?'':sharedOrderMessage(name,screen==='linked'&&!buyerReplyPending&&(!buyerMessages.length||showResumedCart));
+    const conversation=paidChat?buyerChat(buyerMessages.slice(0,receiptMessageCount))+receiptReply+buyerChat(buyerMessages.slice(receiptMessageCount),activeReply):
+      showResumedCart?buyerChat(buyerMessages)+orderCard:orderCard+buyerChat(buyerMessages,activeReply);
+    const content=conversation+(buyerReplyPending?chatTyping():'')+formReply+
+      (error&&screen!=='review'?'<p role="alert">'+esc(error)+'</p>':'');
+    root.innerHTML='<div class="app-stage">'+header+'<div class="screen chat"><section class="thread" aria-label="Conversation">'+content+'</section></div>'+
+      chatComposer({chips,draft:buyerDraft,describedBy:buyerReplyPending?'typing-label':'',
+        attachment:composerAttachment(buyerPhoto,renderIcon),tools:composerTools(renderIcon),
+        cta:composerButton(voiceState,{ready:hasBuyerDraft(),busy:buyerReplyPending,Icon:renderIcon})
+      })+'</div>';
+    syncBuyerComposer();
+    const thread=root.querySelector('.thread');
+    thread.scrollTop=previousTop??thread.scrollHeight;
+    if(scroll&&previousTop!==undefined)easeScroll(thread,thread.scrollHeight);
+    if(chatSearch!==null){
+      searchConversation();
+      if(hasSearchFocus)root.querySelector('#buyer-chat-search').focus({preventScroll:true});
+    }
+    if(screen==='review'){
+      const separateSuppliers=reviewVendors.some(Boolean);
+      const summary='<div class="buyer-review-layout"><div><section class="buyer-review-items"><h3>Items</h3>'+
+        (separateSuppliers?'<p class="small muted buyer-delivery-note">This is one order. Different vendors fulfil their items separately. You can track each delivery after payment.</p>':'')+cartItems(items,{price:reviewPrice,compact:true})+'</section>'+
+        '<dl class="facts buyer-payment-totals">'+fact('Items subtotal',currency(subtotal))+
+          (!digital?reviewGroups.map((group,index)=>digitalOnly(group)?'':fact(reviewVendors[index]?buyerVendorLabel(reviewVendors[index])+' delivery':'Delivery',currency((quoteDelivery(group,deliveryLocation)??0)/100))).join(''):'')+
+          fact('Total',currency(subtotal+delivery))+'</dl></div><div>'+
+        (!digital?'<section class="buyer-detail-section"><h3>Delivery details</h3><dl class="facts">'+fact('Area',[deliveryArea,deliveryState].filter(Boolean).join(', '))+fact('Address',address)+'</dl></section>':'')+
+        '<section class="buyer-detail-section"><h3>Buyer details</h3><dl class="facts">'+(buyerName.trim()?fact('Name',buyerName):'')+fact('Phone',buyerPhone)+(buyerEmail.trim()?fact('Email',buyerEmail):'')+'</dl></section></div></div>'+
+        '<p class="small muted">'+(attempt?'Check the same payment before trying again.':'This checkout simulates payment.')+'</p>'+
+        (error?'<p role="alert">'+esc(error)+'</p>':'');
+      const actions=(attempt?'':button('Edit details','address'))+'<button type="button" class="button primary" data-action="pay">'+
+        (attempt?'Check payment':'Continue to payment')+'</button>';
+      const dialog=buyerDialog('Review your order',summary,actions);
+      dialog.classList.add('buyer-cart-sheet','buyer-payment-review','buyer-action-sheet');
+      paymentReview=dialog;
+      const exit=()=>{if(paymentReview!==dialog)return;paymentReview=null;screen='address';render();};
+      dialog.addEventListener('cancel',event=>{if(attempt||paying)event.preventDefault();});
+      dialog.addEventListener('submit',event=>{if(attempt||paying)event.preventDefault();});
+      dialog.addEventListener('close',()=>{if(attempt||paying){if(paymentReview===dialog){paymentReview=null;render();}}else exit();});
+    }
+    return;
+  }
+  root.innerHTML = '<header class="store-header"><div class="store-top"><span class="store-brand">'+(shop.branding?.logo?'<img src="'+esc(shop.branding.logo)+'" alt="'+esc(name)+' logo">':esc(shop.username||'Kamso'))+'</span>'+
     (screen==='catalogue'?'<button type="button" class="store-cart" data-action="cart" aria-label="'+cartLabel(units)+'">'+bag+'<span>Cart</span><strong>'+units+'</strong></button>':'')+
-    '</div><h1>'+esc(screen==='catalogue'?name:screen==='receipt'?'Order details':'Checkout')+'</h1>'+
-    (screen==='catalogue'?'<p>'+resultCount(shop.items.length,'product')+' · Demo shop</p>':'')+
+    (screen==='receipt'&&!openedChat?'<button type="button" class="icon-button buyer-order-back" data-action="buyer-order-back" aria-label="Back">'+renderIcon('ArrowLeft')+'</button>':'')+'</div><h1>'+esc(screen==='catalogue'?name:screen==='receipt'?'Order details':screen==='linked'?'Chat with Kamso':building?'Create order link':'Checkout')+'</h1>'+
+    (screen==='catalogue'?'<p>'+resultCount(shop.items.length,'product')+(smartEarnPreview?' · Smart Earn preview':'')+'</p>'+(smartEarnPreview?button('Back to chat','buyer-preview-chat'):openedChat&&!attempt?button('Back to chat','linked'):''):'')+
     '</header><section class="'+(screen==='catalogue'?'store-products':'store-checkout')+'">'+body+
-    (error?'<p role="alert">'+esc(error)+'</p>':'')+'</section>';
+    (error?'<p role="alert">'+esc(error)+'</p>':'')+(openedChat&&!attempt&&screen!=='catalogue'?button('Back to chat','linked'):'')+'</section>'+(screen==='catalogue'?'<span class="store-powered">Powered by Kamso</span>':'');
+  if(screen==='receipt')fillDigitalDelivery(root,receipt);
 }
 root.addEventListener('change',event=>{
  const target=event.target;
@@ -380,7 +845,15 @@ root.addEventListener('change',event=>{
  changeQuantity('set',target.dataset.quantityFor,target,value);
 });
 root.addEventListener('input',e=>{
-  if(e.target.id==='store-search'){search=e.target.value;const position=e.target.selectionStart;render();const input=root.querySelector('#store-search');input.focus();if(position!==null)input.setSelectionRange(position,position);return;}
+  if(e.target.id==='buyer-chat-search'){chatSearch=e.target.value;searchConversation();return;}
+  if(e.target.id==='message'){
+    buyerDraft=e.target.value;
+    if(buyerVoice.active)buyerVoice.stop();
+    syncBuyerComposer();
+    resizeComposerField(e.target);
+    return;
+  }
+  if(e.target.matches('[data-commerce-search="store"]')){search=e.target.value;updateStoreSearch();return;}
   if(Object.hasOwn(checkoutErrors,e.target.id)){
     delete checkoutErrors[e.target.id];
     e.target.setAttribute('aria-invalid','false');
@@ -391,28 +864,200 @@ root.addEventListener('input',e=>{
   if(e.target.id==='buyer-email'){buyerEmail=e.target.value;persist();}
   if(e.target.id==='buyer-name'){buyerName=e.target.value;persist();}
 });
-root.addEventListener('click',async e=>{
-  const target=e.target.closest('[data-action]'); if (!target || paying) return;
-  const [action,item]=target.dataset.action.split(':'); const previousScreen=screen; error='';
+root.addEventListener('focusin',event=>{if(event.target.closest('.compose-area'))syncBuyerComposerLayout();});
+root.addEventListener('focusout',event=>{if(event.target.closest('.compose-area'))setTimeout(syncBuyerComposerLayout,0);});
+root.addEventListener('keydown',e=>{
+  if(e.target.id!=='buyer-chat-search')return;
+  if(e.key==='Enter'){e.preventDefault();searchConversation(e.shiftKey?-1:1);}
+  if(e.key==='Escape'){e.preventDefault();root.querySelector('[data-action="buyer-search"]')?.click();}
+});
+document.addEventListener('keydown',submitComposerOnEnter);
+document.addEventListener('click',async e=>{
+  if(!root.contains(e.target)&&!paymentReview?.contains(e.target))return;
+  const suggestion=e.target.closest('[data-buyer-question]');
+  if(suggestion){
+    const form=root.querySelector('#message-form');
+    form.elements.message.value=suggestion.dataset.buyerQuestion;
+    form.requestSubmit();
+    return;
+  }
+  const card=e.target.closest('.product-tile.buyer-product-tile');
+  const cartControl=e.target.closest('.buyer-product-actions button[data-action]');
+  const target=card
+    ? cartControl||(e.target.closest('.buyer-product-actions input')?null:card.querySelector('.product-image-link'))
+    : e.target.closest('[data-action]');
+  if (!target || paying) return;
+  const [action,item]=target.dataset.action.split(':'); const previousScreen=screen;
+  if(orderLink&&action==='catalogue'&&(closedOrderLink||confirmedHere)){
+    location.assign('./shop.html?'+new URLSearchParams({type,id}));
+    return;
+  }
+  if(smartEarnPreview&&action==='buyer-preview-chat'){startCheckout();return;}
+  if(smartEarnPreview&&action==='pay')return;
+  if(attempt&&action!=='pay'){announcer.textContent='Check the current payment before changing the order.';return;}
+  error='';
+  if(action==='buyer-order-back'){if(history.length>1)history.back();else location.assign('./index.html');return;}
+  if(action==='buyer-history'){showBuyerHistory();return;}
+  if(action==='buyer-search'){
+    const thread=root.querySelector('.thread');
+    const top=thread.scrollTop;
+    chatSearch=chatSearch===null?'':null;
+    render();
+    root.querySelector('.thread').scrollTop=top;
+    root.querySelector(chatSearch===null?'[data-action="buyer-search"]':'#buyer-chat-search')?.focus({preventScroll:true});
+    return;
+  }
+  if(action==='buyer-search-next'||action==='buyer-search-prev'){
+    searchConversation(action==='buyer-search-next'?1:-1);
+    return;
+  }
+  if(action==='buyer-receipt'&&receipt){
+    openBuyerReceipt();
+    return;
+  }
+  if(action==='voice-start'){buyerVoice.start();return;}
+  if(action==='voice-end'){buyerVoice.stop();root.querySelector('#message')?.focus();return;}
+  if(action==='voice-retry'){buyerVoice.listen();return;}
+  if(action==='dictate'){
+    if(buyerVoice.active&&voiceState.mode==='dictation')buyerVoice.stop();else buyerVoice.start('dictation');
+    return;
+  }
+  if(action==='attach'){
+    const dialog=buyerDialog('Attach a photo',photoPicker(renderIcon),'<form method="dialog"><button type="submit" class="button quiet">Cancel</button></form>');
+    dialog.classList.add('buyer-action-sheet','buyer-attachment-sheet');
+    const fields=dialog.querySelectorAll('input[type="file"]');
+    dialog.addEventListener('click',event=>{
+      const action=event.target.closest('button[data-action]')?.dataset.action;
+      if(action==='attach-camera')fields[0].click();
+      if(action==='attach-library')fields[1].click();
+    });
+    dialog.addEventListener('change',event=>{
+      const file=event.target.files?.[0];if(!file)return;
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4000000){announcer.textContent='Choose a JPG, PNG or WebP under 4 MB.';return;}
+      if(buyerPhoto)URL.revokeObjectURL(buyerPhoto);
+      buyerPhoto=URL.createObjectURL(file);dialog.close();render({scroll:false});
+    });
+    dialog.addEventListener('close',()=>root.querySelector('#message')?.focus({preventScroll:true}));
+    return;
+  }
+  if(action==='clear-attachment'){URL.revokeObjectURL(buyerPhoto);buyerPhoto='';render({scroll:false});root.querySelector('#message')?.focus();return;}
+  if(action==='buyer-resume'){
+    if(screen==='review')render();
+    else revealInThread(root.querySelector('.buyer-inline-checkout'));
+    return;
+  }
+  if(action==='buyer-chat-cart'){
+    if(!itemsInCart().length)announcer.textContent=emptyCartMessage;
+    buyerChatStarted=true;screen='linked';showResumedCart=true;checkoutIds=null;persist();render();return;
+  }
+  if(action==='buyer-checkout'){startCheckout();return;}
+  if(action==='cart'&&!building){openCartReview();return;}
+  if(action==='commerce-search-clear'){
+    search='';const field=root.querySelector('[data-commerce-search="store"]');field.value='';updateStoreSearch();field.focus();return;
+  }
+  if(action==='create-order-link'&&building){
+    const items=itemsInCart();
+    if(!items.length)return;
+    paying=true;
+    let trackedId;
+    try{
+      trackedId=await withActionProgress(target,'Creating link…',async()=>{
+        const response=await fetch('./api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+          action:'create-order-link',type,id,items:items.map(product=>[product.id,cart[product.id]])
+        })});
+        const result=await response.json();
+        if(!response.ok)throw Error(result.error||'Could not create the order link.');
+        return result.id;
+      });
+    }catch(reason){
+      error=reason.message;render();return;
+    }finally{paying=false;}
+    const url=new URL(location.href);
+    url.searchParams.delete('build');
+    url.searchParams.delete('items');
+    url.searchParams.set('chat','1');
+    url.searchParams.set('link',trackedId);
+    const dialog=buyerDialog('Share order link','<section class="receipt-summary"><p>The buyer can review this cart in chat. The link expires after 24 hours or closes when paid.</p></section><label class="form-field">Order link<input readonly type="url" value="'+esc(url.href)+'"></label><p role="status"></p>',
+      '<button type="button" class="button quiet" data-copy-order-link>Copy link</button><button type="button" class="button primary" data-share-order-link>Share link</button>');
+    dialog.classList.add('buyer-action-sheet');
+    const input=dialog.querySelector('input');
+    const copyOptions={scope:dialog,success:'Order link copied.',failure:'Copy the selected link to share it.',onFailure:()=>{input.focus();input.select();}};
+    dialog.querySelector('[data-copy-order-link]').onclick=event=>void copyWithFeedback(event.currentTarget,url.href,copyOptions);
+    dialog.querySelector('[data-share-order-link]').onclick=async event=>{
+      const control=event.currentTarget;
+      if(!navigator.share){await copyWithFeedback(control,'Your order is ready. Review your items and pay with Kamso: '+url.href,{...copyOptions,success:'Link copied for sharing.'});return;}
+      try{
+        await withActionProgress(control,'Sharing…',()=>navigator.share({title:'Kamso order link',text:'Your order is ready. Use this link to review your items and pay securely with Kamso.',url:url.href}));
+        showActionNotice('Link shared.',{scope:dialog});
+      }catch(error){
+        showActionNotice(error.name==='AbortError'?'Sharing cancelled.':'Use Copy link to share this order.',{scope:dialog,error:error.name!=='AbortError'});
+      }
+    };
+    showActionNotice('Order link created.',{scope:dialog});
+    return;
+  }
+  if(action==='buyer-product'){
+    const product=offers.find(offer=>offer.id===item&&shop.items.includes(item));
+    if(!product)return;
+    const dialog=buyerDialog('Product details','<div class="buyer-product-detail-layout"><div class="buyer-detail-art">'+offerArt(product)+'</div><div class="buyer-product-detail-copy"><h3>'+
+      esc(product.title)+'</h3><strong class="buyer-product-detail-price">'+currency(currentPrice(product)/100)+'</strong>'+
+      (product.description?'<p>'+esc(product.description)+'</p>':'')+
+      '<div class="buyer-product-actions" data-product-modal-controls>'+purchaseControls(product)+'</div></div></div>');
+    dialog.classList.add('buyer-product-detail','buyer-action-sheet');
+    if(screen==='catalogue')applyStorefrontTheme(dialog,shop.branding?.color);
+    const controls=dialog.querySelector('[data-product-modal-controls]');
+    const labelQuantityField=()=>controls.querySelector('[data-quantity-for]')?.setAttribute('title','Press Enter to apply quantity');
+    labelQuantityField();
+    const update=(action,target,value)=>changeQuantity(action,item,target,value,()=>{
+      render();controls.innerHTML=purchaseControls(product);
+      labelQuantityField();
+      const next=action==='set'?controls.querySelector('[data-quantity-for]'):
+        controls.querySelector('[data-action="'+CSS.escape(target.dataset.action)+'"]:not(:disabled)');
+      (next||controls.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+    });
+    controls.addEventListener('click',event=>{
+      const target=event.target.closest('[data-action]');if(target)update(target.dataset.action.split(':')[0],target);
+    });
+    controls.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||!event.target.matches('[data-quantity-for]'))return;
+      event.preventDefault();
+      const value=event.target.value.trim();
+      if(/^\d+$/.test(value))update('set',event.target,value);
+      else event.target.value=String(cart[item]||0);
+    });
+    controls.addEventListener('focusout',event=>{
+      if(event.target.matches('[data-quantity-for]'))event.target.value=String(cart[item]||0);
+    });
+    return;
+  }
   if(action==='buyer-categories'){
-    const options=['',...new Set(offers.filter(item=>shop.items.includes(item.id)).map(item=>item.category))];
-    const dialog=buyerDialog('Filter by category','<div class="selection-list">'+options.map((value,index)=>'<button class="selection-option" type="button" data-category-option="'+index+'" aria-pressed="'+(category===value)+'">'+esc(value||'All categories')+'</button>').join('')+'</div>');
-    dialog.querySelectorAll('[data-category-option]').forEach(control=>control.onclick=()=>{category=options[Number(control.dataset.categoryOption)];dialog.close();render();root.querySelector('[data-action="buyer-categories"]')?.focus();});return;
+    const options=['',...new Set(offers.filter(item=>shop.items.includes(item.id)).map(item=>item.category).filter(Boolean))];
+    const dialog=buyerDialog('Product category',optionRows(options.map((value,index)=>[String(index),value||'All categories']),
+      String(options.indexOf(category)),'select-category',{Icon:renderIcon,key:'category'}));
+    dialog.querySelectorAll('[role="radio"]').forEach(control=>control.onclick=()=>{
+      category=options[Number(control.dataset.value)];dialog.close();render();root.querySelector('[data-action="buyer-categories"]')?.focus();
+    });return;
   }
-  if(action==='buyer-location'){chooseLocation();return;}
-  if(action==='checkout-group'){
-    const offer=itemsInCart().find(product=>product.id===item);
-    if(!offer)return;
-    if(offer.kind!=='digital'&&!deliveryLocation){chooseLocation();return;}
-    checkoutIds=itemsInCart().filter(product=>groupFor(product)===groupFor(offer)).map(product=>product.id);screen='address';persist();render();const heading=root.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}return;
+  if(action==='buyer-location'){
+    chooseLocation(openedChat&&screen!=='catalogue'?()=>{
+      const area=readDeliveryLocation(deliveryLocation).reverse().join(', ');
+      buyerMessages.push({question:'Deliver to '+area});
+      buyerReplyPending=true;render();
+      setTimeout(()=>{
+        const fee=deliveryFor(itemsInCart());
+        Object.assign(buyerMessages.at(-1),{answer:fee===null?'Some items can’t be delivered to '+area+'. Choose another area or update your cart.':
+          'Delivery to '+area+' is available. Delivery fee: '+currency(fee/100)+'.',action:'buyer-chat-cart',label:'Review cart'});
+        buyerReplyPending=false;persist();render();
+      },650);
+    }:undefined);return;
   }
-  if(action==='tracking'&&receipt){void showTracking();return;}
-  if(action==='download'&&receipt?.digital){await downloadReceiptFile(target);return;}
+  if(['tracking','buyer-order-support','buyer-order-return','buyer-updates'].includes(action)&&receipt){void showTracking({supportIntent:action==='buyer-order-support',returnIntent:action==='buyer-order-return'});return;}
+  if(action==='share-buyer-receipt'&&receipt){await shareBuyerReceipt(target);return;}
   if(action==='remove-undeliverable'&&screen==='address'){
     const product=offers.find(offer=>offer.id===item);
     if(!product||!cart[item]||quoteDelivery([product],deliveryLocation)!==null)return;
     delete cart[item];delete checkoutErrors['delivery-location'];
-    if(!checkoutItems().length)screen='cart';
+    if(!checkoutItems().length){screen='linked';showResumedCart=true;}
     persist();render();
     const focus=root.querySelector('button[data-action^="remove-undeliverable:"]')||root.querySelector('button[data-action="review"],button[data-action="catalogue"]');
     focus?.focus();announcer.textContent=product.title+' removed from your cart.';return;
@@ -420,24 +1065,34 @@ root.addEventListener('click',async e=>{
   if(action==='add'||action==='minus'){changeQuantity(action,item,target);return;}
   if (action==='refresh-prices') {
     paying=true;
-    const stopLoading=startButtonLoading(target);
-    try { shop=await fetchShop(); refreshing=false; if(trimCart()) error='Your cart was updated to match availability.'; }
-    catch { error='Could not refresh prices. Try again.'; }
-    finally { paying=false;stopLoading(); }
+    try {
+      shop=await withActionProgress(target,'Refreshing prices…',fetchShop);
+      refreshing=false;
+      if(trimCart())error='Your cart was updated to match availability.';
+      showActionNotice('Prices refreshed.');
+    }catch{
+      error='Could not refresh prices. Try again.';
+      showActionNotice(error,{error:true});
+    }finally{paying=false;}
   }
   else if (action==='review') {
-    if (!/^(?:\+?234|0)[789]\d{9}$/.test(buyerPhone.replace(/[\s()-]/g,'')))checkoutErrors['buyer-phone']='Enter a sample Nigerian mobile number.';
-    if(buyerEmail.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim()))checkoutErrors['buyer-email']='Enter a valid email or leave it blank.';
-    if (!digitalOnly(checkoutItems())&&!address.trim()) checkoutErrors.address='Enter a sample delivery address.';
+    if(screen!=='address')return;
+    if(!checkoutItems().length){render();return;}
+    if (!/^(?:\+?234|0)[789]\d{9}$/.test(buyerPhone.replace(/[\s()-]/g,'')))checkoutErrors['buyer-phone']='Enter a Nigerian mobile number.';
+    const needsEmail=checkoutItems().some(item=>item.kind==='digital');
+    if((needsEmail||buyerEmail.trim())&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim()))
+      checkoutErrors['buyer-email']=needsEmail?'Enter an email for digital delivery.':'Enter a valid email or leave it blank.';
+    if (!digitalOnly(checkoutItems())&&!address.trim()) checkoutErrors.address='Enter the delivery address.';
     const items=checkoutItems();
-    if(items.some(offer=>Array.isArray(offer.deliveryRates))&&quoteDelivery(items,deliveryLocation)===null){
+    if(deliveryFor(items)===null){
       checkoutErrors['delivery-location']='Choose a location served by all items in your cart.';
     }
     const invalid=Object.keys(checkoutErrors)[0];
     if(invalid){render();root.querySelector('#'+invalid)?.focus();return;}
     {
       const selected=checkoutItems();
-      reviewedDeliveryQuote=quoteDelivery(selected,deliveryLocation);
+      reviewedLinkRevision=linkRevision;
+      reviewedDeliveryQuote=deliveryFor(selected);
       reviewedPrices=Object.fromEntries(selected.map(offer=>[offer.id,currentPrice(offer)]));
       reviewedVersions=Object.fromEntries(selected.filter(offer=>offer.version).map(offer=>[offer.id,offer.version]));
       screen='review';
@@ -445,50 +1100,125 @@ root.addEventListener('click',async e=>{
   }
   else if (action==='pay' && screen==='review') {
     const items=checkoutItems();
-    if (!items.length) return;
+    if (!items.length){render();return;}
+    const checkingPayment=Boolean(attempt);
     attempt ??= crypto.randomUUID();persist();paying=true;
-    const stopLoading=startButtonLoading(target);
+    const paymentAttempt=attempt;
+    const remember=status=>{
+      try{saveBuyerCheckout(localStorage,paymentAttempt,status?{status,phone:buyerPhone,type,shopId:id,name:shopName(),
+        total:(subtotalFor(items,reviewPrice)+(reviewedDeliveryQuote||0))/100,
+        lines:items.map(item=>({id:item.id,title:item.title,quantity:cart[item.id]}))}:null);}catch{}
+    };
+    remember('Payment pending');
+    if(orderLink)void fetch('./api/shop',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'order-link-checkout',type,id,link:orderLink})}).catch(()=>{});
     try {
-      const response=await fetch('./api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({attempt,type,id,cart:Object.fromEntries(items.map(item=>[item.id,cart[item.id]])),prices:reviewedPrices,versions:reviewedVersions,buyerName,buyerPhone,buyerEmail,address,...(items.some(item=>Array.isArray(item.deliveryRates))?{deliveryLocation,deliveryQuote:reviewedDeliveryQuote}:{})})});
+      const response=await withActionProgress(target,checkingPayment?'Checking payment…':'Processing payment…',()=>requestBuyerPayment(items));
       if (response.status===409){
-        const reason=await response.json();error=reason.error;attempt=null;reviewedPrices=undefined;reviewedVersions=undefined;screen='cart';
+        const reason=await response.json();
+        attempt=null;reviewedPrices=undefined;reviewedVersions=undefined;screen='linked';showResumedCart=true;
+        if(reason.code==='link_items_changed'){
+          remember(null);
+          try{shop=await fetchShop();cart=Object.fromEntries(shop.linkedItems||[]);checkoutIds=null;trimCart();error=reason.error;}
+          catch{error='The seller updated this link. Refresh the page to review the new cart.';}
+        }else if(reason.code?.startsWith('order_link_')){
+          remember(null);
+          closedOrderLink=reason.code.slice('order_link_'.length);
+          cart={};buyerMessages=[];checkoutIds=null;
+        }else{
+          remember('Payment incomplete');
+          error=reason.error;
+        }
         if (reason.code==='cart_changed') {
           try { shop=await fetchShop(); if(trimCart()) error='Your cart was updated to match availability.'; }
           catch { refreshing=true; error='Your cart changed. Refresh prices to continue.'; }
         }
       }
       else if (!response.ok) throw Error();
-      else {receipt=await response.json();for(const line of receipt.lines)delete cart[line.id];checkoutIds=null;attempt=null;reviewedPrices=undefined;reviewedVersions=undefined;screen='receipt';
-        try {savePurchase(localStorage,type,id,receipt);} catch {}}
+      else {
+        acceptBuyerPayment(await response.json());
+        receiptMessageCount=buyerMessages.length;paymentFollowupStage=0;celebratePayment=true;stagePaymentFollowup(receipt.id);
+      }
     } catch {error='Payment status is uncertain. Check payment to retrieve this same order.';}
-    finally {paying=false;stopLoading();}
-  } else if (['catalogue','address','cart','review'].includes(action) || receipt&&action==='receipt') screen=action;
+    finally {paying=false;}
+  } else if(action==='linked'&&buyerChatStarted){
+    screen=attempt?'review':chatReturnScreen||(confirmedHere&&receipt&&!cartUnits()?'receipt':'linked');
+    if(screen==='linked')showResumedCart=true;
+  } else if(['catalogue','address','cart','review'].includes(action)||receipt&&action==='receipt'){
+    if(action==='catalogue'&&openedChat&&previousScreen!=='catalogue'){chatReturnScreen=previousScreen;if(buyerVoice.active)buyerVoice.stop();}
+    screen=action;
+  }
   persist(); render();
+  if(celebratePayment){
+    celebratePayment=false;
+    const card=root.querySelector('.paid-event');
+    revealInThread(card?.closest('.message'));
+    setTimeout(()=>{card?.classList.remove('just-acknowledged');card?.querySelector('.confetti')?.remove();},2400);
+  }
   if (screen!==previousScreen) {
     showLoading(root.querySelector('.store-products,.store-checkout'),screen==='catalogue'?'Updating products':'Loading order information',{twoColumns:screen==='catalogue'});
     const heading=root.querySelector(screen==='catalogue'?'h1':'h2');
-    heading.tabIndex=-1;
-    heading.focus();
+    if(heading){heading.tabIndex=-1;heading.focus();}
   }
   if (error) root.querySelector('[role="alert"]')?.scrollIntoView({block:'nearest'});
 });
 async function load() {
   try {
-    shop=await fetchShop();
+    shop=await fetchShop(true);
     shopUnavailable=false;
     if(saved.cart)cart=Object.fromEntries(offers.filter(o=>Number.isInteger(saved.cart[o.id])&&saved.cart[o.id]>0&&saved.cart[o.id]<=cartLimit).map(o=>[o.id,saved.cart[o.id]]));
+    if(closedOrderLink){
+      if(attempt&&closedOrderLink==='paid'&&checkoutItems().length){
+        try{
+          const response=await requestBuyerPayment(checkoutItems());
+          if(response.ok){acceptBuyerPayment(await response.json());persist();render();return;}
+        }catch{
+          closedOrderLink='';screen='review';error='Could not check your payment. Try checking again.';render();return;
+        }
+        try{saveBuyerCheckout(localStorage,attempt,null);}catch{}
+      }
+      cart={};saved.cart=null;attempt=null;checkoutIds=null;buyerMessages=[];confirmedHere=false;screen='linked';
+      persist();render();return;
+    }
+    const revised=orderLink&&!attempt&&linkRevision>(saved.linkRevision??1);
+    if(revised){cart={};checkoutIds=null;saved.screen='linked';error='The seller updated your cart. Review the new items before paying.';}
+    if(linkedItems!==null&&(!saved.cart||revised)&&!requestedReceipt){
+      let selection=[];
+      try{selection=JSON.parse(linkedItems);}catch{}
+      if(Array.isArray(selection)){
+        const quantities=new Map(selection.filter(line=>Array.isArray(line)&&line.length===2));
+        for(const product of offers.filter(offer=>shop.items.includes(offer.id))){
+          const quantity=quantities.get(product.id);
+          if(Number.isInteger(quantity)&&quantity>0&&quantity<=cartLimit)cart[product.id]=quantity;
+        }
+        if(Object.keys(cart).length<quantities.size)error='Some items in this link are unavailable.';
+      }
+    }
+    if(!attempt&&trimCart())error='Your cart was updated to match availability.';
+    if(attempt&&checkoutItems().length)screen='review';
+    else if(saved.screen==='catalogue'||saved.screen==='cart'||saved.screen==='linked'&&buyerChatStarted)screen=saved.screen;
+    else if(['address','review'].includes(saved.screen)&&checkoutItems().length)screen=saved.screen;
+    else if(saved.screen==='receipt'&&receipt)screen='receipt';
+    else if(buyerChatStarted&&!requestedReceipt)screen=confirmedHere&&receipt&&!cartUnits()?'receipt':'linked';
     saved.cart=null;
-    if (!attempt && trimCart()) error='Your cart was updated to match availability.';
     if(!attempt&&requestedOrder&&!requestedReceipt){screen='catalogue';error='This receipt is not saved in this browser.';}
     persist(); render();
-    if(screen==='receipt'&&requestedReceipt&&query.get('action')==='return')void showTracking({returnIntent:true});
-    if(screen==='catalogue'&&!deliveryLocation&&shop.items.some(id=>offers.find(item=>item.id===id)?.kind!=='digital'))chooseLocation();
+    if(screen==='linked'&&resumeChat&&query.has('checkout')){
+      const next=itemsInCart().length;
+      if(next){
+        query.delete('checkout');history.replaceState(null,'','?'+query);
+        startCheckout();
+      }
+    }
+    if(screen==='receipt'&&requestedReceipt)openLinkedOrder();
+    if(!saved.screen&&!building&&!smartEarnPreview&&screen==='catalogue'&&!deliveryLocation&&shop.items.some(id=>offers.find(item=>item.id===id)?.kind!=='digital'))chooseLocation();
   } catch {
     if(receipt){
-      shopUnavailable=true;shop={name:receipt.vendor,items:[]};screen='receipt';render();if(screen==='receipt'&&requestedReceipt&&query.get('action')==='return')void showTracking({returnIntent:true});return;
+      shopUnavailable=true;shop={name:receipt.storeName||'Shop',items:[]};screen='receipt';render();if(requestedReceipt)openLinkedOrder();return;
     }
     root.innerHTML='<h1>Shop unavailable</h1><p>Check the link and try again.</p><button class="button neutral" id="retry">Try again</button>';
     root.querySelector('#retry').onclick=load;
   }
 }
+window.addEventListener('pagehide',()=>{if(shop)persistBuyerSession();});
 load();

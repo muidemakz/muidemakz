@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {categories,readShopPrice} from './shop-pricing.mjs';
-import {validateDelivery,validateListing} from './vendor-model.mjs';
+import {digitalDeliveryUrl,validateDelivery,validateListing} from './vendor-model.mjs';
 import {inspectDigitalFile} from './digital-listing-files.mjs';
 
 export const maxCatalogueRequest=14*1024*1024;
@@ -43,7 +43,7 @@ export function digitalCatalogue(db){
  }
  function publicOffer(row){
   if(!row)return undefined;
-  const {deliveryOverride,...details}=JSON.parse(row.details);
+  const {deliveryOverride,digitalUrl,...details}=JSON.parse(row.details);
   const stored=details.kind==='physical'&&!deliveryOverride&&currentRates.get(details.vendorId);
   if(stored)details.deliveryRates=JSON.parse(stored.rates);
   return {id:row.offer,version:row.id,...details,...(Number.isInteger(row.stock_remaining)?{stock:row.stock_remaining}:{})};
@@ -62,9 +62,9 @@ export function digitalCatalogue(db){
   const fields=input.listing;
   const digital=fields?.kind==='digital'||(!fields?.kind&&typeof input.file==='string');
   if(typeof draft!=='string'||!identifier.test(draft))throw RangeError('Choose a saved listing.');
-  if(digital&&(typeof input.file!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(input.file)))throw RangeError('Attach the PDF or ZIP before publishing.');
+  if(digital&&!fields?.digitalUrl&&(typeof input.file!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(input.file)))throw RangeError('Attach the PDF or ZIP before publishing.');
   const listing={kind:digital?'digital':'physical',title:within(fields?.title,100),variant:within(fields?.variant,80),price:within(fields?.price,12),
-    licence:within(fields?.licence,600),support:within(fields?.support,120),fileName:within(fields?.fileName,160),digitalFileId:draft,
+    licence:within(fields?.licence,600),support:within(fields?.support,120),fileName:within(fields?.fileName,160),digitalUrl:within(fields?.digitalUrl,2048),digitalFileId:draft,
     stock:within(fields?.stock,6),delivery:within(fields?.delivery,12),coverage:within(fields?.coverage,80),deliveryState:within(fields?.deliveryState,32),
     higherShare:['on','off'].includes(fields?.higherShare)?fields.higherShare:'',
     profitSharing:fields?.profitSharing==='on'?'on':'',sharedMargin:within(fields?.sharedMargin,12),
@@ -81,7 +81,9 @@ export function digitalCatalogue(db){
   const photo=within(fields?.photo,150000);
   if(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/.test(photo))details.photo=photo;
   let declaredStock=null;
-  if(digital){
+  if(digital&&listing.digitalUrl){
+   Object.assign(details,{licence:listing.licence,support:listing.support,format:'Link',digitalUrl:digitalDeliveryUrl(listing.digitalUrl)});
+  }else if(digital){
    bytes=Buffer.from(input.file,'base64');
    let inspected;
    try{inspected=await inspectDigitalFile(new File([bytes],listing.fileName));}
@@ -132,8 +134,14 @@ export function digitalCatalogue(db){
   const row=db.prepare('SELECT details,mime,file FROM catalogue_versions WHERE offer=? AND id=?').get(id,version);
   return row?.mime?{bytes:Buffer.from(row.file),mime:row.mime,name:JSON.parse(row.details).fileName}:null;
  }
+ function deliveryFor(id,version){
+  const row=db.prepare('SELECT details,mime FROM catalogue_versions WHERE offer=? AND id=?').get(id,version);
+  if(!row)return null;
+  const url=digitalDeliveryUrl(JSON.parse(row.details).digitalUrl);
+  return url?{url}:row.mime?{file:true}:null;
+ }
  function consumeStock(id,quantity){
   return Boolean(db.prepare('UPDATE catalogue_entries SET stock_remaining=stock_remaining-? WHERE id=? AND published=1 AND stock_remaining>=?').run(quantity,id,quantity).changes);
  }
- return {live,byId,byVendor,publish,withdraw,fileFor,consumeStock,saveDeliveryRates};
+ return {live,byId,byVendor,publish,withdraw,fileFor,deliveryFor,consumeStock,saveDeliveryRates};
 }

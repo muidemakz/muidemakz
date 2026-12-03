@@ -14,9 +14,11 @@ function digitFields(){
  const cells=Array.from({length:6},(_,i)=>'<input id="verification-code'+(i?'-'+(i+1):'')+'" data-code-digit aria-label="Digit '+(i+1)+' of 6" inputmode="numeric" autocomplete="'+(i?'off':'one-time-code')+'" maxlength="'+(i?1:6)+'" aria-describedby="verification-code-error">');
  return '<div class="entry-code-cells" role="group" aria-label="Verification code">'+cells.join('')+'</div>';
 }
-export function verificationCodeBody(challenge,destination,{split=false}={}){
+export const verificationCodeInstruction=destination=>`Enter the six digit code for <strong>${esc(destination)}</strong>.`;
 
- return `<p>Enter the six digit code for <strong>${esc(destination)}</strong>.</p>
+export function verificationCodeBody(challenge,destination,{split=false,showInstruction=true}={}){
+
+ return `${showInstruction?'<p>'+verificationCodeInstruction(destination)+'</p>':''}
   <aside class="entry-preview-code"><strong>Preview code</strong><p>Messages are simulated. Use this code to test verification.</p><output data-preview-code>${challenge.value}</output></aside>
   <form id="verification-code-form" class="verification-code-form" novalidate><div class="entry-field"><label for="verification-code">Verification code</label>
   ${split?digitFields():'<input id="verification-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="verification-code-error" required>'}</div>

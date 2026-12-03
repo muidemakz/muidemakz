@@ -1,8 +1,17 @@
 import {RULES} from './model.mjs';
 export const AVATARS=[{id:'lion',label:'Lion',emoji:'🦁'},{id:'fox',label:'Fox',emoji:'🦊'},{id:'cat',label:'Cat',emoji:'🐱'},{id:'panda',label:'Panda',emoji:'🐼'},{id:'koala',label:'Koala',emoji:'🐨'},{id:'frog',label:'Frog',emoji:'🐸'},{id:'owl',label:'Owl',emoji:'🦉'},{id:'penguin',label:'Penguin',emoji:'🐧'},{id:'bear',label:'Bear',emoji:'🐻'},{id:'rabbit',label:'Rabbit',emoji:'🐰'}];
 export const PROFILE_STORE='kamso-profile-v1';
-export const defaultProfile=()=>({avatar:'',name:'Tunde Adeyemi',username:'Tunde',email:'tunde@example.com',phone:RULES.phone,tier:1,theme:'light',hideBalance:false,paymentUpdates:true,productNews:false});
-function restoreLegacyProfile(raw){try{const p=JSON.parse(raw)||{},d=defaultProfile();return {...d,avatar:typeof p.avatar==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(p.avatar)&&p.avatar.length<2000000?p.avatar:p.avatar?.kind==='emoji'&&AVATARS.some(a=>a.id===p.avatar.id)?{kind:'emoji',id:p.avatar.id}:'',name:d.name,username:typeof p.username==='string'&&/^[a-zA-Z0-9._]{2,24}$/.test(p.username)?p.username:typeof p.name==='string'&&/^[a-zA-Z0-9._]{2,24}$/.test(p.name)?p.name:d.username,tier:[1,2,3].includes(p.tier)?p.tier:1,theme:p.theme==='dark'?'dark':'light',...Object.fromEntries(['hideBalance','paymentUpdates','productNews'].map(key=>[key,typeof p[key]==='boolean'?p[key]:d[key]]))};}catch{return defaultProfile();}}
+export function maskContactEmail(email){
+ const [name,domain]=String(email||'').split('@');
+ return name&&domain?name[0]+'•••@'+domain:'Not added';
+}
+export function maskContactPhone(phone){
+ const digits=String(phone||'').replace(/\D/g,'');
+ return digits.length>=7?(String(phone).startsWith('+234')?'+234 ':'')+'••• ••• '+digits.slice(-4):'Not added';
+}
+export const notificationDefaults={paymentUpdates:true,orderUpdates:true,rewardUpdates:true};
+export const defaultProfile=()=>({avatar:'',name:'Tunde Adeyemi',username:'Tunde',email:'tunde@example.com',phone:RULES.phone,tier:1,theme:'light',hideBalance:false,...notificationDefaults,productNews:false});
+function restoreLegacyProfile(raw){try{const p=JSON.parse(raw)||{},d=defaultProfile();return {...d,avatar:typeof p.avatar==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(p.avatar)&&p.avatar.length<2000000?p.avatar:p.avatar?.kind==='emoji'&&AVATARS.some(a=>a.id===p.avatar.id)?{kind:'emoji',id:p.avatar.id}:'',name:d.name,username:typeof p.username==='string'&&/^[a-zA-Z0-9._]{2,24}$/.test(p.username)?p.username:typeof p.name==='string'&&/^[a-zA-Z0-9._]{2,24}$/.test(p.name)?p.name:d.username,tier:[1,2,3].includes(p.tier)?p.tier:1,theme:p.theme==='dark'?'dark':'light',...Object.fromEntries(['hideBalance',...Object.keys(notificationDefaults),'productNews'].map(key=>[key,typeof p[key]==='boolean'?p[key]:d[key]]))};}catch{return defaultProfile();}}
 export function restoreProfile(raw,account){
  const saved=restoreLegacyProfile(raw);
  if(!account)return saved;
@@ -10,7 +19,8 @@ export function restoreProfile(raw,account){
  try{stored=JSON.parse(raw);}catch{}
  const same=stored?.accountPhone===account.phone||Boolean(account.email&&stored?.accountEmail===account.email);
  const username=same&&/^[a-zA-Z0-9._]{2,24}$/.test(stored?.username||'')?stored.username:'Newcomer';
- return {...saved,...account,accountEmail:account.email,accountPhone:account.phone,username,tier:same?saved.tier:1,usernamePromptDone:same&&stored?.usernamePromptDone===true};
+ const residentialAddress=typeof account.residentialAddress==='string'?account.residentialAddress.trim().slice(0,300):'';
+ return {...saved,...account,residentialAddress,accountEmail:account.email,accountPhone:account.phone,username,tier:same?saved.tier:1,usernamePromptDone:same&&stored?.usernamePromptDone===true};
 }
 export const initials=name=>name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
 export const TIERS=[

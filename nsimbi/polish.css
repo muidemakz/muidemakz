@@ -36,14 +36,6 @@
 .resume-task.resume-improved{min-height:54px;padding:9px 12px;border-radius:16px}
 .resume-task strong{font-size:12.5px}
 .resume-task small{font-size:10.5px}
-.compose-area{padding:2px 12px max(4px,env(safe-area-inset-bottom))}
-.suggestions{gap:6px;margin-bottom:6px;padding:1px 1px 2px}
-.suggestion-chip{min-height:34px;padding:6px 11px;font-size:11.5px;gap:5px;border-radius:99px}
-.suggestion-chip svg{width:13px;height:13px}
-.composer{padding:6px 6px 6px 14px;border-radius:22px}
-.composer textarea{min-height:38px;height:38px;padding:6px 0;font-size:15px;line-height:22px}
-.composer-tool{width:36px;height:36px}
-.dictation-button{width:36px;height:36px}
 .send{width:40px;height:40px}
 .send svg{width:20px;height:20px}
 .wallet-link{min-height:26px;font-size:10px}
@@ -60,17 +52,9 @@
 /* ---------- Activity (transactions) page ---------- */
 .transaction-page.activity,.transactions-page.activity{padding:calc(10px + env(safe-area-inset-top)) 16px 26px;background:var(--canvas)}
 .activity-search-row{display:flex;align-items:center;gap:8px}
-.activity-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0 12px;min-height:44px;border:1px solid transparent;border-radius:99px;background:var(--soft)}
-.activity-search>svg{width:16px;height:16px;color:var(--muted);flex-shrink:0}
-.activity-search input{flex:1;min-width:0;height:42px;border:0;background:transparent;font-size:14px;color:var(--ink);outline:none}
-.activity-search input::placeholder{color:var(--muted);opacity:1}
-.activity-search button{display:grid;place-items:center;width:30px;height:40px;color:var(--muted)}
-.activity-search button[hidden]{display:none}
-.activity-search button svg{width:15px;height:15px}
-.activity-search:focus-within{outline:0;border-color:var(--field-border)}
-.activity-filter{position:relative;display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:50%;background:var(--soft);color:var(--ink)}
+.activity-filter{position:relative;display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:50%;border:0;background:var(--tint);color:var(--ink)}
 .activity-filter svg{width:18px;height:18px}
-.activity-filter.has-filters{background:var(--ink);color:var(--surface)}
+.activity-filter.has-filters{background:var(--tint);color:var(--action)}
 .activity-filter-count{position:absolute;top:-2px;right:-2px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--action);color:var(--on-action);font-size:9px;font-weight:700}
 .activity-tabs{display:flex;gap:6px;margin:12px 0 2px;overflow-x:auto;scrollbar-width:none}
 .activity-tabs::-webkit-scrollbar{display:none}

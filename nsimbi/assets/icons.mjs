@@ -10,3 +10,11 @@ icons.Calendar = [
   ['rect', {x:3,y:5,width:18,height:16,rx:3}],
   ['path', {d:'M7 3v4m10-4v4M3 10h18m-14 4h2m2 0h2m2 0h2m-10 3h2m2 0h2'}]
 ];
+
+
+icons.Trash2 = [
+  ['path', {d:'M3 6h18'}],
+  ['path', {d:'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'}],
+  ['path', {d:'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'}],
+  ['path', {d:'M10 11v6m4-6v6'}]
+];

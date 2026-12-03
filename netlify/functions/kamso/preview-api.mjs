@@ -2,9 +2,10 @@ import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createShopService} from './shop-service.mjs';
+import {logoRequestLimit} from './storefront-brand.mjs';
 
 const base='/nsimbi/api/';
-const routes=new Set(['shop','catalogue','orders','campaign','smart-earn','vendor-preview','fulfillment']);
+const routes=new Set(['shop','shop-brand','catalogue','orders','campaign','smart-earn','vendor-preview','fulfillment']);
 const key='shops.sqlite';
 const json=(body,status)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export function createPreviewAPI(store){
@@ -14,15 +15,16 @@ export function createPreviewAPI(store){
     const route=url.pathname.startsWith(base)?url.pathname.slice(base.length):'';
     if(!routes.has(route))return json({error:'Not found'},404);
     if(!['GET','POST'].includes(request.method))return json({error:'Method unavailable'},405);
-    const writing=request.method==='POST';
-    if(writing&&(request.headers.get('origin')!==origin||!request.headers.get('content-type')?.startsWith('application/json'))){
+    const posting=request.method==='POST';
+    const writing=posting||route==='shop'&&url.searchParams.has('link');
+    if(posting&&(request.headers.get('origin')!==origin||!request.headers.get('content-type')?.startsWith('application/json'))){
       return json({error:'Request unavailable'},403);
     }
     let body='';
-    if(writing&&request.body){
+    if(posting&&request.body){
       for await(const chunk of request.body.pipeThrough(new TextDecoderStream())){
         body+=chunk;
-        if(body.length>(route==='catalogue'?14*1024*1024:route==='fulfillment'?3*1024*1024:4096))return json({error:'Request is too large'},413);
+        if(body.length>(route==='shop-brand'?logoRequestLimit:route==='catalogue'?14*1024*1024:route==='fulfillment'?3*1024*1024:4096))return json({error:'Request is too large'},413);
       }
     }
     const req={method:request.method,headers:Object.fromEntries(request.headers),async *[Symbol.asyncIterator](){yield body;}};

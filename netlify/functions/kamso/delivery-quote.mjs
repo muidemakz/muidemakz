@@ -44,3 +44,12 @@ export function deliveryCoverage(item) {
   }
   return [...states].map(([state,{regions,whole}])=>whole?state+' (statewide)':state+' ('+[...regions].join(', ')+')').join(' · ');
 }
+
+export function checkoutGroups(items, promotion, vendorFor) {
+  return [...Map.groupBy(items,item=>item.kind==='digital'||item.id===promotion
+    ? 'item:'+item.id : 'vendor:'+vendorFor(item)).values()];
+}
+export function checkoutDelivery(groups, location) {
+  const fees=groups.map(group=>quoteDelivery(group,location));
+  return fees.includes(null)?null:fees.reduce((sum,fee)=>sum+fee,0);
+}

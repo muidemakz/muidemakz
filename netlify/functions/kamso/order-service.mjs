@@ -1,25 +1,29 @@
 import {customerSummaries} from './customer-summary.mjs';
 import {regionsByState} from './delivery-regions.mjs';
-import {deliveryLocations,quoteDelivery,readDeliveryLocation} from './delivery-quote.mjs';
+import {checkoutGroups,deliveryLocations,quoteDelivery,readDeliveryLocation} from './delivery-quote.mjs';
 import {randomUUID} from 'node:crypto';
 import {offerById, validShopPrice, hasProfitSharing, campaignSplit, CAMPAIGN_FEE, MAX_CAMPAIGN_CREDITS} from './shop-pricing.mjs';
-import {fulfillmentChoices,orderStatus,returnLabels} from './order-status.mjs';
+import {fulfillmentChoices,orderStatus,returnLabels,supportIssueLabels,supportTransitions} from './order-status.mjs';
+
+import {buyerVendorNumbers,privateBuyerReceipt} from './buyer-privacy.mjs';
 
 const day = 86400000;
+
 const invalid = (message,code) => { throw Object.assign(new RangeError(message),{code}); };
 const receipt = order => ({
-  id:order.id, vendor:order.vendor, total:order.totalKobo / 100, paid:order.paid,
+  id:order.id, ...(order.reseller?.name?{storeName:order.reseller.name}:{}), total:order.totalKobo / 100, paid:order.paid,
   returnUntil:order.returnUntil,
   lines:order.lines.map(({id,title,quantity,unitKobo})=>({id,title,quantity,unitKobo})),
-  deliveryKobo:order.deliveryKobo,fulfillment:order.fulfillment,trackingKey:order.trackingKey,returnRequest:order.returnRequest,digital:Boolean(order.digitalProduct)
+  buyer:order.buyer,paymentMethod:order.paymentMethod,deliveryKobo:order.deliveryKobo,fulfillment:order.fulfillment,trackingKey:order.trackingKey,...(order.returnRequest?{returnRequest:order.returnRequest}:{}),digital:Boolean(order.digitalProduct)
 });
 const shortText=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 
-export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerById, consumeStock=()=>true) {
+export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerById, consumeStock=()=>true, orderLinks) {
   db.exec(`CREATE TABLE IF NOT EXISTS campaigns (
     id TEXT PRIMARY KEY, shop TEXT, product TEXT, started INTEGER, ends INTEGER, units INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY, attempt TEXT UNIQUE, request TEXT, shop TEXT, vendor TEXT, record TEXT);
+    CREATE TABLE IF NOT EXISTS checkout_payments (attempt TEXT PRIMARY KEY, request TEXT NOT NULL, receipt TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS earn_credits (owner TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, welcomed INTEGER NOT NULL DEFAULT 0, last_day TEXT NOT NULL DEFAULT '');`);
   const campaignColumns=new Set(db.prepare('PRAGMA table_info(campaigns)').all().map(column=>column.name));
   for(const [column,definition] of [['fee_percent','INTEGER NOT NULL DEFAULT 25'],['status',"TEXT NOT NULL DEFAULT 'active'"],['extended','INTEGER NOT NULL DEFAULT 0'],['offer_version',"TEXT NOT NULL DEFAULT ''"]]){
@@ -90,9 +94,9 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if (!c || c.status!=='active' || c.ends<=clock()) return null;
     const shop=getShop('reseller',c.shop);
     const offer=lookup(c.product)&&lookup(c.product,c.offer_version);
-    return shop?.items.includes(c.product)&&offer&&(offer.version||'')===(lookup(c.product)?.version||'')?{type:'campaign',id,name:shop.name,items:[c.product],offers:[offer]}:null;
+    return shop?.items.includes(c.product)&&offer&&(offer.version||'')===(lookup(c.product)?.version||'')?{type:'campaign',id,name:shop.name,resellerShopId:c.shop,items:[c.product],offers:[offer]}:null;
   }
-  function place(input) {
+  function place(input, nested=false) {
     if (!input || !/^[a-f0-9-]{36}$/i.test(input.attempt || '') ||
         !['reseller','vendor','campaign'].includes(input.type) || typeof input.id!=='string' ||
         !input.cart || Array.isArray(input.cart) || typeof input.cart!=='object') invalid('Review your order and try again.');
@@ -102,25 +106,59 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     });
     if (!lines.length) invalid('Your cart is empty.');
     const cartKey=[input.type,input.id,lines.map(l=>[l.id,l.quantity])];
+    if(input.orderLink)cartKey.push(input.orderLink);
     const reviewed=lines.map(l=>input.prices?.[l.id]);
     const versions=lines.map(line=>input.versions?.[line.id]);
     const fingerprint=JSON.stringify(versions.some(Boolean)?[...cartKey,reviewed,versions]:[...cartKey,reviewed]);
     const deliveryLocation=shortText(input.deliveryLocation,160);
     const paymentFingerprint=deliveryLocation?JSON.stringify([fingerprint,deliveryLocation,input.deliveryQuote]):fingerprint;
-    db.exec('BEGIN IMMEDIATE');
+    if(!nested)db.exec('BEGIN IMMEDIATE');
     try {
+      const checkout=db.prepare('SELECT request,receipt FROM checkout_payments WHERE attempt=?').get(input.attempt);
+      if(checkout){
+        if(checkout.request!==paymentFingerprint)invalid('This payment attempt belongs to another cart.');
+        if(!nested)db.exec('COMMIT');
+        return privateBuyerReceipt(JSON.parse(checkout.receipt));
+      }
       const previous=db.prepare('SELECT request,record FROM orders WHERE attempt=?').get(input.attempt);
       if (previous) {
         if (previous.request!==paymentFingerprint && previous.request!==JSON.stringify(cartKey)) invalid('This payment attempt belongs to another cart.');
-        db.exec('COMMIT');
+        if(!nested)db.exec('COMMIT');
         return receipt(JSON.parse(previous.record));
+      }
+      if(!nested&&input.orderLink){
+        if(!orderLinks)invalid('This order link is unavailable.');
+        orderLinks.check(input);
       }
       const shop=input.type==='campaign' ? campaignShop(input.id) : getShop(input.type,input.id);
       const promo=shop?.promotion;
       const includesPromo=promo&&lines.some(line=>line.id===promo.product);
-      if(includesPromo&&lines.length!==1)invalid('Check out the Smart Earn offer separately to use its campaign price.','cart_changed');
       const c=input.type==='campaign'?campaign(input.id):includesPromo?promo:null;
       if (!shop || lines.some(l=>!shop.items.includes(l.id))) invalid('An item or campaign is no longer available. Review your cart.','cart_changed');
+      if(!nested&&lines.length>1){
+        const selected=lines.map(line=>lookup(line.id));
+        if(selected.some(offer=>!offer))invalid('This listing is unavailable.','cart_changed');
+        const supplierFor=offer=>offer.vendorId||Object.keys(vendors).find(key=>vendors[key].items.includes(offer.id));
+        const groups=checkoutGroups(selected,promo?.product,supplierFor);
+        if(groups.length>1){
+          const vendorNumbers=buyerVendorNumbers(groups,group=>supplierFor(group[0]));
+          const orders=groups.map((group,index)=>{
+            const ids=new Set(group.map(offer=>offer.id));
+            const cart=Object.fromEntries(lines.filter(line=>ids.has(line.id)).map(line=>[line.id,line.quantity]));
+            const part=place({...input,attempt:randomUUID(),cart,deliveryQuote:quoteDelivery(group,deliveryLocation)},true);
+            return vendorNumbers[index]?{...part,vendorNumber:vendorNumbers[index]}:part;
+          });
+          const deliveryKobo=orders.reduce((sum,order)=>sum+order.deliveryKobo,0);
+          if(deliveryLocation&&input.deliveryQuote!==deliveryKobo)invalid('The delivery fee changed. Review your order again.','cart_changed');
+          const combined={id:randomUUID(),...(input.type==='vendor'?{}:{storeName:shop.name}),orders,lines:orders.flatMap(order=>order.lines),paid:orders[0].paid,
+            total:orders.reduce((sum,order)=>sum+Math.round(order.total*100),0)/100,deliveryKobo,
+            buyer:orders.find(order=>!order.digital)?.buyer||orders[0].buyer,paymentMethod:orders[0].paymentMethod};
+          db.prepare('INSERT INTO checkout_payments VALUES(?,?,?)').run(input.attempt,paymentFingerprint,JSON.stringify(combined));
+          if(input.orderLink)orderLinks.pay(input.orderLink,combined.paid);
+          db.exec('COMMIT');
+          return combined;
+        }
+      }
       const cartOffers=new Map(lines.map(line=>[line.id,lookup(line.id,c?.offer_version)]));
       if([...cartOffers.values()].some(offer=>!offer))invalid('This listing is unavailable.','cart_changed');
       for(const line of lines){
@@ -130,7 +168,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       }
       const first=cartOffers.get(lines[0].id);
       const digital=[...cartOffers.values()].some(offer=>offer.kind==='digital');
-      if(digital&&(lines.length!==1||lines[0].quantity!==1||first.kind!=='digital'))invalid('Buy one digital download per order.');
+      if(digital&&(lines.length!==1||first.kind!=='digital'))invalid('Digital files require separate fulfilment orders.');
       const demoVendor=Object.entries(vendors).find(([,v])=>lines.every(l=>v.items.includes(l.id)));
       const vendorId=first.vendorId||demoVendor?.[0];
       if(!vendorId||[...cartOffers].some(([id,offer])=>(offer.vendorId||Object.keys(vendors).find(key=>vendors[key].items.includes(id)))!==vendorId))invalid('Each order must contain products from one vendor.');
@@ -151,12 +189,12 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       const deliveryKobo=quoteDelivery([...cartOffers.values()],deliveryLocation);
       const [state,region]=readDeliveryLocation(deliveryLocation);
       const location=Object.hasOwn(regionsByState,state)&&regionsByState[state].includes(region)?{state,region}:deliveryLocations([...cartOffers.values()]).find(([key])=>key===deliveryLocation)?.[1];
-      if(deliveryKobo===null || (deliveryLocation && !location))invalid('Choose a delivery location served by every item in your cart.','cart_changed');
+      if(deliveryKobo===null || (!digital && deliveryLocation && !location))invalid('Choose a delivery location served by every item in your cart.','cart_changed');
       if(deliveryLocation && input.deliveryQuote!==deliveryKobo)invalid('The delivery fee changed. Review your order again.','cart_changed');
       const paid=clock();
       const order={id:randomUUID(),channel:c?'campaign':input.type,sourceId:c?.id||input.id,vendor:first.vendorName||(shop.vendorAccount?shop.name:demoVendor[1].name),lines,paid,returnUntil:digital?null:paid+2*day,
         ...(digital?{digitalProduct:lines[0].id,digitalVersion:first.version||''}:{}),deliveryKobo,totalKobo:subtotal+deliveryKobo,split:null,feePolicy:'Direct vendor demo sale',
-        buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140),...(location?{deliveryLocation:[location.region,location.state].filter(Boolean).join(', ')}: {})},
+        buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140),...(!digital&&location?{deliveryLocation:[location.region,location.state].filter(Boolean).join(', ')}: {})},
         paymentMethod:'Demo payment',trackingKey:randomUUID(),vendorAccount:first.vendorId||shop.vendorAccount||null,
         fulfillment:digital?{status:'delivered',events:[{status:'delivered',at:paid,source:'Kamso'}]}:{status:'awaiting-dispatch',events:[]}};
       const reseller=c?getShop('reseller',c.shop):input.type==='reseller'?shop:null;
@@ -178,9 +216,10 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
           invalid('Stock changed. Review the available quantities.','cart_changed');
       }
       db.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?)').run(order.id,input.attempt,paymentFingerprint,c?.shop || (input.type==='reseller'?shop.id:null),vendorId,JSON.stringify(order));
-      db.exec('COMMIT');
+      if(!nested&&input.orderLink)orderLinks.pay(input.orderLink,order.paid);
+      if(!nested)db.exec('COMMIT');
       return receipt(order);
-    } catch (e) {db.exec('ROLLBACK');throw e;}
+    } catch (e) {if(!nested)db.exec('ROLLBACK');throw e;}
   }
   function customers(owner){
     const id=ownerShop(owner)?.id;
@@ -188,13 +227,14 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     const rows=db.prepare('SELECT record FROM orders WHERE shop=?').all(id);
     return customerSummaries(rows.map(row=>JSON.parse(row.record)));
   }
-  function list(owner,role,vendorAccount) {
+  function list(owner,role,vendorAccount,{grouped=false}={}) {
     if(role==='vendor'&&!vendorAccount)return [];
     const sql=role==='vendor'?"SELECT record FROM orders WHERE json_extract(record,'$.vendorAccount')=?":'SELECT record FROM orders WHERE shop=?';
     const scope=role==='vendor'?vendorAccount:ownerShop(owner)?.id || '';
-    return db.prepare(sql+' ORDER BY rowid DESC').all(scope).map(r=>{
+    const orders=db.prepare(sql+' ORDER BY rowid DESC').all(scope).map(r=>{
       const {trackingKey,vendorAccount,buyer,supportTicket,supportDescription,supportAttachments,sellerSupport,...publicOrder}=JSON.parse(r.record);
-      const result={...publicOrder,sellerSupportTicket:sellerSupport?.[role]?.ticket,buyer:role==='vendor'?buyer:buyer?.name?{name:buyer.name}:undefined};
+      const resellerBuyer=buyer&&{name:buyer.name,phone:buyer.phone,email:buyer.email};
+      const result={...publicOrder,sellerSupportTicket:sellerSupport?.[role]?.ticket,buyer:role==='vendor'?buyer:resellerBuyer};
       if(role==='vendor'&&result.channel!=='vendor'){
         const vendorKobo=result.split?.vendorKobo;
         result.totalKobo=vendorKobo??null;
@@ -204,6 +244,25 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       }
       return result;
     });
+    if(!grouped||!orders.length)return orders;
+    const partsById=new Map(orders.map(order=>[order.id,order]));
+    const groupedByPart=new Map();
+    const checkouts=db.prepare(`SELECT json_extract(receipt,'$.id') AS id, json_extract(receipt,'$.orders') AS parts
+      FROM checkout_payments WHERE json_type(receipt,'$.orders')='array'`).all();
+    for(const checkout of checkouts){
+      const parts=JSON.parse(checkout.parts).map(part=>partsById.get(part.id)).filter(Boolean);
+      if(!parts.length)continue;
+      const statuses=parts.map(orderStatus);
+      const open=statuses.find(status=>status==='delivery-issue')||statuses.find(status=>status==='in-transit')||statuses.find(status=>status==='awaiting-dispatch');
+      const status=open||(statuses.includes('delivered')?'delivered':'cancelled');
+      const summary={id:checkout.id,parts,channel:parts.some(part=>part.channel==='reseller')?'reseller':parts[0].channel,
+        paid:parts[0].paid,buyer:parts.find(part=>!part.digitalProduct)?.buyer||parts[0].buyer,
+        paymentMethod:parts[0].paymentMethod,deliveryKobo:parts.reduce((sum,part)=>sum+(part.deliveryKobo??0),0),
+        totalKobo:parts.every(part=>Number.isInteger(part.totalKobo))?parts.reduce((sum,part)=>sum+part.totalKobo,0):null,
+        lines:parts.flatMap(part=>part.lines),fulfillment:{status}};
+      for(const part of parts)groupedByPart.set(part.id,summary);
+    }
+    return [...new Set(orders.map(order=>groupedByPart.get(order.id)||order))];
   }
   function updateFulfillment(vendorAccount,input) {
     const id=shortText(input?.id,36),status=shortText(input?.status,24);
@@ -261,10 +320,14 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
   function requestSupport(input) {
     const row=buyerOrder(input);
     const order=JSON.parse(row.record);
-    if(order.supportTicket)return order.supportTicket;
+    const previousTicket=order.supportTicket;
+    if(previousTicket&&!(input.reopen===true&&previousTicket.status==='Resolved'))return previousTicket;
     const category=shortText(input.category,24),description=shortText(input.description,500);
-    if(!['delivery','payment','refund','product','other'].includes(category)||!description)invalid('Choose an issue and enter a description.');
-    order.supportTicket={reference:'SUP-'+row.id,status:'Open',category,at:clock()};
+    if(!Object.hasOwn(supportIssueLabels,category)||!description)invalid('Choose an issue and enter a description.');
+    const at=clock();
+    order.supportTicket=previousTicket?{...previousTicket,status:'Open',category,updatedAt:at,
+      events:[...(previousTicket.events||[]),{status:'Open',previousStatus:'Resolved',at,source:'Buyer',note:'The buyer reopened this ticket.'}]}:
+      {reference:'SUP-'+row.id,status:'Open',category,at};
     const attachments=input.attachments??[];
     if(!Array.isArray(attachments)||attachments.length>5||attachments.some(file=>{
       if(!file||typeof file.name!=='string'||typeof file.data!=='string'||file.data.length>546136||!/^[A-Za-z0-9+/]+={0,2}$/.test(file.data))return true;
@@ -280,6 +343,42 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!saved.changes)invalid('The order changed. Reopen tracking and try again.');
     return order.supportTicket;
   }
+  function supportCases({query='',status='',offset=0}={}) {
+    if(status&&!Object.hasOwn(supportTransitions,status))invalid('Unknown ticket status.');
+    const search=shortText(query,100).toLowerCase();
+    const start=Math.max(0,Math.min(100000,Number.parseInt(offset,10)||0));
+    const rows=db.prepare(`SELECT record FROM orders
+      WHERE json_type(record,'$.supportTicket')='object'
+      AND (?='' OR json_extract(record,'$.supportTicket.status')=?)
+      AND (?='' OR instr(lower(id || ' ' || coalesce(json_extract(record,'$.vendor'),'') || ' ' ||
+        coalesce(json_extract(record,'$.supportTicket.reference'),'')),?)>0)
+      ORDER BY coalesce(json_extract(record,'$.supportTicket.updatedAt'),json_extract(record,'$.supportTicket.at')) DESC, id
+      LIMIT 26 OFFSET ?`).all(status,status,search,search,start);
+    return {cases:rows.slice(0,25).map(({record})=>{
+      const {id,vendor,lines,supportTicket,supportDescription,supportAttachments}=JSON.parse(record);
+      return {order:id,vendor,items:lines.map(({title,quantity})=>({title,quantity})),
+        ticket:supportTicket,description:supportDescription,attachmentCount:supportAttachments?.length||0};
+    }),next:rows.length>25?start+25:null};
+  }
+  function updateSupportCase(input) {
+    const id=shortText(input?.order,36);
+    const row=db.prepare('SELECT record FROM orders WHERE id=?').get(id);
+    const order=row&&JSON.parse(row.record);
+    const ticket=order?.supportTicket;
+    if(!ticket)invalid('Support ticket unavailable.');
+    const events=ticket.events||[];
+    if(input.revision!==events.length)invalid('This ticket changed. Refresh it before saving.');
+    if(!Object.hasOwn(supportTransitions,ticket.status)||!supportTransitions[ticket.status].includes(input.status))
+      invalid('This status does not follow the current ticket status.');
+    const note=shortText(input.note,500);
+    if(!note)invalid('Write an update for the buyer.');
+    const at=clock();
+    order.supportTicket={...ticket,status:input.status,updatedAt:at,
+      events:[...events,{status:input.status,previousStatus:ticket.status,note,at,source:'Kamso support'}]};
+    const saved=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),id,row.record);
+    if(!saved.changes)invalid('This ticket changed. Refresh it before saving.');
+    return order.supportTicket;
+  }
   function sellerSupport(owner,vendorAccount,input){
     const role=input?.role,id=shortText(input?.id,36);
     const scope=role==='vendor'?vendorAccount:role==='reseller'?ownerShop(owner)?.id:null;
@@ -289,7 +388,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!row)invalid('Order unavailable.');
     const order=JSON.parse(row.record);
     const category=shortText(input.category,24),description=shortText(input.description,500);
-    if(!['delivery','payment','refund','product','other'].includes(category)||!description)invalid('Choose an issue and describe what happened.');
+    if(!Object.hasOwn(supportIssueLabels,category)||!description)invalid('Choose an issue and describe what happened.');
     order.sellerSupport??={};
     if(order.sellerSupport[role])return order.sellerSupport[role].ticket;
     const ticket={reference:'SUP-'+randomUUID(),status:'Open',category,at:clock()};
@@ -321,5 +420,5 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     if(!result.changes)invalid('The order changed. Reopen tracking and try again.');
     return order.returnRequest;
   }
-  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,customers,updateFulfillment,tracking,digitalDownload,requestReturn,requestSupport,sellerSupport,acknowledgeReturn,decideReturn};
+  return {place,start,active,campaignOverview,manageCampaign,campaignShop,list,customers,updateFulfillment,tracking,digitalDownload,requestReturn,requestSupport,supportCases,updateSupportCase,sellerSupport,acknowledgeReturn,decideReturn};
 }

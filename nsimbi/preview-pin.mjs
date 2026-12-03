@@ -12,5 +12,6 @@ function readPin(){
 }
 export const hasPreviewPin=()=>Boolean(readPin());
 export async function verifyPreviewPin(pin){
- return /^\d{4}$/.test(pin)&&await matchesPreviewSecret(pin,readPin());
+ const stored=readPin();
+ return Boolean(stored)&&/^\d{4}$/.test(pin)&&await matchesPreviewSecret(pin,stored);
 }

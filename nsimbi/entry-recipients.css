@@ -147,6 +147,23 @@
 .signup-username-welcome img{display:block;width:min(100%,220px);height:132px;object-fit:contain}
 .signup-username-welcome h3{margin:3px 0 0;font-size:20px;color:var(--ink);letter-spacing:-.04em}
 .signup-username-welcome p{margin:0 0 3px;font-size:13px;color:var(--muted);line-height:1.5}
+.entry-offer .sheet-body{gap:16px}
+.offer-copy{display:grid;justify-items:center;text-align:center;gap:9px}
+.offer-copy h2{margin:0;font-size:24px;letter-spacing:-.04em;color:var(--ink)}
+.offer-copy p{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+.offer-hero{position:relative;width:150px;height:100px;margin:0 auto 2px}
+.offer-hero-ring{position:absolute;inset:12px 30px;display:grid;place-items:center;border-radius:30px;background:var(--tint);color:var(--ink)}
+.offer-hero-ring svg{width:44px;height:44px}
+.offer-hero-chip{position:absolute;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--surface);box-shadow:0 8px 18px rgba(20,27,94,.16);color:var(--action)}
+.offer-hero-chip svg{width:17px;height:17px}
+.offer-hero-chip-a{left:4px;top:8px}
+.offer-hero-chip-b{right:4px;bottom:6px}
+.offer-benefits{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.offer-benefits li{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.4;color:var(--ink)}
+.offer-benefits li span{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--tint);color:var(--action)}
+.offer-benefits li span svg{width:13px;height:13px}
+.offer-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.offer-footer .button{width:100%}
 
 .entry-identity-help{padding:12px 0;border-block:1px solid var(--line);font-size:14px}
 .entry-identity-help summary{font-weight:700;cursor:pointer}
@@ -155,7 +172,7 @@
 .entry-pattern .sign-in-intro{text-align:center}
 .entry-pattern .entry-mark{margin-inline:auto;margin-bottom:14px}
 .entry-pattern .entry-field,.entry-capture-tips{text-align:left}
-.entry-stage-details .sign-in-intro,.entry-stage-identity .sign-in-intro,.entry-stage-identity-photo .sign-in-intro,.entry-stage-passcode .sign-in-intro{flex:1;display:flex;flex-direction:column;padding-top:clamp(24px,8vh,76px)}
+.entry-stage-details .sign-in-intro,.entry-stage-identity .sign-in-intro,.entry-stage-identity-photo .sign-in-intro,.entry-stage-passcode .sign-in-intro,.entry-stage-signup-offers .sign-in-intro{flex:1;display:flex;flex-direction:column;padding-top:clamp(24px,8vh,76px)}
 .entry-pattern .entry-form{flex:1;display:flex;flex-direction:column}
 .entry-pattern .entry-form>.button{margin-top:auto;width:100%}
 .entry-phone{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -191,12 +208,12 @@
 .tour-mic-check{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .tour-mic-check p,.tour-mic-check [data-mic-status],.tour-mic-check [data-mic-transcript]{margin-top:6px}
 .tour-mic-check [data-mic-transcript]{color:var(--muted);overflow-wrap:anywhere}
-.biometric-choices .profile-row{position:relative;gap:12px;min-height:64px}
-.biometric-choices .profile-row input{position:absolute;left:12px;opacity:0}
-.biometric-check{display:grid;place-items:center;flex:0 0 22px;height:22px;border:1px solid var(--field-border);border-radius:7px;color:transparent}
-.biometric-check svg{width:16px;height:16px}
-.biometric-choices input:checked+.biometric-check{background:var(--action);border-color:var(--action);color:var(--on-action)}
-.biometric-choices .profile-row:has(:checked){background:var(--tint)}
+.biometric-choices .profile-row{position:relative;gap:12px;min-height:64px;padding-right:16px}
+.biometric-choices .profile-row input{position:absolute;left:12px;top:12px;width:1px;height:1px;opacity:0}
+.biometric-choices .profile-row .profile-row-copy{flex:1;min-width:0}
+.biometric-choices .profile-row .switch{margin-left:auto}
+.biometric-choices .profile-row:has(input:checked){background:var(--tint)}
+.biometric-choices .profile-row:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .earn-role-welcome{border-radius:18px;background:var(--tint);padding:14px 16px 16px}
 .earn-role-welcome h2{margin:0;font-size:24px;letter-spacing:-.04em}
 
@@ -223,3 +240,99 @@
 .recipient-type-choices .profile-row[aria-pressed='true']{background:var(--tint)}
 .recipient-type-radio{width:20px;height:20px;flex:none;border:1px solid var(--field-border);border-radius:50%}
 .recipient-type-choices [aria-pressed='true'] .recipient-type-radio{border:6px solid var(--action);background:var(--surface)}
+
+.tour-layer{position:fixed;inset:0;z-index:80}
+.tour-layer.tour-unanchored{background:rgba(12,15,46,.62)}
+.onboarding-setup-actions{display:flex;align-items:stretch;gap:8px}
+.onboarding-setup-actions .button{flex:1;min-width:0}
+.tour-hole{position:fixed;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(12,15,46,.62);outline:2px solid rgba(255,255,255,.62);outline-offset:0;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
+.tour-callout{position:fixed;top:0;left:0;width:min(360px,calc(100vw - 28px));display:grid;gap:9px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(12,15,46,.32);transition:transform .18s ease}
+.tour-callout:focus{outline:none}
+.tour-callout-head{display:flex;align-items:center;gap:9px}
+.tour-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--tint);color:var(--action)}
+.tour-icon svg{width:18px;height:18px}
+.tour-step{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tour-callout h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.03em}
+.tour-callout p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.tour-callout-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px}
+.tour-advance{display:flex;align-items:center;gap:8px}
+.tour-callout-actions .button{min-height:40px;padding-inline:14px;white-space:nowrap}
+@media (max-width:380px){
+ .tour-callout{padding:14px}
+ .tour-callout-actions{flex-wrap:wrap}
+ .tour-advance{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){
+ .tour-hole,.tour-callout{transition:none}
+}
+
+
+/* Inline email in chat */
+.chat-email-bubble{display:grid;gap:12px}
+.chat-email-form{display:grid;gap:10px;margin-top:10px}
+.chat-email-form .entry-field{margin:0}
+.chat-email-actions{display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.chat-email-actions .button{min-height:42px;justify-content:center}
+.chat-email-actions .button.primary{flex:1}
+.chat-email-actions .button.quiet{flex:0 0 auto}
+.chat-email-bubble .verification-code-form{gap:10px}
+.chat-email-bubble .entry-code-cells input{min-width:0;height:48px}
+.chat-email-success{padding:6px 4px}
+.chat-email-success h2{margin:6px 0 0;font-size:17px;line-height:1.25}
+.chat-email-success p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+.chat-email-success .success-badge{width:64px;height:64px;margin-bottom:6px}
+.chat-email-success .success-badge>svg{width:30px;height:30px}
+.email-paid-event{cursor:default}
+.email-paid-event .paid-copy{white-space:normal}
+.email-paid-event>svg:first-of-type{flex:none}
+.message.entering .email-paid-event>svg:first-of-type{animation:badge-pop var(--motion-base) var(--motion-spring) both}
+.form-field .select-trigger:disabled{opacity:.55;cursor:default}
+.bundle-offer-tabs{margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){.message.entering .email-paid-event>svg:first-of-type{animation:none}}
+
+.onboarding-setup-status{margin:12px 0 0;border:1px solid var(--line);border-radius:16px}
+.onboarding-setup-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 12px}
+.onboarding-setup-row + .onboarding-setup-row{border-top:1px solid var(--line)}
+.onboarding-setup-row dt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.onboarding-setup-status dd{margin:0;padding:4px 8px;border-radius:999px;background:var(--tint);color:var(--action);font-size:12px;font-weight:650;text-align:right}
+.onboarding-setup-note{margin:10px 0 0}
+
+.chat-product-row{width:100%;text-align:left}
+.chat-product-row img{width:36px;height:36px;object-fit:cover;border-radius:8px}
+.chat-product-preview-art img{width:100%;max-height:220px;object-fit:contain}
+
+.entry-phone .entry-country{align-self:stretch;background:var(--tint);border-radius:11px 0 0 11px}
+.bought-order-list{display:grid;gap:14px}
+.bought-order-date{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.bought-order-row{width:100%;text-align:left}
+.bought-order-row>strong{white-space:nowrap}
+
+.purchase-card .card-actions:has(>.button+.button)>.button:first-child{flex:0 0 auto}
+.purchase-card .card-actions:has(>.button+.button)>.button:last-child{flex:1}
+
+
+.onboarding-info-banner h2.welcome-bonus-amount{display:block;color:var(--ink);font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.15}
+
+.onboarding-info-banner h2{margin:0;font-size:24px;letter-spacing:-.04em}
+.confirmation-sheet-panel .onboarding-info-banner{gap:9px;margin:0}
+.confirmation-sheet-panel .onboarding-info-banner p{max-width:34ch;margin:0}
+.confirmation-sheet-details{display:grid;gap:5px;padding:12px 2px 0;color:var(--muted);font-size:13px;text-align:center}
+.confirmation-sheet-details p{margin:0}
+.confirmation-sheet-panel>.field-error{margin:10px 0 0}
+.confirmation-sheet-panel>.field-error:empty{margin:0}
+.onboarding-info-details{margin-block:18px}
+.onboarding-info-details h3{margin:0 0 14px}
+.onboarding-info-details ul{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.onboarding-info-details .credit-earn-row p{margin:3px 0 0}
+
+.onboarding-setup-status dd[data-status="complete"]{background:var(--success-bg);color:var(--success)}
+.onboarding-setup-status dd[data-status="pending"]{background:var(--warning-bg);color:var(--warning)}
+
+.verification-tier-groups{display:grid;gap:14px;align-self:stretch;text-align:start}
+.verification-tier-group.earn-requirements{margin:0}
+.verification-tier-group h3{margin:0;font-size:14px;font-weight:500;text-transform:uppercase}
+.verification-tier-group ol{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.earn-role-overview .verification-current-tier{padding:9px 15px;border-radius:999px;background:var(--tint);color:var(--action);font-size:17px}
+.page-header-trailing:has(.wallet-avatar){gap:8px;margin-inline-start:16px}
+.wallet-avatar{overflow:hidden;flex-shrink:0}
+.wallet-avatar>svg{width:22px;height:22px}

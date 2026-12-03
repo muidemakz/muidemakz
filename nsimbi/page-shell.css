@@ -59,18 +59,18 @@
 .wallet-view .wallet-hero{padding:0}
 .wallet-primary-actions{display:flex;gap:8px;margin-top:-8px}
 .wallet-primary-actions .button,
-.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-body>.button,.avatar-actions>.button,.share-format-options>.button,.attach-options>.button){
+.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-footer-controls>.button,.sheet-body>.button,.avatar-actions>.button,.share-format-options>.button,.attach-options>.button){
   gap:8px;padding:8px 14px;min-height:46px;border-radius:99px;font-size:14px;font-weight:700;
   line-height:1.2;white-space:nowrap;box-shadow:none;backdrop-filter:none;
 }
 .wallet-primary-actions .button{padding:10px 17px}
 .wallet-primary-actions svg{width:22px;height:22px}
 .wallet-primary-actions .button.wallet-primary,
-.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-body>.button):not(.quiet,.beneficiary-danger){
+.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-footer-controls>.button,.sheet-body>.button):not(.quiet,.beneficiary-danger){
   background:var(--action);color:var(--on-action);border:1px solid var(--action)
 }
 .wallet-primary-actions .button.wallet-secondary,
-.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button.quiet,.sheet-body>.button.quiet,.avatar-actions>.button.quiet,.share-format-options>.button.quiet,.attach-options>.button.quiet){
+.sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button.quiet,.sheet-footer-controls>.button.quiet,.sheet-body>.button.quiet,.avatar-actions>.button.quiet,.share-format-options>.button.quiet,.attach-options>.button.quiet){
   background:var(--surface);color:var(--ink);border:1px solid var(--action)
 }
 .sheet[data-sheet-surface="inset"] .sheet-footer>.button{flex:0 0 auto}
@@ -78,7 +78,7 @@
 .sheet[data-sheet-surface="inset"] .sheet-body>.button{align-self:flex-start}
 .sheet[data-sheet-kind="document-share"] .sheet-body>.button{align-self:center}
 @media(max-width:359px){
-  .sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-body>.button,.avatar-actions>.button,.share-format-options>.button,.attach-options>.button){
+  .sheet[data-sheet-surface="inset"] :is(.sheet-footer>.button,.sheet-footer-controls>.button,.sheet-body>.button,.avatar-actions>.button,.share-format-options>.button,.attach-options>.button){
     padding-inline:12px;font-size:12px
   }
 }
@@ -239,6 +239,13 @@
 .completed-payment>.icon-button svg,.skip-event>.icon-button svg{width:18px;height:18px}.skip-event>div{flex:1}
 .filled-highlight{border-radius:var(--radius);outline:2px solid color-mix(in srgb,var(--action) 35%,transparent);outline-offset:5px;transition:outline-color 200ms}
 .service-page>.service-body>.balance-control{align-self:flex-start;margin:0;padding:2px 6px 2px 2px}
+.send-preview-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.send-preview-balance>.balance-control.inline{margin:0;gap:6px}
+.send-preview-balance+.service-note{margin:-12px 0 0}
+.send-preview-tier{background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600}
+.send-preview-recipient{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.send-preview-recipient>div{display:grid;gap:4px}
+.send-preview-recipient small{color:var(--muted)}
 .pending-shortcuts>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pending-shortcuts .button{border:1px solid var(--line);min-height:36px;font-size:12px}
 .recipient-tabs.service-seg .button,.recipient-tabs.service-seg button{border-radius:99px;box-shadow:none;min-height:40px}.recipient-tabs.service-seg button.active{background:#141b5e;color:white}
 .recipient-choice>.button,.period-choices>.button{border-color:var(--field-border)}
@@ -285,6 +292,9 @@
 .floating-action-bar>.button{margin-inline-start:auto}
 .floating-action-bar .button.quiet{background:var(--tint);color:var(--action)}
 .payment-pin{display:grid;justify-items:center;gap:12px;text-align:center}
+.payment-pin-summary{justify-self:stretch;display:grid;gap:10px;padding:18px;border-radius:18px;background:var(--tint);text-align:start;overflow-wrap:anywhere}
+.payment-pin-summary span{color:var(--muted);font-size:12px;line-height:1.4;text-transform:uppercase}
+.payment-pin-summary strong{color:var(--ink);font-size:32px;line-height:1.1;font-weight:750}
 .payment-pin-dots{display:flex;gap:12px;align-items:center;min-height:20px}
 .payment-pin-dots i{width:12px;height:12px;border-radius:50%;border:1px solid var(--field-border);background:var(--soft);transition:background var(--motion-fast)}
 .payment-pin-dots[data-pin-count='1'] i:first-child,.payment-pin-dots[data-pin-count='2'] i:nth-child(-n+2),.payment-pin-dots[data-pin-count='3'] i:nth-child(-n+3),.payment-pin-dots[data-pin-count='4'] i{background:var(--action);border-color:var(--action)}
@@ -354,6 +364,41 @@ button[data-button-loading] { cursor: progress; opacity: 0.8; }
   animation: button-spinner-turn 0.7s linear infinite;
 }
 @keyframes button-spinner-turn { to { transform: rotate(1turn); } }
+.action-notice {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: max(76px, calc(env(safe-area-inset-top) + 60px));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 8px 24px #24163432;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  animation: action-notice-in 220ms cubic-bezier(.2,.8,.25,1) both;
+}
+.action-notice[data-exiting]{animation:action-notice-out 160ms ease-in both}
+@keyframes action-notice-in{
+  from{opacity:0;transform:translate(-50%,-14px)}
+  75%{opacity:1;transform:translate(-50%,2px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+@keyframes action-notice-out{
+  from{opacity:1;transform:translate(-50%,0)}
+  to{opacity:0;transform:translate(-50%,-10px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .action-notice,.action-notice[data-exiting]{animation:none}
+}
+.action-notice[data-error] { border-color: currentColor; }
+dialog > .action-notice { position: absolute; inset-block-start: 58px; }
 @media (prefers-reduced-motion: reduce) {
   .button-spinner { animation: none; }
 }

@@ -113,7 +113,8 @@
 .composer-tool svg{width:20px;height:20px}
 .suggestions.wrap{flex-wrap:wrap;justify-content:center;overflow:visible;gap:8px;margin-bottom:12px;padding:0}
 .suggestions.wrap .suggestion-chip{background:var(--tint);border-color:transparent;min-height:44px;padding:10px 16px;font-size:13px}
-.suggestions.wrap .suggestion-chip svg{color:var(--action)}.wallet-link{margin-top:2px}
+.suggestions.wrap .suggestion-chip svg{color:var(--action)}
+.wallet-link{margin-top:2px}
 
 .attach-options{display:grid;gap:10px;margin-bottom:12px}
 .attach-options .button{justify-content:flex-start;min-height:52px;border-radius:14px;gap:10px;padding:0 16px}
@@ -1344,3 +1345,11 @@ html,body{overscroll-behavior:none}
 [data-theme=dark] .queue-pill.selected{border-color:var(--action);background:rgba(34,30,46,.85)}
 
 @keyframes skeleton-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.activity-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0 12px;min-height:44px;border:1px solid transparent;border-radius:99px;background:var(--soft)}
+.activity-search>svg{width:16px;height:16px;color:var(--muted);flex-shrink:0}
+.activity-search input{flex:1;min-width:0;height:42px;border:0;background:transparent;font-size:14px;color:var(--ink);outline:none}
+.activity-search input::placeholder{color:var(--muted);opacity:1}
+.activity-search button{display:grid;place-items:center;width:30px;height:40px;color:var(--muted)}
+.activity-search button[hidden]{display:none}
+.activity-search button svg{width:15px;height:15px}
+.activity-search:focus-within{outline:0;border-color:var(--field-border)}
