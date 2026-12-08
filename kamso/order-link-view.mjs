@@ -59,8 +59,8 @@ export function linkShareSheet(url,{Icon,Button},{order=false}={}){
   return {title,inlineTitle:true,
     body:guidedSheetIntro({title,description:order?'Send a prepared cart to your buyer.':'',icon:'Share2',heading:order?'How the link works':'',rows},Icon)+
       `<label class="form-field">${order?'Order':campaign?'Campaign':'Shop'} link<input type="url" ${order?'data-created-order-link':'data-shop-share-link'} readonly value="${esc(url)}"></label>
-      <p class="small muted link-share-result" data-order-link-status role="status"></p>`,
-    actions:sheetFooterActions((order?'':`<a class="button quiet" href="${esc(url)}" target="_blank" rel="noopener">${campaign?'View offer':'Visit shop'}</a>`)+Button('Copy link',order?'order-link-copy':'earn-copy','quiet')+Button('Share link',order?'order-link-share':'shop-link-share','primary','Share2'))};
+      <p class="small muted link-share-result" data-order-link-status role="status"></p>${order?'':`<a class="entry-text-action link-share-visit" href="${esc(url)}" target="_blank" rel="noopener">${campaign?'View offer':'Visit shop'}</a>`}`,
+    actions:sheetFooterActions(Button('Copy link',order?'order-link-copy':'earn-copy','quiet')+Button('Share link',order?'order-link-share':'shop-link-share','primary','Share2'))};
 }
 
 export function orderLinkSheet(sheet,{Icon,Button}){

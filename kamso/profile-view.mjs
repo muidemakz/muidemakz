@@ -1,4 +1,5 @@
 import {pageHeader,escapeHTML as esc} from './ui-components.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {TIERS,TOP_TIER,tierLabel,initials,AVATARS,maskContactEmail,maskContactPhone} from './profile-model.mjs';
 export function profilePage(p,tab,theme,{Icon,IB,Button},sellerEntry,brandRoles=[],payoutSummary='Where your earnings are paid',sandboxNote=true){
  const row=(title,detail,icon,action)=>`<button class="profile-row" data-action="${action}"><span class="profile-row-icon">${Icon(icon)}</span><span class="profile-row-copy"><strong>${title}</strong><small>${esc(detail)}</small></span>${Icon('ChevronRight')}</button>`;
@@ -37,7 +38,7 @@ export function profilePage(p,tab,theme,{Icon,IB,Button},sellerEntry,brandRoles=
        '<ol>'+rowMarkup(rows)+'</ol></section>';
    }).join('');
    return '<section class="profile-layout">'+pageHeader({title:'Verification & tiers',back:'profile-overview',backLabel:'Back to profile',className:'profile-page-title'},{IB})+
-     '<div class="profile-page verification-compact"><div class="earn-setup-content earn-role-overview"><img src="./assets/onboarding/username-welcome.png" alt="" width="160" height="96"><h2>Your verification checklist</h2>'+
+     '<div class="profile-page verification-compact"><div class="earn-setup-content earn-role-overview">'+icon3d('shields-stack',{size:'md'})+'<h2>Your verification checklist</h2>'+
      '<p class="verification-current-tier"><strong>'+tierLabel(p.tier)+'</strong></p><div class="verification-tier-groups">'+checklist+'</div></div>'+
      (sandboxNote?'<div class="profile-notice">'+Icon('CircleHelp')+'<p>Verification in this sandbox is simulated.</p></div>':'')+'</div>'+
      (!complete||p.emailVerified===false?'<footer class="floating-action-bar verification-actions"><div class="action-bar-buttons">'+(p.emailVerified===false?Button(p.email?'Verify email':'Add email','preview-email','quiet'):'')+

@@ -1,4 +1,5 @@
 import {escapeHTML as esc,pageHeader,textInput,brandImage,optionRows} from './ui-components.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
 import {sendPhoneCode,phoneToken} from './firebase-phone.mjs';
 import {moneyApi} from './money-client.mjs';
@@ -51,7 +52,7 @@ export function createPayouts({live,phone,legalName,tier,render,renderOverlay,op
 
  function listPage(){
   const header=pageHeader({title:'Payout accounts',back:'profile-overview',backLabel:'Back to profile',className:'profile-page-title'},{IB});
-  if(tier()<1)return '<section class="profile-layout">'+header+'<div class="profile-page"><div class="earn-setup-content earn-role-overview"><img src="./assets/onboarding/username-welcome.png" alt="" width="160" height="96">'+
+  if(tier()<1)return '<section class="profile-layout">'+header+'<div class="profile-page"><div class="earn-setup-content earn-role-overview">'+icon3d('bank-lock',{size:'md'})+
    '<h2>Verify your identity first</h2><p>Payout accounts must be in your verified name. Complete Tier 1 with your BVN and a selfie, then add an account.</p>'+
    '<div class="earn-setup-action">'+Button('Continue verification','profile-verify:1','primary','ArrowRight')+'</div></div></div></section>';
   if(!accounts)return '<section class="profile-layout">'+header+'<div class="profile-page"><p class="muted" role="status">Loading your payout accounts…</p></div></section>';
@@ -68,7 +69,7 @@ export function createPayouts({live,phone,legalName,tier,render,renderOverlay,op
    '<p class="payout-intro">Withdrawals go to your default account. Each account must be in your verified name, <strong>'+esc(legalName())+'</strong>.</p>'+
    (loadError?'<p class="field-error" role="alert">'+esc(loadError)+'</p>':'')+
    (accounts.length?'<section class="profile-section payout-list"><div class="profile-group">'+accounts.map(row).join('')+'</div></section>':
-    '<div class="profile-notice">'+Icon('Landmark')+'<p>No payout account yet. Add one to withdraw your earnings.</p></div>')+
+    '<div class="profile-notice">'+icon3d('bank',{size:'xs'})+'<p>No payout account yet. Add one to withdraw your earnings.</p></div>')+
    '<div class="earn-setup-action">'+Button(full?'Up to 3 accounts':'Add payout account','payout-add','primary','Plus',full)+'</div>'+
    '<p class="small muted">New accounts can be used 24 hours after you add them. Adding, removing or changing your default needs your payment PIN and an SMS code.</p>'+
    (isDev()?'':'<div class="profile-notice">'+Icon('CircleHelp')+'<p>Sample accounts in this preview. Use 0000000000 to see a name that doesn’t match, or 1111111111 for an account that isn’t found.</p></div>')+

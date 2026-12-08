@@ -1,4 +1,5 @@
 import {buyerOrderDetails,trackingTimeline} from './order-view.mjs';
+import {icon3d,panelArt} from './icon3d.mjs?v=3d3';
 import {confetti} from './celebration-view.mjs';
 import {chatComposer,chatStatusBanner,conversationHeader,pendingChatAction,composerAttachment,composerButton,composerTools,photoPicker,resizeComposerField,submitComposerOnEnter,syncChatComposer,syncComposerLayout} from './chat-shell.mjs';
 import {scannedTransfer,recipientNamesDiffer} from './scan-transfer.mjs';
@@ -1405,7 +1406,7 @@ function chatFlowReply(m){
 }
 function ResumeTasks(){
   const cards=[];
-  const card=(action,title,detail,icon,className='')=>'<button class="resume-task resume-improved '+className+'" data-action="'+action+'"><span class="resume-icon">'+Icon(icon)+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span class="resume-go">'+Icon('ChevronRight')+'</span></button>';
+  const card=(action,title,detail,icon,className='',art='')=>'<button class="resume-task resume-improved '+className+'" data-action="'+action+'"><span class="resume-icon">'+(art||Icon(icon))+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span class="resume-go">'+Icon('ChevronRight')+'</span></button>';
   const seenActivity=new Set(viewedActivity());
   const updates=activityEntries().filter(entry=>entry.actionable||!seenActivity.has(activityRevision(entry)));
   for(const entry of updates.slice(0,7))cards.push(card('chat-activity:'+esc(entry.key),entry.title,entry.detail,entry.icon));
@@ -1416,7 +1417,7 @@ function ResumeTasks(){
     if(!remaining.length&&(conversation.waiting||conversation.clarification))cards.push(card('chat:'+conversation.id,'Continue chat',conversation.title,'MessageCircle'));
   }
   const roles=purposeRoles();
-  for(const role of roles)cards.push(role==='reseller'?card('become-role:reseller','Become a reseller','Sell vendors’ products with your markup','TrendingUp','chat-earn-entry'):card('become-role:vendor','Become a vendor','List your products for resellers to sell','ShoppingBag','chat-earn-entry'));
+  for(const role of roles)cards.push(role==='reseller'?card('become-role:reseller','Become a reseller','Sell vendors’ products with your markup','TrendingUp','chat-earn-entry',icon3d('chart',{size:'xs'})):card('become-role:vendor','Become a vendor','List your products for resellers to sell','ShoppingBag','chat-earn-entry',icon3d('bag',{size:'xs'})));
   if(emailVerificationPending())cards.push(card('chat-email',previewAccount.email?'Email verification pending':'Add your email',previewAccount.email?'Confirm your email address':'Verify it to use it for sign in','Mail','chat-earn-entry'));
   const paymentSteps=pendingPaymentSetup();
   if(paymentSteps.length){
@@ -2723,7 +2724,7 @@ function overlayData(){
  }
  if(sheet?.kind==='earn-credits'){
    const balance=earn.creditBalance();
-   return {title:'Kamso credits',body:'<div class="credit-explainer"><span class="credit-emblem">'+Icon('Coins')+'</span><strong>'+(balance===null?'Checking your balance…':balance+' '+(balance===1?'credit':'credits')+' available')+'</strong><p>Use credits to make product creatives or lower the Smart Earn campaign fee by one percentage point per credit, up to 15.</p></div><h3>How to earn credits</h3><div class="credit-earn-row">'+Icon('Coins')+'<div><strong>Use Kamso</strong><p>Earn one credit per day for each qualifying activity: mobile top up, bill payment, transfer or adding a product.</p></div></div><div class="credit-earn-row">'+Icon('Gift')+'<div><strong>Claim your daily gift</strong><p>Open Rewards and tap the gift to claim your daily credit.</p></div></div><div class="credit-earn-row">'+Icon('Sparkles')+'<div><strong>Join Kamso</strong><p>Get 50 welcome credits when you first set up your account.</p></div></div>'+(sheet.error?'<p role="alert">Credits are unavailable right now. Reopen this sheet to try again.</p>':''),actions:Button('Done','close','primary')};
+   return {title:'Kamso credits',body:'<div class="credit-explainer">'+panelArt('Coins',Icon)+'<strong>'+(balance===null?'Checking your balance…':balance+' '+(balance===1?'credit':'credits')+' available')+'</strong><p>Use credits to make product creatives or lower the Smart Earn campaign fee by one percentage point per credit, up to 15.</p></div><h3>How to earn credits</h3><div class="credit-earn-row">'+Icon('Coins')+'<div><strong>Use Kamso</strong><p>Earn one credit per day for each qualifying activity: mobile top up, bill payment, transfer or adding a product.</p></div></div><div class="credit-earn-row">'+Icon('Gift')+'<div><strong>Claim your daily gift</strong><p>Open Rewards and tap the gift to claim your daily credit.</p></div></div><div class="credit-earn-row">'+Icon('Sparkles')+'<div><strong>Join Kamso</strong><p>Get 50 welcome credits when you first set up your account.</p></div></div>'+(sheet.error?'<p role="alert">Credits are unavailable right now. Reopen this sheet to try again.</p>':''),actions:Button('Done','close','primary')};
  }
 
  if(sheet?.kind==='earn-complete'){
@@ -2735,7 +2736,7 @@ function overlayData(){
     (vendorRole?Button('Add a listing','earn-complete-listing','primary'):Button('Browse catalogue','earn-complete-catalogue','primary'))+Button('Open shop','earn-complete-shop','quiet'));
   return {...rendered,noClose:true};
  }
- if(sheet?.kind==='verification-checking')return {inlineTitle:true,body:'<div class="credit-explainer" role="status"><h2 id="sheet-title">Checking your verification</h2><span class="credit-emblem">'+Icon('ShieldCheck')+'</span><p>We’re reviewing the details and documents you submitted. You’ll see which checks passed and whether anything needs attention.</p><progress aria-label="Verification in progress"></progress></div>',actions:''};
+ if(sheet?.kind==='verification-checking')return {inlineTitle:true,body:'<div class="credit-explainer" role="status"><h2 id="sheet-title">Checking your verification</h2>'+panelArt('ShieldCheck',Icon)+'<p>We’re reviewing the details and documents you submitted. You’ll see which checks passed and whether anything needs attention.</p><progress aria-label="Verification in progress"></progress></div>',actions:''};
  if(sheet?.kind==='verification-result'&&sheet.id==='approved')return completion('Business verified','Your sample business checks are complete.',Button('Close','close','quiet')+(earnProfileReturn?Button('Next verification','verification-agreement','primary'):''));
  if(sheet?.kind==='verification-result'){
    const pending=sheet.id==='pending';
@@ -2763,7 +2764,7 @@ function overlayData(){
    actions:Button('Not now','close','quiet')+Button('Continue','smart-earn-intro-continue','primary')};
  if(sheet?.kind==='signup-username')return {inlineTitle:true,
    body:welcomePanel('Welcome to Kamso!','What should we call you? Pick a name that feels like you. If you sell, it can be your business name too.',
-     '<img src="./assets/onboarding/username-welcome.png" alt="" width="220" height="132">',
+     icon3d('badge-at'),
      {Icon,rows:[]})+'<form id="signup-username-form"><label for="signup-username">Username or business name</label><input id="signup-username" name="username" autocomplete="username" autocapitalize="none" maxlength="24" aria-describedby="signup-username-hint signup-username-error" placeholder="e.g. tunde or AdasKitchen"><small id="signup-username-hint" class="muted">2 to 24 letters, numbers, dots or underscores. No spaces.</small><p id="signup-username-error" class="field-error" role="alert"></p></form>',
    actions:Button('Skip for now','signup-username-skip','quiet')+'<button type="submit" form="signup-username-form" class="button primary">Save username</button>'};
  if(sheet?.kind==='welcome-tour')return tourView(sheet.step,sheet.reward,{Icon,Button},sheet.mic,previewAccount?{walletActivated:previewAccount.walletActivated,pinSet:hasPreviewPin(),tierLabel:P.tierLabel(profile.tier)}:{});
@@ -2930,7 +2931,7 @@ function overlayData(){
    }
    const row=(key,label,detail)=>'<label class="profile-row biometric-row"><input type="checkbox" name="'+key+'" '+(settings[key]?'checked':'')+'><span class="profile-row-copy"><strong>'+label+'</strong><small>'+detail+'</small></span><span class="switch '+(settings[key]?'on':'')+'" aria-hidden="true"></span></label>';
    const description='Choose where to use biometrics to verify or make payments.';
-   return {title:'Use biometrics',inlineTitle:sheet.onboarding,body:(sheet.onboarding?welcomePanel('Use biometrics',description,'<span class="credit-emblem" aria-hidden="true">'+Icon('ScanFace')+'</span>',{Icon,rows:[]}):'<p>'+description+'</p>')+'<form id="device-auth-form"><div class="profile-group seller-choices biometric-choices">'+row('signIn','Sign in','Unlock Kamso on this device.')+row('payments','Approve payments','Confirm a payment using device verification.')+'</div><p role="alert" class="field-error"></p></form>',actions:Button(sheet.onboarding?'Skip for now':'Cancel','close','quiet')+'<button type="submit" form="device-auth-form" class="button primary">'+(sheet.onboarding?'Save choices':'Continue')+'</button>'};
+   return {title:'Use biometrics',inlineTitle:sheet.onboarding,body:(sheet.onboarding?welcomePanel('Use biometrics',description,panelArt('ScanFace',Icon),{Icon,rows:[]}):'<p>'+description+'</p>')+'<form id="device-auth-form"><div class="profile-group seller-choices biometric-choices">'+row('signIn','Sign in','Unlock Kamso on this device.')+row('payments','Approve payments','Confirm a payment using device verification.')+'</div><p role="alert" class="field-error"></p></form>',actions:Button(sheet.onboarding?'Skip for now':'Cancel','close','quiet')+'<button type="submit" form="device-auth-form" class="button primary">'+(sheet.onboarding?'Save choices':'Continue')+'</button>'};
  }
  if(sheet?.kind==='shop-brand'){
    const {brand,id:role}=sheet;
@@ -3009,7 +3010,7 @@ function overlayData(){
  if(sheet?.kind==='processing'&&t)return {title:'Processing payment',body:'<div class="success-state processing-state" role="status"><div class="processing-ring">'+Icon('LoaderCircle')+'</div><h2>Processing your payment…</h2><strong class="success-amount">'+amount(t)+'</strong><p>'+label(t)+'</p><p class="small muted">This will only take a moment.</p></div>',actions:''};
 
  if(sheet?.kind==='pending'&&t)return {title:'Payment pending',body:'<div class="success-state"><h2>Awaiting confirmation</h2><strong class="success-amount">'+amount(t)+'</strong><p class="small muted">Check the status before trying this payment again.</p></div>',actions:Button(checking===t.id?'Checking…':'Check status','check:'+t.id,'neutral','RotateCcw',!!checking)+Button('Receipt','receipt:'+t.reference,'quiet','ReceiptText')};
- if(sheet?.kind==='success'&&t)return {title:'Transaction successful',body:'<div class="success-state permanent-celebration">'+confetti()+'<div class="success-badge">'+Icon('Check')+'</div><h2>Transaction successful.</h2><strong class="success-amount">'+amount(t)+'</strong><p>'+label(t)+'</p><p class="small muted">'+(devMode?'Confirmed by the provider’s test system.':'Your payment has gone through in the demo.')+'</p></div>'+beneficiarySuccess(t),actions:Button('Done','success-done:'+t.id,'neutral','Check')+Button('Receipt','success-receipt:'+t.id,'quiet','ReceiptText')};
+ if(sheet?.kind==='success'&&t)return {title:'Transaction successful',body:'<div class="success-state permanent-celebration">'+confetti()+icon3d('coin-tick')+'<h2>Transaction successful.</h2><strong class="success-amount">'+amount(t)+'</strong><p>'+label(t)+'</p><p class="small muted">'+(devMode?'Confirmed by the provider’s test system.':'Your payment has gone through in the demo.')+'</p></div>'+beneficiarySuccess(t),actions:Button('Done','success-done:'+t.id,'neutral','Check')+Button('Receipt','success-receipt:'+t.id,'quiet','ReceiptText')};
  if(sheet?.kind==='failed'&&t)return {title:'Payment failed',body:`<div class="success-state failed"><div class="success-badge">${Icon('X')}</div><strong class="success-amount">${amount(t)}</strong><p class="muted small">${esc(t.receipt?.reason||'The purchase could not be completed.')}</p><p class="small muted">No money left your account.</p></div>`,actions:Button('Try again','retry:'+t.id,'neutral','RotateCcw')+Button('Close','success-done','quiet')};
  if(sheet?.kind==='soon')return {title:esc(sheet.id||'Coming soon'),body:'<p class="muted">This concept starts with payments. '+esc(sheet.id||'This feature')+' is part of the wider product direction: investments, savings, buy goods, loans, invoices and selling.</p>',actions:Button('Got it','close','quiet')};
  if(sheet?.kind==='attach')return {title:'Attach a photo',body:photoPicker(Icon,{scan:true}),actions:Button('Cancel','close','quiet')};

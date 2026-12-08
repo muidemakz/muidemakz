@@ -1,0 +1,63 @@
+/* Kamso 3D icons (icon3d.mjs). Parts with class "a" play their --a keyframes once, after --d. */
+.i3d{display:block;flex:none;line-height:0}
+.i3d svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:none;stroke-width:1}
+.i3d-lg{width:132px;height:116px;margin:0 auto}
+.i3d-md{width:104px;height:91px;margin:0 auto}
+.i3d-sm{width:84px;height:74px}
+.i3d-xs{width:48px;height:42px}
+.i3d-shadow{fill:#3b0f86;opacity:.14}
+
+.i3d .a{transform-box:fill-box;transform-origin:var(--o,50% 50%);animation:var(--a) .7s cubic-bezier(.2,.8,.25,1.15) var(--d,0s) both}
+.i3d .i3d-body{animation:i3d-float 4.5s ease-in-out 1.6s infinite}
+
+/* Option-card icons wait until their option is chosen, then play every time it is chosen again. */
+.i3d-select .a,.i3d-select .i3d-body{animation:none}
+[aria-checked="true"] .i3d-select .a{animation:var(--a) .7s cubic-bezier(.2,.8,.25,1.15) var(--d,0s) both}
+[aria-checked="true"] .i3d-select .i3d-body{animation:i3d-float 4.5s ease-in-out 1.4s infinite}
+[aria-checked="true"] .i3d-select svg{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+[aria-checked="true"] .i3d-select .i3d-shadow{fill:#1e0a4a;opacity:.3}
+
+/* A sheet redrawn in place keeps its icon still. */
+.overlay-still .i3d .a,.overlay-still .i3d .i3d-body{animation:none}
+
+@keyframes i3d-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes i3d-rise{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes i3d-drop{0%{opacity:0;transform:translateY(-14px)}70%{opacity:1;transform:translateY(2px)}100%{transform:none}}
+@keyframes i3d-pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.12)}100%{transform:none}}
+@keyframes i3d-slide{from{opacity:0;transform:translateX(12px) rotate(8deg)}to{opacity:1;transform:none}}
+@keyframes i3d-close{from{opacity:0;transform:scale(1.18)}to{opacity:1;transform:none}}
+@keyframes i3d-scan{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}85%{opacity:.9}100%{opacity:0;transform:translateY(58px)}}
+@keyframes i3d-burst{0%{opacity:0;transform:translate(0,0) scale(.4)}40%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
+@keyframes i3d-swing{0%{transform:rotate(-14deg)}35%{transform:rotate(9deg)}65%{transform:rotate(-4deg)}100%{transform:none}}
+@keyframes i3d-lift{0%{opacity:0;transform:translateY(16px)}60%{opacity:1;transform:translateY(-5px)}100%{transform:none}}
+@keyframes i3d-flicker{0%{opacity:0;transform:scaleY(.2)}50%{opacity:1;transform:scaleY(1.2)}100%{transform:none}}
+@keyframes i3d-shackle{0%{transform:translateY(-5px)}60%{transform:translateY(1px)}100%{transform:none}}
+@keyframes i3d-unroll{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:none}}
+@keyframes i3d-glow{0%,100%{opacity:1}40%{opacity:.35}70%{opacity:1}}
+@keyframes i3d-grow{from{transform:scaleY(0)}to{transform:none}}
+@keyframes i3d-draw{from{stroke-dashoffset:110}to{stroke-dashoffset:0}}
+@keyframes i3d-spark{0%{opacity:0;transform:scale(0) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
+@keyframes i3d-hop{0%{transform:none}30%{transform:translateY(-8px) scaleY(1.04)}55%{transform:translateY(0) scale(1.06,.92)}75%{transform:scale(.98,1.02)}100%{transform:none}}
+@keyframes i3d-tilt{0%{transform:none}35%{transform:rotate(-8deg)}70%{transform:rotate(3deg)}100%{transform:none}}
+@keyframes i3d-coin{0%{opacity:0;transform:translate(-14px,10px) rotateY(0) scale(.6)}60%{opacity:1;transform:translate(2px,-6px) rotateY(360deg) scale(1.05)}100%{transform:none}}
+@keyframes i3d-spin{from{transform:rotate(-200deg)}to{transform:none}}
+@keyframes i3d-wipe{from{transform:scaleX(0)}to{transform:none}}
+@keyframes i3d-shake{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1.06) rotate(0)}55%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}85%{transform:rotate(-2deg)}100%{transform:none}}
+@keyframes i3d-lid{0%{transform:translateY(-8px) rotate(-18deg)}60%{transform:translateY(1px) rotate(3deg)}100%{transform:none}}
+@keyframes i3d-flap{0%{transform:rotate(0)}40%{transform:rotate(-10deg)}70%{transform:rotate(4deg)}100%{transform:none}}
+@keyframes i3d-roll{0%{opacity:0;transform:translateX(-18px)}70%{opacity:1;transform:translateX(3px)}100%{transform:none}}
+
+@media (prefers-reduced-motion:reduce){.i3d .a,.i3d .i3d-body,[aria-checked="true"] .i3d-select .a,[aria-checked="true"] .i3d-select .i3d-body{animation:none}}
+
+/* Overview pages centre their icon, as they did the picture. */
+.earn-role-overview:has(>.i3d){align-items:center;text-align:center}
+
+/* Small icons inside rows and notices keep their own size. */
+.profile-notice .i3d svg,.resume-icon .i3d svg{width:100%;height:100%;margin:0}
+.resume-improved .resume-icon:has(>.i3d){background:none}
+/* Empty states and the paid order card. */
+.system-empty>.i3d{margin:0 auto 2px}
+.cart-empty{display:grid;justify-items:center;gap:6px;text-align:center}
+.cart-empty p{margin:0}
+.buyer-payment-status>.i3d{margin:0 0 4px}
+.resume-icon>.i3d{width:42px;height:37px}

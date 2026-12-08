@@ -1,4 +1,5 @@
 import {confetti} from './celebration-view.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {conversation} from './conversation.mjs';
 import {chatComposer,conversationHeader,pendingChatAction,chatTyping,composerAttachment,composerButton,composerTools,photoPicker,resizeComposerField,submitComposerOnEnter,syncChatComposer,syncComposerLayout} from './chat-shell.mjs';
 import {buyerVendorLabel,buyerVendorNumbers,privateBuyerReceipt} from './buyer-privacy.mjs';
@@ -727,7 +728,7 @@ function paymentStatusCard(status,description,actions){
   const paid=status==='paid',review=status==='review';
   const label=paid?'Paid':review?'Under review':'Pending';
   const title=paid?'Order paid':review?'Payment received. Order under review.':'Payment in progress';
-  return '<section class="buyer-payment-status" data-status="'+status+'"><span class="buyer-payment-label">'+
+  return '<section class="buyer-payment-status" data-status="'+status+'">'+(paid?icon3d('bag-tick',{size:'sm'}):'')+'<span class="buyer-payment-label">'+
     renderIcon(paid?'CircleCheck':'Clock')+label+'</span><h2>'+title+'</h2><p>'+description+
     '</p><div class="buyer-order-actions">'+actions+'</div></section>';
 }
@@ -814,7 +815,7 @@ function openCartReview(){
   const checkout=dialog.querySelector('[data-cart-checkout]');
   const refresh=()=>{
     const items=itemsInCart();
-    body.innerHTML=items.length?cartItems(items,{editable:true,removable:true})+cartSubtotal(items):'<p>Your cart is empty.</p>';
+    body.innerHTML=items.length?cartItems(items,{editable:true,removable:true})+cartSubtotal(items):'<div class="cart-empty">'+icon3d('cart',{size:'md'})+'<p>Your cart is empty.</p></div>';
     checkout.hidden=!items.length;
   };
   refresh();
@@ -910,7 +911,7 @@ function render({scroll=true}={}) {
     body=sharedOrderMessage(name);
   } else if(screen==='cart'){
     body='<h2>Review cart</h2>'+(items.length?cartItems(items,{editable:true})+cartSubtotal(items)+
-      (building?button('Create link','create-order-link',true):refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','buyer-checkout',true)):'<p>Your cart is empty.</p>')+button('Continue shopping','catalogue');
+      (building?button('Create link','create-order-link',true):refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','buyer-checkout',true)):'<div class="cart-empty">'+icon3d('cart',{size:'md'})+'<p>Your cart is empty.</p></div>')+button('Continue shopping','catalogue');
   } else if(screen==='address'){
     body=(digital?'<h2>Contact details</h2>':'<h2>Delivery details</h2>')+'<label>Full name (optional)<input maxlength="80" id="buyer-name" value="'+esc(buyerName)+'" placeholder="e.g. Ada Okafor"></label>'+
       '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>'+ (shop.paymentMode==='paystack-test'||items.some(item=>item.kind==='digital')?'Email address':'Email (optional)') +'<input type="email" '+(shop.paymentMode==='paystack-test'||items.some(item=>item.kind==='digital')?'required ':'')+' autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label>'+

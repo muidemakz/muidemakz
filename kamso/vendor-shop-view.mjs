@@ -1,4 +1,5 @@
 
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {escapeHTML as esc,pageHeader,pillTabs,resultCount,emptyState,commerceSearch,dateRangeControls,secondaryOptions} from './ui-components.mjs';
 import {earnPeriodStart,vendorActivityPeriods} from './earn.mjs?v=chat-activity-1';
 import {day} from './model.mjs';
@@ -51,7 +52,7 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
       <span class="vendor-shop-row-value">${returns||refunded?'<span class="order-state" data-status="'+returnStyle+'">'+returnStatus+'</span>':orderStatusBadge(orderStatus(order))}</span>${Icon('ChevronRight')}
     </button>`;
   }).join('')}</div>`;
-  const empty=(title,detail,icon)=>emptyState({title,detail,icon},{Icon});
+  const empty=(title,detail,icon,art='')=>emptyState({title,detail,icon,art:art&&icon3d(art,{size:'md'})},{Icon});
   let content;
   if(tab==='combined'){
     const own=listings.filter(item=>item.publication&&matches(item.title,item.variant));
@@ -71,7 +72,7 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
         <span class="order-state" data-status="${item.publication?'delivered':'unpublished'}">${item.publication?'Published':'Unpublished'}</span>
         ${item.profitSharing==='on'?'<span class="order-state">Smart Earn enabled</span>':''}</span>
         <span class="vendor-shop-row-value">${currency(Number(item.price))}</span>${Icon('ChevronRight')}
-      </button>`).join('')}</div>`:listings.length?empty('No matching listings','Try another search or product type.','Search'):empty('No listings yet','Add your first physical or digital product.','ShoppingBag')}
+      </button>`).join('')}</div>`:listings.length?empty('No matching listings','Try another search or product type.','Search'):empty('No listings yet','Add your first physical or digital product.','ShoppingBag','shopfront')}
       <p class="small muted">Publish saved listings to make them available to resellers in Catalogue.</p>
     </section>`;
   }else if(status!=='ready'){
@@ -97,7 +98,7 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
         <div><dt>Total vendor proceeds after refunds</dt><dd>${currency((proceeds.original-proceeds.reversed)/100)}</dd></div>
       </dl><p class="small muted">Includes delivery and uses the split recorded at checkout. These amounts are for preview reconciliation.${proceeds.missing?' Orders without a recorded split are excluded.':''}</p></section>
       <section class="vendor-shop-section"><header><h2>Paid orders</h2><p>${resultCount(rows.length,'order')}</p></header>
-      ${rows.length?orderList(rows):activeFilter?empty('No matching orders','Try another date or search.','Search'):empty('No paid orders yet','Orders from your preview shop will appear here after payment.','ReceiptText')}
+      ${rows.length?orderList(rows):activeFilter?empty('No matching orders','Try another date or search.','Search'):empty('No paid orders yet','Orders from your preview shop will appear here after payment.','ReceiptText','box')}
       <p class="small muted">Reseller sales appear here once their catalogue offers are linked to your vendor account.</p></section>`;
   }else if(tab==='smart'){
     const eligible=listings.filter(item=>item.profitSharing==='on');
@@ -109,7 +110,7 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
   }else{
     const requests=filterOrders(recorded);
     content=`<section class="vendor-shop-section"><header><h2>Return requests</h2><p>${resultCount(requests.length,'request')}</p></header>
-      ${requests.length?orderList(requests,true):activeFilter?empty('No matching returns','Try another date or search.','Search'):empty('No return requests yet','Buyer requests from the order receipt will appear here.','RotateCcw')}
+      ${requests.length?orderList(requests,true):activeFilter?empty('No matching returns','Try another date or search.','Search'):empty('No return requests yet','Buyer requests from the order receipt will appear here.','RotateCcw','box-return')}
       <p class="small muted">Open a request to see the buyer’s reason, decision and any refund reference.</p></section>`;
   }
   const scope='vendor-'+tab;

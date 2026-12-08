@@ -711,3 +711,4 @@ select.picker-source{position:absolute!important;width:1px!important;height:1px!
 .publication-select-all .button{min-height:36px;padding:0 14px;background:var(--surface);color:var(--ink);border:1px solid var(--field-border)}
 .vendor-publication-list .publication-needs-delivery{justify-self:start;width:max-content;margin-top:4px;background:#fff5e6;color:#7a4a00}
 [data-theme=dark] .vendor-publication-list .publication-needs-delivery{background:#3a2a12;color:#ffd79a}
+.link-share-visit{display:flex;align-items:center;justify-content:center;text-decoration:none}

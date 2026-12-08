@@ -1,4 +1,5 @@
 import {escapeHTML as esc,stepProgress,sheetFooterActions} from './ui-components.mjs';
+import {icon3d,panelArt} from './icon3d.mjs?v=3d3';
 export const TOUR_KEY='kamso-welcome-v1';
 const steps=[
  ['Chat with Kamso','Ask to send money, buy airtime or pay a bill. Speak or type, then review before paying.','MessageCircle'],
@@ -29,7 +30,7 @@ export function welcomePanel(title,description,art,{heading,rows=[],Icon,emphasi
      '<div><strong>'+esc(label)+'</strong><p>'+esc(detail)+'</p></div></li>').join('')+'</ul></section>':'');
 }
 export function guidedSheetIntro({title,description,icon,heading,rows},Icon){
- return welcomePanel(title,description,'<span class="credit-emblem" aria-hidden="true">'+Icon(icon)+'</span>',{heading,rows,Icon});
+ return welcomePanel(title,description,panelArt(icon,Icon),{heading,rows,Icon});
 }
 export function confirmationSheet({title,icon,message,details=[],status='',actions},Icon){
  const panel=guidedSheetIntro({title,description:message,icon,rows:[]},Icon);
@@ -40,7 +41,7 @@ export function confirmationSheet({title,icon,message,details=[],status='',actio
    actions:sheetFooterActions(actions)};
 }
 export function tourView(step,reward,{Icon,Button},mic={},setup={}){
- const emblem=icon=>'<span class="credit-emblem" aria-hidden="true">'+Icon(icon)+'</span>';
+ const emblem=icon=>panelArt(icon,Icon);
  const card=(icon,title,detail)=>`<div class="tour-card"><span aria-hidden="true">${Icon(icon)}</span><h3>${title}</h3><p>${detail}</p></div>`;
  if(step==='welcome')return {
    inlineTitle:true,
@@ -77,13 +78,14 @@ export function tourView(step,reward,{Icon,Button},mic={},setup={}){
    const wallet=setup.walletActivated?'Activated':'Not activated';
    const pin=setup.pinSet?'Set':'Not set';
    const statusRow=(title,value,icon,complete)=>'<div class="onboarding-setup-row"><dt><span class="profile-row-icon" aria-hidden="true">'+Icon(icon)+'</span>'+esc(title)+'</dt><dd data-status="'+(complete?'complete':'pending')+'">'+esc(value)+'</dd></div>';
-   return {inlineTitle:true,body:'<div class="signup-username-welcome earn-role-welcome"><img src="./assets/onboarding/username-welcome.png" alt="" width="220" height="132"><h2 id="sheet-title">You’re ready</h2><p>Your Kamso account is ready to explore.</p></div>'+
+   return {inlineTitle:true,body:'<div class="signup-username-welcome earn-role-welcome">'+icon3d('rocket')+'<h2 id="sheet-title">You’re ready</h2><p>Your Kamso account is ready to explore.</p></div>'+
      '<dl class="onboarding-setup-status" aria-label="Account setup">'+
      (setup.tierLabel?statusRow('Verification tier',setup.tierLabel,'ShieldCheck',true):'')+
      statusRow('Wallet',wallet,'Wallet',setup.walletActivated)+statusRow('Payment PIN',pin,'Lock',setup.pinSet)+'</dl>',
-     actions:'<div class="sheet-footer-group onboarding-setup-actions">'+(!setup.walletActivated?Button('Activate wallet','account-setup:wallet','quiet'):'')+
-       (!setup.pinSet?Button('Set payment PIN','account-setup:pin','quiet'):'')+
-       (setup.walletActivated&&setup.pinSet?Button('Fund wallet','tour-fund','quiet'):'')+Button('Open Chat','tour-done','primary')+'</div>'};
+     // Two buttons at most: the next setup step is primary, the step after it (or Open Chat) sits beside it.
+     actions:sheetFooterActions(!setup.walletActivated?(!setup.pinSet?Button('Set payment PIN','account-setup:pin','quiet'):Button('Open Chat','tour-done','quiet'))+Button('Activate wallet','account-setup:wallet','primary'):
+       !setup.pinSet?Button('Open Chat','tour-done','quiet')+Button('Set payment PIN','account-setup:pin','primary'):
+       Button('Fund wallet','tour-fund','quiet')+Button('Open Chat','tour-done','primary'))};
  }
  if(step==='finish')return {title:'You’re ready',body:card('Wallet','Make your first payment','Fund your wallet when you’re ready, or head straight to Kamso.'),actions:Button('Open Chat','tour-done','quiet')+Button('Fund wallet','tour-fund','primary')};
  const [title,detail,icon]=steps[step];

@@ -1,4 +1,5 @@
 import {escapeHTML as esc,pageHeader,resellerEnrollmentSteps,stepProgress,vendorEnrollmentSteps,walletTile} from './ui-components.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {currency} from './shop-pricing.mjs';
 import {earnPeriods} from './earn.mjs';
 
@@ -170,7 +171,7 @@ export function roleRows(action,note,Icon){
 }
 // The Shop tab before there is a shop to show.
 function roleEntryPage(role,{Icon}){
-  return '<section class="commerce-page earn-page earn-shop-entry"><div class="earn-page-top"><header class="page-header earn-entry-title"><h1 tabindex="-1">Shop</h1></header></div><div class="signup-username-welcome earn-role-welcome"><img src="./assets/onboarding/username-welcome.png" alt="" width="220" height="132"><h2>Earn with Kamso</h2><p>Choose how you’d like to earn. You can add the other role later.</p></div>'+
+  return '<section class="commerce-page earn-page earn-shop-entry"><div class="earn-page-top"><header class="page-header earn-entry-title"><h1 tabindex="-1">Shop</h1></header></div><div class="signup-username-welcome earn-role-welcome">'+icon3d('shopfront')+'<h2>Earn with Kamso</h2><p>Choose how you’d like to earn. You can add the other role later.</p></div>'+
     roleRows('earn-role',id=>role===id?'Resume setup':'',Icon)+'</section>';
 }
 // One list of setup steps, used by both the shop banner and the setup page.
@@ -265,7 +266,7 @@ export function enrollmentPage({role,stage:requested,eligible,agreed,acceptedAt=
       const link=item.action&&item.state!=='done'?'<button type="button" class="earn-row-link" data-action="'+item.action+'" aria-label="Open '+item.title.toLowerCase()+'"></button>':'';
       return '<li data-step="'+item.id+'" data-check-status="'+status+'"><span aria-hidden="true">'+Icon(item.icon)+'</span><div><strong>'+(index+1)+'. '+item.title+'</strong><small>'+item.detail+'</small></div><span class="verification-pill" data-status="'+status+'">'+status+'</span>'+link+'</li>';
     };
-    body='<div class="earn-setup-content earn-role-overview setup-flow"><img src="./assets/onboarding/username-welcome.png" alt="" width="160" height="96"><h2>Your setup checklist</h2><p>'+(!agreed?'Accept the agreement to open your shop.':complete?'Your setup is complete.':'Your shop is open. Finish these when you’re ready.')+'</p><ol class="earn-requirements">'+steps.map(row).join('')+'</ol>'+
+    body='<div class="earn-setup-content earn-role-overview setup-flow">'+icon3d('clipboard',{size:'md'})+'<h2>Your setup checklist</h2><p>'+(!agreed?'Accept the agreement to open your shop.':complete?'Your setup is complete.':'Your shop is open. Finish these when you’re ready.')+'</p><ol class="earn-requirements">'+steps.map(row).join('')+'</ol>'+
       (next?.id==='branding'?'<div class="earn-setup-secondary">'+Button('Skip branding','earn-brand-skip','quiet')+'</div>':'')+
       '<div class="earn-setup-action">'+Button(next?next.cta:'Open my shop',next?next.action:'earn-checklist-shop','primary','ArrowRight')+'</div></div>';
 

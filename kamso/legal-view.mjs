@@ -1,4 +1,5 @@
 import {escapeHTML as esc,pillTabs,pageHeader,sheetFooterActions} from './ui-components.mjs';
+import {panelArt} from './icon3d.mjs?v=3d3';
 import {welcomePanel} from './onboarding-view.mjs';
 import {TERMS,readableDate} from './legal.mjs';
 
@@ -21,7 +22,7 @@ export function termsUpdatedSheet({first,canWait},{Icon,Button}){
  const title=first?'Kamso’s terms':'We’ve updated our terms';
  const detail=first?'Please read and agree to Kamso’s Terms of Use and Privacy Policy to keep using Kamso.':'Version '+TERMS.version+' takes effect on '+TERMS.effective+'.';
  return {inlineTitle:true,noClose:true,
-  body:welcomePanel(title,detail,'<span class="credit-emblem" aria-hidden="true">'+Icon('FileText')+'</span>',
+  body:welcomePanel(title,detail,panelArt('FileText',Icon),
    {Icon,heading:first?'In short':'What changed',rows:first?TERMS.summary.terms:TERMS.changes})+
    '<button type="button" class="entry-text-action" data-action="terms-open:terms">Read the terms and Privacy Policy</button>',
   actions:sheetFooterActions((canWait?Button('Not now','terms-later','quiet'):'')+Button('Agree and continue','terms-agree','primary'))};

@@ -1,4 +1,5 @@
 import {deviceAuthAvailable,deviceAuthSettings,verifyDeviceAuth} from './preview-device-auth.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {showLoading} from './flow-motion.mjs';
 import {stepProgress,escapeHTML as esc} from './ui-components.mjs';
 import {savePin,hasPreviewPin,verifyPreviewPin} from './preview-pin.mjs';
@@ -174,10 +175,11 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  const entryTop=step=>step?`<header class="entry-top progress-controls">${back()}${stepProgress(step,steps)}</header>`:back();
  const formPage=(title,help,body,step=0)=>`<section class="sign-in registration-screen entry-pattern entry-stage-${stage}">${entryTop(step)}
   <div class="sign-in-intro">${illustrated.includes(stage)
-   ?welcomePanel(title,help,'<img src="./assets/onboarding/username-welcome.png" alt="" width="220" height="132">',{page:true})
+   ?welcomePanel(title,help,icon3d(stageIcons[stage]),{page:true})
    :`${heading(title)}<p class="sign-in-demo">${help}</p>`}${body}</div></section>`;
  // Pages that open with the illustrated purple panel, like Welcome to Kamso.
  const illustrated=['details','identity','identity-photo','verified-details'];
+ const stageIcons={details:'phone-chat',identity:'wallet-shield','identity-photo':'camera-scan','verified-details':'shield-tick'};
 
  function explanation(){
   const existing=stage==='existing';
@@ -234,12 +236,8 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
   finally{busy=false;}
  }
  function purposePage(){
-  // Each choice has a faded line drawing on a dotted panel; the panel turns brand purple when chosen.
-  const art={
-   resell:'<path d="M10 62 L32 44 L46 52 L72 26"/><path d="M60 26 H72 V38"/><circle cx="32" cy="44" r="3"/><circle cx="46" cy="52" r="3"/><path d="M10 70 H86"/>',
-   vendor:'<path d="M24 32 H72 L68 70 H28 Z"/><path d="M38 32 V26 a10 10 0 0 1 20 0 V32"/><path d="M58 50 l10 -10 h10 v10 l-10 10 z"/><circle cx="73" cy="45" r="1.6"/>',
-   pay:'<rect x="30" y="12" width="36" height="62" rx="7"/><path d="M42 18 H54"/><path d="M40 46 H58"/><path d="M51 39 L58 46 L51 53"/><circle cx="48" cy="66" r="2"/>'
-  };
+  // Each choice has a 3D icon on a dotted panel; the panel turns brand purple and the icon plays when chosen.
+  const art={resell:'chart',vendor:'bag',pay:'phone-coin'};
   const options=[
    ['resell','TrendingUp','Resell products','Earn on vendors’ products. No stock needed.'],
    ['vendor','ShoppingBag','Sell my own products','List your stock. Resellers sell it too.'],
@@ -247,7 +245,7 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
   ];
   const chosen=purposes[0]||'';
   return `<section class="sign-in entry-pattern entry-stage-purpose"><div class="sign-in-intro">${heading('What brings you to Kamso?')}<p class="sign-in-demo">Pick the main one. You can still do everything else, this just sets what you see first.</p>
-   <div class="purpose-options" role="radiogroup" aria-label="What brings you to Kamso">${options.map(([id,icon,title,detail],index)=>`<button type="button" class="purpose-option" role="radio" data-purpose="${id}" aria-checked="${chosen===id}" tabindex="${(chosen?chosen===id:index===0)?0:-1}"><span class="purpose-body"><span class="purpose-icon">${Icon(icon)}</span><span class="purpose-text"><strong>${title}</strong><span>${detail}</span></span></span><span class="purpose-art" aria-hidden="true"><svg viewBox="0 0 96 84" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${art[id]}</svg></span><span class="purpose-check" aria-hidden="true">${Icon('Check')}</span></button>`).join('')}</div></div>
+   <div class="purpose-options" role="radiogroup" aria-label="What brings you to Kamso">${options.map(([id,icon,title,detail],index)=>`<button type="button" class="purpose-option" role="radio" data-purpose="${id}" aria-checked="${chosen===id}" tabindex="${(chosen?chosen===id:index===0)?0:-1}"><span class="purpose-body"><span class="purpose-icon">${Icon(icon)}</span><span class="purpose-text"><strong>${title}</strong><span>${detail}</span></span></span><span class="purpose-art" aria-hidden="true">${icon3d(art[id],{size:'sm',onSelect:true})}</span><span class="purpose-check" aria-hidden="true">${Icon('Check')}</span></button>`).join('')}</div></div>
    <div class="entry-actions"><button class="button primary" type="button" data-purpose-continue${purposes.length?'':' disabled'}>Continue</button><button type="button" class="entry-text-action" data-purpose-skip>Skip for now</button></div></section>`;
  }
  function choosePurpose(chosen){

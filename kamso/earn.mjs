@@ -1,4 +1,5 @@
 import {deliveryCoverage} from './delivery-quote.mjs';
+import {icon3d} from './icon3d.mjs?v=3d3';
 import {readDigitalFile,saveDigitalFile} from './digital-listing-files.mjs';
 import {confirmationSheet} from './onboarding-view.mjs';
 import {campaignCard,campaignDetails,campaignIsOpen,campaignManageSheet,campaignQuickSheet,initialDraft,productVideo} from './campaign-view.mjs';
@@ -471,7 +472,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     const skeleton='<p class="sr-only" role="status">Loading orders</p>'+orderSkeleton();
     const content=controls+(pending?skeleton:loading==='error'?'<p role="alert">Could not load orders. Refresh to try again.</p>':
       `<div id="commerce-results"><p class="commerce-result-count" role="status">${resultCount(rows.length,'order')}</p>
-      ${list||emptyState({icon:'ReceiptText',title:history.length?'No matching orders':canEarn?'No orders yet':'Sell with Kamso',detail:history.length?'Try a different source, status, date or search.':canEarn?'Paid shop orders will appear here.':'Set up Earn to sell through your shop and track paid orders here.',action:!history.length&&!canEarn?Button('Get started','earn','primary'):''},{Icon})}</div>`);
+      ${list||emptyState({icon:'ReceiptText',art:!history.length&&canEarn?icon3d('box',{size:'md'}):'',title:history.length?'No matching orders':canEarn?'No orders yet':'Sell with Kamso',detail:history.length?'Try a different source, status, date or search.':canEarn?'Paid shop orders will appear here.':'Set up Earn to sell through your shop and track paid orders here.',action:!history.length&&!canEarn?Button('Get started','earn','primary'):''},{Icon})}</div>`);
     return '<section class="commerce-page">'+header+orderSideTabs+'<div class="commerce-orders">'+content+'</div></section>';
   }
   function workspace(page, tab, loading='', item=null, salesState='', filter='all', profitOnly=false, browse={}) {
