@@ -1,5 +1,7 @@
 // Local catalogue data. Prices are integer kobo at the shop and order boundaries.
-export const categories = ['Home', 'Accessories', 'Stationery', 'Fashion', 'Beauty', 'Electronics', 'Books', 'Food and drink', 'Digital resources'];
+export const categories = ['Home', 'Accessories', 'Stationery', 'Fashion', 'Beauty', 'Electronics', 'Books', 'Food and drink', 'Digital resources', 'Other'];
+// A listing in Other carries the seller's own name for it; Kamso reviews those names and adds common ones.
+export const categoryLabel=item=>item?.category==='Other'&&item.categoryOther?item.categoryOther:item?.category||'';
 export const offers = [
   {id:'flask', title:'Vacuum flask · 500 ml · Black', category:'Home', price:5000, supplyKobo:500000, smartEarn:{marginKobo:250000,basePercent:20,threshold:100,upperPercent:25}},
   {id:'tote', title:'Canvas tote · Medium · Natural', category:'Accessories', price:4000, supplyKobo:400000, smartEarn:{marginKobo:160000,basePercent:20,threshold:100,upperPercent:25}},
@@ -18,9 +20,16 @@ export const currency = value => '₦' + value.toLocaleString('en-NG', {
 
 // Keep the line total for up to 99 units per offer within safe integer precision.
 const maxPriceKobo = Math.floor(Number.MAX_SAFE_INTEGER / (100 * demoCount));
+// Resellers sell at least this much above the supply price, so a vendor's own resale never undercuts its resellers.
+export const MIN_MARKUP_PERCENT=20;
+export const minShopPrice=offer=>Math.ceil(offer.supplyKobo*(100+MIN_MARKUP_PERCENT)/100);
 export function validShopPrice(offer, kobo) {
-  return Number.isSafeInteger(kobo) && kobo >= offer.supplyKobo && kobo <= maxPriceKobo;
+  return Number.isSafeInteger(kobo) && kobo >= minShopPrice(offer) && kobo <= maxPriceKobo;
 }
+// One markup for many products: the supply price plus the percentage, rounded up to the next ₦100.
+export const markupPrice=(offer,percent)=>Math.max(minShopPrice(offer),Math.ceil(offer.supplyKobo*(100+percent)/100/10000)*10000);
+export const validMarkup=percent=>Number.isInteger(percent)&&percent>=MIN_MARKUP_PERCENT&&percent<=500;
+export const markupMessage=offer=>'Your markup starts from '+MIN_MARKUP_PERCENT+'%. For this product that’s at least '+currency(minShopPrice(offer)/100)+'.';
 
 export const CAMPAIGN_FEE=25;
 export const MAX_CAMPAIGN_CREDITS=15;
@@ -46,7 +55,7 @@ export function restoreShopItems(data,catalogue=offers) {
     items: entries.map(offer => offer.id),
     prices: Object.fromEntries(entries.map(offer => {
       const saved = data?.prices?.[offer.id];
-      return [offer.id, validShopPrice(offer,saved) ? saved : offer.supplyKobo];
+      return [offer.id, validShopPrice(offer,saved) ? saved : Math.max(Number.isSafeInteger(saved)?saved:0,minShopPrice(offer))];
     }))
   };
 }

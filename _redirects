@@ -19,3 +19,7 @@
 /venx  /index.html  200!
 /raven-pay  /index.html  200!
 /Excellent_Makanju_Resume.pdf  /Excellent_Makanju_Resume_2026.pdf  301!
+# The Kamso preview moved from /nsimbi to /kamso. Old links, including shared shop links, keep working.
+# Not forced, so /nsimbi/sw.js (which removes the old offline helper) is still served.
+/nsimbi  /kamso/  301
+/nsimbi/*  /kamso/:splat  301

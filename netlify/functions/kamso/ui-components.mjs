@@ -1,4 +1,5 @@
-export const vendorEnrollmentSteps=['Identity','Business type','Business details','Business verification','Agreement'];
+export const resellerEnrollmentSteps=['Agreement','Personal verification'];
+export const vendorEnrollmentSteps=[...resellerEnrollmentSteps,'Business type','Business details','Business verification'];
 import {providerAssets} from './provider-assets.mjs';
 export const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function stepProgress(current, labels, {compact=true}={}) {
@@ -33,9 +34,15 @@ export function quantityStepper({title,quantity,minus,plus,maximum,field}){
     <button type="button" data-action="${escapeHTML(plus)}" aria-label="Add one ${label}" ${quantity>=maximum?'disabled':''}><span aria-hidden="true">+</span></button></div>`;
 }
 export function brandImage(name,{size=36,className='provider-logo'}={}){const file=providerAssets[name];return file?`<img class="${className}" src="./assets/providers/${file}.png" width="${size}" height="${size}" alt="" decoding="async">`:'';}
-export function pageHeader({title,subtitle='',back='wpage-back',backLabel='Back to wallet',right='',className='',primary=false}, {IB}){return `<header class="page-header ${className}${primary?' destination-header':''}">${primary?'':back?IB(backLabel,back,'ArrowLeft'):'<span aria-hidden="true"></span>'}<div class="page-header-title"><h1>${escapeHTML(title)}</h1>${subtitle?`<p>${escapeHTML(subtitle)}</p>`:''}</div><div class="page-header-trailing">${right}</div></header>`;}
+export function pageHeader({title,subtitle='',back='wpage-back',backLabel='Back to wallet',right='',className='',primary=false,progress=''}, {IB}){
+  const backButton=back?IB(backLabel,back,'ArrowLeft'):'';
+  const heading=`<div class="page-header-title"><h1>${escapeHTML(title)}</h1>${subtitle?`<p>${escapeHTML(subtitle)}</p>`:''}</div>`;
+  const trailing=`<div class="page-header-trailing">${right}</div>`;
+  if(progress)return `<header class="page-header page-header-with-progress ${className}"><div class="progress-controls">${backButton}${progress}${right?trailing:''}</div>${heading}</header>`;
+  return `<header class="page-header ${className}${primary?' destination-header':''}">${primary?'':backButton||'<span aria-hidden="true"></span>'}${heading}${trailing}</header>`;
+}
 export function choiceThumbnail(value,key,{Icon}){if(providerAssets[value])return `<span class="option-thumbnail" aria-hidden="true">${brandImage(value)}</span>`;const icon=key==='forWho'?(value==='me'?'User':'Users'):key==='bundle'?'Wifi':'';return icon?`<span class="option-thumbnail option-icon" aria-hidden="true">${Icon(icon)}</span>`:'';}
-export function optionRows(options,selected,action,{Icon,key}){return `<div class="selection-list" role="radiogroup">${options.map(([value,label])=>`<button type="button" class="selection-option" role="radio" aria-label="${escapeHTML(label)}" aria-checked="${selected===value}" data-value="${escapeHTML(value)}" data-action="${action}:${escapeHTML(value)}">${choiceThumbnail(value,key,{Icon})}<span>${escapeHTML(label)}</span><span class="choice-control" aria-hidden="true">${selected===value?Icon('Check'):''}</span></button>`).join('')}</div>`;}
+export function optionRows(options,selected,action,{Icon,key}){return `<div class="selection-list" role="radiogroup">${options.map(([value,label])=>`<button type="button" class="selection-option" role="radio" aria-label="${escapeHTML(label)}" aria-checked="${selected===value}" data-value="${escapeHTML(value)}" data-action="${action}:${escapeHTML(value)}">${choiceThumbnail(value,key,{Icon})}<span>${escapeHTML(label)}</span><span class="choice-control" aria-hidden="true">${Icon('CircleCheck')}</span></button>`).join('')}</div>`;}
 export function providerChoices(options,selected,action,{Icon},label='Select provider'){return `<section class="provider-group"><h2>${escapeHTML(label)}</h2><div class="provider-row" role="radiogroup" aria-label="${escapeHTML(label)}">${options.map(([value,name])=>`<button type="button" class="provider-choice ${selected===value?'selected':''}" role="radio" aria-label="${escapeHTML(name)}" aria-checked="${selected===value}" data-action="${action}:${escapeHTML(value)}"><span class="provider-choice-art">${brandImage(value,{size:48})}${selected===value?`<span class="provider-check" aria-hidden="true">${Icon('Check')}</span>`:''}</span><span>${escapeHTML(name.replace(/ Bank$/,''))}</span></button>`).join('')}</div></section>`;}
 
 export function textInput({attrs='',value='',placeholder='',inputmode='text',type='text',invalid=false}){return `<input class="text-input" ${attrs} type="${type}" inputmode="${inputmode}" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}" aria-invalid="${!!invalid}" autocomplete="off" enterkeyhint="${inputmode==='text'?'done':'next'}">`;}
@@ -61,3 +68,8 @@ export function dateRangeControls(scope,periods,{start,end},{IB,Icon}){
     return `<div class="order-date-tools">${periods}${IB('Filter by date range','date-filter:'+scope,'Calendar')}</div>
       ${label?`<button type="button" class="button quiet order-date-chip" data-action="date-filter-clear:${scope}" aria-label="Clear date range, ${label}">${label}${Icon('X')}</button>`:''}`;
   }
+// Everything leaving the wallet comes first in size, with what makes it up inside the same card.
+export function payCard({total,rows,to}){
+ const who=to?'<div class="pay-to"><span class="option-thumbnail">'+to.mark+'</span><div><b>'+escapeHTML(to.name)+'</b><small>'+escapeHTML(to.detail)+'</small></div></div>':'';
+ return '<div class="review-hero pay-card">'+who+'<p>Total to pay</p><strong>'+escapeHTML(total)+'</strong><div class="pay-breakdown">'+rows.map(([label,value])=>'<div><span>'+escapeHTML(label)+'</span><b>'+escapeHTML(value)+'</b></div>').join('')+'</div></div>';
+}

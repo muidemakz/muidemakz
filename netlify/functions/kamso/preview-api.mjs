@@ -4,7 +4,8 @@ import {join} from 'node:path';
 import {createShopService} from './shop-service.mjs';
 import {logoRequestLimit} from './storefront-brand.mjs';
 
-const base='/nsimbi/api/';
+// The preview lives at /kamso. Old /nsimbi links still reach the same data.
+const bases=['/kamso/api/','/nsimbi/api/'];
 const routes=new Set(['shop','shop-brand','catalogue','orders','campaign','smart-earn','vendor-preview','fulfillment']);
 const key='shops.sqlite';
 const json=(body,status)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -12,7 +13,8 @@ export function createPreviewAPI(store){
   return async function previewAPI(request){
     const url=new URL(request.url);
     const origin=url.origin;
-    const route=url.pathname.startsWith(base)?url.pathname.slice(base.length):'';
+    const base=bases.find(prefix=>url.pathname.startsWith(prefix));
+    const route=base?url.pathname.slice(base.length):'';
     if(!routes.has(route))return json({error:'Not found'},404);
     if(!['GET','POST'].includes(request.method))return json({error:'Method unavailable'},405);
     const posting=request.method==='POST';
@@ -35,7 +37,7 @@ export function createPreviewAPI(store){
       for(let attempt=0;attempt<4;attempt++){
         const entry=await store.getWithMetadata(key,{type:'arrayBuffer'});
         if(entry)await writeFile(file,Buffer.from(entry.data));
-        const handler=createShopService(entry||writing?file:':memory:',{origin,cookiePath:'/nsimbi/api'});
+        const handler=createShopService(entry||writing?file:':memory:',{origin,cookiePath:base.slice(0,-1)});
         let status,headers,payload;
         try{
           await handler(req,{writeHead(code,fields){status=code;headers=fields;},end(data){payload=data;}},url);

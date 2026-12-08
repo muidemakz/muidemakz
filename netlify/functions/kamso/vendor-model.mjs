@@ -17,15 +17,15 @@ export function evidenceFor(type) {
 export const deliveryStates=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Federal Capital Territory','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 export const digitalFormats=[['pdf','PDF document'],['zip','ZIP archive']];
 export const hasHigherShare=listing=>listing.higherShare==='on'||(!listing.higherShare&&Boolean(listing.threshold||listing.upperPercent));
-const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,digitalUrl:2048,name:80, entity:80, category:32, title:100, variant:80, price:12, stock:6, coverage:80, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
-const listingFields=['higherShare','kind','licence','support','digitalFileId','fileName','digitalUrl','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
+const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,digitalUrl:2048,name:80, entity:80, category:32, categoryOther:32, title:100, variant:80, price:12, stock:6, coverage:1200, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
+const listingFields=['category','categoryOther','higherShare','kind','licence','support','digitalFileId','fileName','digitalUrl','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
 const cleanListing=listing=>({
   ...Object.fromEntries(listingFields.map(key=>[key,clean(key,listing?.[key])])),
   ...(typeof listing?.sku==='string'&&listing.sku.trim()?{sku:listing.sku.trim().slice(0,80)}:{}),
   kind:listing?.kind==='digital'?'digital':'',
   higherShare:['on','off'].includes(listing?.higherShare)?listing.higherShare:'',
   publication:typeof listing?.publication==='string'&&/^[a-f0-9-]{36}$/i.test(listing.publication)?listing.publication:'',
-  photo:typeof listing?.photo==='string'&&listing.photo.length<=150000&&/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/.test(listing.photo)?listing.photo:''
+  photo:typeof listing?.photo==='string'&&listing.photo.length<=150000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(listing.photo)?listing.photo:''
 });
 export const emptyListing=(kind='')=>cleanListing({kind});
 export function hasListingChanges(state){
@@ -56,6 +56,8 @@ export function restoreVendor(raw) {
 }
 
 const clean = (key, value) => typeof value === 'string' ? value.slice(0, limits[key]) : '';
+// The shop opens before business details are filled in, so its link borrows the username until then.
+export const shopLinkName=(vendor,username)=>String((vendor.type==='group'?vendor.fields.entity:vendor.fields.name)||'').trim()||username;
 export function validateSeller({type,fields}) {
   const errors = {};
   if (!fields.name.trim()) errors.name = type === 'group' ? 'Enter the parent company’s legal name.' : 'Enter the seller’s legal name.';
@@ -91,6 +93,8 @@ export function validateListing(listing) {
     if(!percent(listing.basePercent))errors.basePercent='Enter a whole percentage from 1 to 100.';
     if(hasHigherShare(listing)){
       if(!/^\d{1,6}$/.test(listing.threshold||'')||Number(listing.threshold)<1)errors.threshold='Enter a positive whole number of units.';
+      // Resellers can't sell more than the stock, so the starting share can't need more units than that.
+      else if(listing.kind!=='digital'&&/^\d{1,6}$/.test(listing.stock?.trim()||'')&&Number(listing.threshold)>Number(listing.stock))errors.threshold='Use '+Number(listing.stock)+' units or fewer. That’s the stock you have.';
       if(!percent(listing.upperPercent)||Number(listing.upperPercent)<=Number(listing.basePercent))errors.upperPercent='Enter a higher whole percentage up to 100.';
     }
   }

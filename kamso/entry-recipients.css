@@ -1,0 +1,474 @@
+.app[data-view=signin]{background:var(--surface);background-image:none}
+.sign-in{display:flex;flex-direction:column;flex:1;min-height:0;padding:max(30px,env(safe-area-inset-top)) 24px max(16px,env(safe-area-inset-bottom));overflow-y:auto}
+.sign-in h1{font-size:25px;font-weight:750;line-height:1.4;letter-spacing:-.7px;margin:0 0 14px;color:var(--ink)}
+.sign-in-demo{font-size:13px;color:var(--muted);line-height:1.6}
+.pin-dots{display:flex;align-items:center;justify-content:center;gap:18px;width:154px;min-height:60px;border-radius:18px;background:var(--soft);margin-top:28px}
+.pin-dots span{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background var(--motion-control) ease-out}
+.pin-dots span.filled{background:var(--ink)}
+.sign-in-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin-top:auto;padding-top:36px}
+.sign-in-keypad button{display:flex;align-items:center;justify-content:center;min-height:66px;border-radius:18px;background:transparent;color:var(--ink);font-size:27px;font-weight:650;border:0}
+.sign-in-keypad button:active{background:var(--soft)}
+.sign-in-keypad button:disabled{opacity:.4}
+.sign-in-keypad svg{width:25px;height:25px}
+.sign-in-keypad [data-pin-key=face]{color:var(--action)}
+.sign-in-keypad [data-pin-key=delete]{color:var(--muted)}
+.number-field-control{position:relative;display:flex;align-items:center;gap:5px}
+.number-field-control>input{width:100%;padding-right:90px}
+.number-field-actions{position:absolute;right:5px;display:flex;align-items:center;gap:2px}
+.number-field-actions .icon-button{width:36px;height:40px;min-width:36px;background:var(--soft);border:0;border-radius:9px;box-shadow:none;color:var(--muted)}
+.number-field-actions svg{width:18px;height:18px}
+.inline-providers{display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
+.recipient-tabs{display:flex;gap:8px;margin-bottom:16px}
+.recipient-tabs .button{flex:1;min-height:44px;font-size:13px}
+.recipient-list{display:flex;flex-direction:column;gap:8px}
+.recipient-list-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 8px;min-height:70px;background:var(--surface);border:0;border-bottom:1px solid var(--line);text-align:left}
+.recipient-list-row[hidden]{display:none}
+.recipient-avatar{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:50%;background:var(--tint);color:var(--action)}
+.recipient-avatar svg{width:19px;height:19px}
+.recipient-list-row>span:nth-child(2){flex:1;min-width:0}
+.recipient-list-row strong{display:block;font-size:14px;font-weight:650}
+.recipient-list-row small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+.recipient-list-row>svg{width:16px;height:16px;color:var(--muted)}
+.fund-account-card{border:1px solid var(--line);border-radius:20px;padding:16px;background:var(--surface)}
+.fund-account-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.fund-account-heading>span:nth-child(2){flex:1}
+.fund-account-heading strong{display:block;font-size:15px}
+.fund-account-heading small{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.fund-account-heading>svg{width:20px;height:20px;color:var(--action)}
+.fund-account-rows{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.fund-account-rows>div{min-width:0}.fund-account-rows dt{font-size:11px;color:var(--muted);margin-bottom:4px}.fund-account-rows dd{margin:0;font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.sheet .fund-account-card .fund-account-rows dt{color:#ddd6fe}.sheet .fund-account-card .fund-account-rows dd{color:#fff}
+.fund-account-actions{display:flex;margin-top:10px}
+.fund-account-details{display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.fund-account-details>span{flex:1;min-width:0}
+.fund-account-details small{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.fund-account-details strong{font-size:20px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.fund-account-details .icon-button{width:40px;height:44px;min-width:40px;border:0;box-shadow:none;background:var(--soft);border-radius:12px;color:var(--muted)}
+.fund-account-details svg{width:18px;height:18px}
+.fund-account-note{font-size:12px;line-height:1.6;color:var(--muted)}
+@media(max-height:650px){.sign-in{padding-top:20px}.sign-in-keypad{padding-top:10px;gap:2px}.sign-in-keypad button{min-height:52px}.pin-dots{margin-top:16px}}
+
+:root{--motion-entry:650ms;--motion-colour:400ms}
+.home-question .dashboard-name{font:inherit;background:var(--badge-color);color:#fff;cursor:pointer;box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color) 55%,transparent);transition:background-color var(--motion-colour) ease-in-out,box-shadow var(--motion-colour) ease-in-out}
+.dashboard-arrival[data-view=home] .header,.dashboard-arrival[data-view=home] .home-hero,.dashboard-arrival[data-view=home] .home-question,.dashboard-arrival[data-view=home] .resume-carousel,.dashboard-arrival[data-view=home] .compose-area{animation:dashboard-welcome var(--motion-entry) var(--ease-pull) both}
+.dashboard-arrival[data-view=home] .home-hero{animation-delay:50ms}.dashboard-arrival[data-view=home] .home-question{animation-delay:100ms}.dashboard-arrival[data-view=home] .resume-carousel{animation-delay:150ms}.dashboard-arrival[data-view=home] .compose-area{animation-delay:200ms}
+@keyframes dashboard-welcome{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes signin-loading{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.home-question .dashboard-name{transition:none}.dashboard-arrival[data-view=home] .header,.dashboard-arrival[data-view=home] .home-hero,.dashboard-arrival[data-view=home] .home-question,.dashboard-arrival[data-view=home] .resume-carousel,.dashboard-arrival[data-view=home] .compose-area{animation:none}}
+
+@keyframes sign-in-overlay-enter{from{opacity:0}to{opacity:1}}
+
+.entry-back.icon-button{align-self:flex-start;flex-shrink:0;margin-bottom:20px}
+.sign-in [data-entry-heading]:focus{outline:none}
+.entry-splash{display:grid;place-items:center;background:var(--action);color:white}
+.entry-splash>div,.entry-wordmark{display:flex;align-items:center;gap:11px;font-size:25px;font-weight:800;letter-spacing:-.06em}
+.entry-splash>div{flex-direction:column;gap:9px;font-size:34px;animation:entry-reveal var(--motion-control) ease-out both}
+.entry-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;color:white;background:var(--action)}
+.entry-mark svg{width:23px;height:23px}
+.entry-splash .entry-mark{width:56px;height:56px;border-radius:19px;color:var(--action);background:white}
+.entry-splash .entry-mark svg{width:31px;height:31px}
+.entry-welcome{padding-inline:clamp(24px,6vw,40px);background:radial-gradient(ellipse at 10% 32%,var(--tint),transparent 64%),var(--surface);animation:entry-reveal var(--motion-control) ease-out both}
+.entry-wordmark{color:var(--action);flex-shrink:0}
+.entry-welcome-message{margin-block:auto;padding-block:40px}
+.entry-welcome h1{max-width:10ch;font-size:clamp(38px,9vw,58px);line-height:1.02;letter-spacing:-.07em;margin-bottom:18px;text-wrap:balance}
+.entry-welcome-message p{max-width:25ch;margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+.entry-actions{display:grid;gap:10px;margin-top:auto;padding-bottom:8px}
+.entry-actions .button{min-height:50px;border-radius:999px;justify-content:center;font-weight:750}
+.entry-actions .entry-secondary{background:var(--surface);border:1px solid var(--line);color:var(--action)}
+.entry-explanation .sign-in-intro{padding-block:16px 32px}
+@keyframes entry-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.entry-splash>div,.entry-welcome{animation:none}}
+
+/* Welcome carousel: a photo in a white frame per highlight; its widgets pop out over the frame on the front slide. */
+.entry-welcome.has-carousel{padding-inline:0;overflow:hidden}
+.entry-welcome.has-carousel .entry-wordmark,.entry-welcome.has-carousel .entry-actions{padding-inline:clamp(24px,6vw,40px)}
+.entry-welcome.has-carousel .entry-wordmark{font-size:21px}
+.entry-welcome.has-carousel .entry-mark{width:34px;height:34px;border-radius:12px}
+.entry-welcome.has-carousel .entry-mark svg{width:19px;height:19px}
+.welcome-carousel{display:flex;flex-direction:column;flex:1;min-height:0}
+.welcome-stage{--card-w:min(292px,72vw,34svh);position:relative;height:calc(var(--card-w)*1.5 + 34px);margin-top:14px;perspective:1300px;touch-action:pan-y;user-select:none;flex-shrink:0}
+.welcome-slide{position:absolute;left:50%;top:16px;width:var(--card-w);aspect-ratio:2/3;margin-left:calc(var(--card-w)/-2);padding:7px;border-radius:32px;background:var(--surface);box-shadow:0 18px 40px rgba(25,28,32,.14);
+ transform:translateX(calc(var(--offset,0)*70%)) rotateY(calc(var(--offset,0)*-34deg)) scale(calc(1 - min(var(--distance,0),1)*.22));opacity:calc(1 - min(var(--distance,0),1)*.5);z-index:calc(10 - var(--distance,0));
+ filter:saturate(calc(1 - min(var(--distance,0),1)*.45));transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .6s,filter .6s;cursor:pointer}
+.welcome-slide.is-active{cursor:default}
+.welcome-slide.is-far{opacity:0;pointer-events:none}
+.welcome-photo{display:block;width:100%;height:100%;border-radius:26px;object-fit:cover;background:var(--soft)}
+.welcome-pop{position:absolute;z-index:2;opacity:0;pointer-events:none;color:var(--ink);font-size:12px;white-space:nowrap;
+ transform:translate(var(--from-x,0),var(--from-y,0)) scale(.7);transition:transform .55s var(--motion-spring,cubic-bezier(.34,1.45,.5,1)),opacity .3s}
+.welcome-slide.is-active .welcome-pop{opacity:1;transform:none;transition-delay:var(--delay,.35s)}
+.welcome-pop svg{width:13px;height:13px;flex-shrink:0}
+.welcome-card,.welcome-chip,.welcome-notice{background:var(--surface);box-shadow:0 14px 34px rgba(25,28,32,.16)}
+.welcome-card{border-radius:16px;padding:11px 13px}
+.welcome-card small,.welcome-notice small{display:block;color:var(--muted);font-size:10.5px}
+.welcome-card b{font-size:16px;letter-spacing:-.01em}
+.welcome-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.welcome-paid{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--success-bg);color:var(--success);font-size:10.5px;font-weight:700}
+.welcome-paid svg{width:11px;height:11px}
+.welcome-bubble{padding:10px 13px;border-radius:16px 16px 4px 16px;background:var(--action);color:var(--on-action);font-weight:650;box-shadow:0 14px 30px rgba(25,28,32,.22)}
+.welcome-chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:11.5px;font-weight:700}
+.welcome-chip svg{color:var(--success)}
+.welcome-chip.welcome-brand{background:var(--action);color:var(--on-action);box-shadow:0 14px 30px rgba(25,28,32,.22)}
+.welcome-chip.welcome-brand svg{color:var(--on-action)}
+.welcome-notice{display:flex;align-items:flex-start;gap:10px;width:236px;padding:11px 12px;border-radius:18px;font-size:11.5px;white-space:normal}
+.welcome-notice strong{display:block;font-size:12.5px}
+.welcome-app{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;border-radius:9px;background:var(--action);color:var(--on-action)}
+.welcome-app svg{width:16px;height:16px}
+.welcome-when{margin-left:auto;color:var(--muted);font-size:10px}
+.welcome-balance{width:196px}
+.welcome-mini{display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;border-top:1px solid var(--soft);font-size:11px;font-weight:600}
+.welcome-mini:first-of-type{margin-top:6px}
+.welcome-mini svg{box-sizing:content-box;width:11px;height:11px;padding:5px;border-radius:7px;background:var(--tint);color:var(--focus)}
+.welcome-mini span:first-of-type{flex:1}
+.welcome-dots{display:flex;justify-content:center;gap:6px}
+.welcome-dot{width:8px;height:8px;padding:0;border:0;border-radius:999px;background:var(--line);cursor:pointer;transition:width .3s,background .3s}
+.welcome-dot.is-active{width:22px;background:var(--ink)}
+.welcome-dot:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.welcome-copy{padding:14px clamp(24px,6vw,40px) 0;text-align:center;transition:opacity .2s}
+.welcome-copy.is-changing{opacity:0}
+.welcome-copy h1{max-width:none;margin:0;font-size:clamp(26px,7.4vw,30px);line-height:1.12;letter-spacing:-.04em;color:var(--muted)}
+.welcome-copy h1 span{color:var(--ink)}
+.welcome-copy p{max-width:30ch;margin:10px auto 0;color:var(--muted);font-size:15px;line-height:1.45}
+@media(prefers-reduced-motion:reduce){.welcome-slide,.welcome-pop,.welcome-dot,.welcome-copy{transition:none}}
+
+.registration-screen .sign-in-demo{margin:0 0 14px}
+.entry-form{display:grid;gap:14px;margin-top:16px}
+.entry-field{display:grid;gap:6px}
+.entry-field label,#signup-username-form label{font-size:13px;font-weight:700;color:var(--ink)}
+.entry-field input,.entry-field select{width:100%;min-width:0;min-height:46px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:var(--surface);color:var(--ink)}
+.entry-field input[aria-invalid=true]{border-color:var(--danger,#aa2745)}
+.entry-password{position:relative}
+.entry-password input{padding-right:64px}
+.entry-stage-passcode .entry-password input{width:100%;min-height:60px;border-radius:18px;background:var(--soft);text-align:center;letter-spacing:.4em;font-size:20px;padding-inline:48px}
+.entry-stage-passcode .entry-password-toggle{border-radius:50%}
+.entry-password-toggle{position:absolute;right:4px;inset-block:4px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--action);font-size:12px;font-weight:750}
+.entry-form>.button{justify-content:center;min-height:48px;border-radius:999px}
+.entry-error{margin:0;color:var(--danger,#aa2745);font-size:13px;font-weight:650}
+.entry-error:empty,#signup-username-error:empty{display:none}
+.entry-preview-code{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--tint);color:var(--ink);font-size:13px}
+.entry-preview-code p{grid-row:2;margin:0;color:var(--muted);font-size:12px}
+.entry-preview-code output{grid-column:2;grid-row:1 / 3;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.1em}
+.entry-text-action{width:100%;margin-top:10px;min-height:42px;background:transparent;color:var(--action);font-weight:750;font-size:13px}
+.entry-text-action:disabled{color:var(--muted)}
+#signup-username-form{display:grid;gap:6px}
+#signup-username-error{margin:0}
+
+.entry-name-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.entry-password-help{margin:-8px 0 0;color:var(--muted);font-size:12px}
+.entry-verification-steps{display:grid;gap:0;margin:20px 0 24px;padding:0 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.entry-verification-steps p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:14px 0;font-size:13px}
+.entry-verification-steps p+p{border-top:1px solid var(--line)}
+.entry-verification-steps span{font-size:12px;color:var(--muted)}
+.entry-verification-dialog.sheet{position:fixed;inset:auto 0 max(8px,env(safe-area-inset-bottom));margin:0 auto;width:calc(100% - 24px);max-width:456px;max-height:calc(100dvh - 22px);color:var(--ink);overflow:auto}
+.entry-verification-dialog.sheet:not([open]){display:none}
+.entry-verification-dialog::backdrop{background:#20123075;backdrop-filter:blur(5px)}
+.entry-verification-dialog .sheet-body>p{margin:0}
+.verification-code-form{display:grid;gap:10px}
+.verification-code-form input{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.verification-code-form .entry-text-action{margin:0;text-align:left}
+.signup-username-welcome{display:grid;justify-items:center;text-align:center;gap:7px}
+.signup-username-welcome img{display:block;width:min(100%,220px);height:132px;object-fit:contain}
+.signup-username-welcome h3{margin:3px 0 0;font-size:20px;color:var(--ink);letter-spacing:-.04em}
+.signup-username-welcome p{margin:0 0 3px;font-size:13px;color:var(--muted);line-height:1.5}
+.entry-offer .sheet-body{gap:16px}
+.offer-copy{display:grid;justify-items:center;text-align:center;gap:9px}
+.offer-copy h2{margin:0;font-size:24px;letter-spacing:-.04em;color:var(--ink)}
+.offer-copy p{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+.offer-hero{position:relative;width:150px;height:100px;margin:0 auto 2px}
+.offer-hero-ring{position:absolute;inset:12px 30px;display:grid;place-items:center;border-radius:30px;background:var(--tint);color:var(--ink)}
+.offer-hero-ring svg{width:44px;height:44px}
+.offer-hero-chip{position:absolute;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--surface);box-shadow:0 8px 18px rgba(20,27,94,.16);color:var(--action)}
+.offer-hero-chip svg{width:17px;height:17px}
+.offer-hero-chip-a{left:4px;top:8px}
+.offer-hero-chip-b{right:4px;bottom:6px}
+.offer-benefits{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.offer-benefits li{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.4;color:var(--ink)}
+.offer-benefits li span{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--tint);color:var(--action)}
+.offer-benefits li span svg{width:13px;height:13px}
+.offer-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.offer-footer .button{width:100%}
+
+.entry-identity-help{padding:12px 0;border-block:1px solid var(--line);font-size:14px}
+.entry-identity-help summary{font-weight:700;cursor:pointer}
+.entry-identity-help p{margin-top:8px;color:var(--muted)}
+
+.entry-pattern .sign-in-intro{text-align:center}
+.entry-pattern .entry-mark{margin-inline:auto;margin-bottom:14px}
+.entry-pattern .entry-field,.entry-capture-tips{text-align:left}
+.entry-stage-details .sign-in-intro,.entry-stage-identity .sign-in-intro,.entry-stage-identity-photo .sign-in-intro,.entry-stage-verified-details .sign-in-intro,.entry-stage-passcode .sign-in-intro,.entry-stage-signup-offers .sign-in-intro{flex:1;display:flex;flex-direction:column;padding-top:clamp(24px,8vh,76px)}
+.entry-pattern .entry-form{flex:1;display:flex;flex-direction:column}
+.entry-pattern .entry-form>.button{margin-top:auto;width:100%}
+/* Buttons kept together at the bottom of the page, apart from the fields above. */
+.entry-form-footer{position:sticky;bottom:0;display:grid;gap:4px;margin-top:auto;padding-top:16px;background:inherit}
+.entry-form-footer .button{width:100%;justify-content:center;min-height:48px;border-radius:999px}
+.entry-form-footer .entry-text-action{margin-top:0}
+.entry-stage-create .sign-in-intro{flex:1;display:flex;flex-direction:column}
+/* Wallet activation pages start near the top, under the back button. */
+.entry-stage-identity .sign-in-intro,.entry-stage-identity-photo .sign-in-intro,.entry-stage-verified-details .sign-in-intro{padding-top:4px}
+.entry-phone{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.entry-phone span{padding-inline:12px;white-space:nowrap;color:var(--ink)}
+.entry-phone input{border:0;border-inline-start:1px solid var(--line);border-radius:0 12px 12px 0}
+.entry-id-options{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--tint)}
+.entry-id-options button{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.entry-id-options button[aria-pressed=true]{background:var(--action);color:var(--on-action,#fff);font-weight:700}
+.entry-capture-tips{display:grid;gap:10px;margin:0;padding:16px 16px 16px 34px;border:1px solid var(--line);border-radius:16px;background:var(--surface);font-size:14px}
+.entry-capture-tips li::marker{color:var(--action)}
+/* Selfie: the front camera fills the screen with an oval guide, like providers' live checks. */
+.sign-in.selfie-camera{position:relative;padding:0;overflow:hidden;background:#211c2d;color:#fff}
+.selfie-camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.selfie-camera .entry-back.icon-button{position:absolute;top:max(30px,env(safe-area-inset-top));left:24px;z-index:2;margin:0}
+.selfie-guide{position:absolute;top:40%;left:50%;width:min(68%,300px);aspect-ratio:3/4;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax rgba(33,28,45,.6);pointer-events:none}
+.selfie-camera-footer{position:absolute;right:0;bottom:0;left:0;z-index:2;display:grid;gap:8px;padding:0 24px max(16px,env(safe-area-inset-bottom));text-align:center}
+.selfie-camera-footer h1{margin:0;color:#fff;font-size:20px}
+.selfie-camera-footer p{margin:0;color:rgba(255,255,255,.82);font-size:14px}
+.selfie-camera-footer .entry-error{color:#ffb4b4}
+.entry-phone .entry-country{position:relative;display:flex;align-items:center;flex:none;padding-left:12px;gap:7px}
+.entry-phone .entry-country span{padding:0;font-size:18px;line-height:1}
+.entry-phone .entry-country select{width:auto;min-height:44px;border:0;border-radius:10px 0 0 10px;background:transparent;padding:0 6px 0 0;font-size:14px;font-weight:700;cursor:pointer}
+.sign-in.entry-pattern{background:color-mix(in srgb,var(--surface) 74%,var(--tint));color:var(--ink)}
+.entry-pattern .sign-in-intro{text-align:left}
+.entry-pattern .entry-mark{margin-inline:0}
+.entry-top{min-height:44px;margin-bottom:var(--s6)}
+.entry-top .entry-back.icon-button{align-self:center;margin:0}
+.entry-top+.sign-in-intro{padding-top:0}
+.entry-stage-verified-details .sign-in-intro,.entry-stage-confirm-passcode .sign-in-intro,.entry-stage-phone-code .sign-in-intro{display:flex;flex:1;flex-direction:column}
+.entry-stage-verified-details .entry-actions{padding-top:20px}
+.entry-stage-phone-code .sign-in-intro>.button[form]{position:sticky;bottom:0;margin-top:auto;min-height:48px;border-radius:999px;justify-content:center}
+.entry-stage-phone-code .verification-code-form{margin-block:16px 24px}
+.entry-code-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1.5vw,10px)}
+.entry-code-cells input{padding:0;text-align:center;font-weight:700}
+.entry-phone .entry-country{padding-right:12px}
+.sign-in.entry-pattern{background:var(--canvas)}
+.pin-dots.passcode-dots{width:206px}
+.entry-passcode-row{display:flex;align-items:center;gap:8px}
+.entry-passcode-pill{position:relative;min-width:0;width:206px;border-radius:18px}
+.entry-passcode-pill input{position:absolute;inset:0;height:100%;opacity:0}
+.entry-passcode-pill .pin-dots{width:100%;margin:0;gap:12px;pointer-events:none}
+.entry-passcode-pill .pin-dots span{display:grid;place-items:center;width:15px;height:20px;background:transparent;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.entry-passcode-pill .pin-dots span:empty::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--line)}
+.entry-passcode-pill .pin-dots span.filled:empty::before{background:var(--ink)}
+.entry-passcode-pill:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.entry-passcode-pill:has(input[aria-invalid=true]){box-shadow:0 0 0 1px var(--danger)}
+.entry-passcode-row .entry-password-toggle{position:static;display:grid;place-items:center;flex:0 0 44px;min-height:44px;padding:0;border-radius:50%}
+.verification-code-form .verification-resend{justify-self:start;align-self:flex-start;width:auto;color:var(--muted);font-size:13px;font-weight:600}
+.verification-code-form .verification-resend:disabled{opacity:1;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.entry-id-options button[aria-pressed=true]{background:var(--action);color:white}
+.entry-pattern .entry-back.icon-button{border:1px solid var(--line);background:var(--surface);box-shadow:0 2px 8px #24163412}
+.entry-password-toggle svg{width:20px;height:20px;vertical-align:middle}
+
+.tour-mic-check{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tour-mic-check p,.tour-mic-check [data-mic-status],.tour-mic-check [data-mic-transcript]{margin-top:6px}
+.tour-mic-check [data-mic-transcript]{color:var(--muted);overflow-wrap:anywhere}
+.biometric-choices .profile-row{position:relative;gap:12px;min-height:64px;padding-right:16px}
+.biometric-choices .profile-row input{position:absolute;left:12px;top:12px;width:1px;height:1px;opacity:0}
+.biometric-choices .profile-row .profile-row-copy{flex:1;min-width:0}
+.biometric-choices .profile-row .switch{margin-left:auto}
+.biometric-choices .profile-row:has(input:checked){background:var(--tint)}
+.biometric-choices .profile-row:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.earn-role-welcome{border-radius:18px;background:var(--tint);padding:14px 16px 16px}
+.earn-role-welcome h2{margin:0;font-size:24px;letter-spacing:-.04em}
+
+.entry-code-cells.payment-code-cells{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,256px);margin:0 auto 8px}
+.payment-code-cells i{display:grid;place-items:center;min-height:48px;border:1px solid var(--field-border);border-radius:12px;background:var(--soft);font-style:normal;color:var(--action)}
+.payment-code-cells[data-pin-count='1'] i:first-child::before,.payment-code-cells[data-pin-count='2'] i:nth-child(-n+2)::before,.payment-code-cells[data-pin-count='3'] i:nth-child(-n+3)::before,.payment-code-cells[data-pin-count='4'] i::before{content:'•';font-size:22px;line-height:1}
+[data-sheet-kind='chat-beneficiaries'] .update-row{align-items:center}
+[data-sheet-kind='chat-beneficiaries'] .update-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+[data-sheet-kind='chat-beneficiaries'] .update-row svg{flex:none}
+
+.chat-reply-balance{display:block;margin:4px 0 8px;font-size:clamp(22px,5vw,30px);line-height:1.15}
+.chat-cancel-label{display:block;margin-bottom:5px;color:var(--danger,#b3261e)}
+.bubble .fund-account-card,.bubble .order-card{margin-top:10px}
+#chat-beneficiary-results .period-choices{margin-top:8px}
+
+.chat-order-item{display:flex;gap:8px;align-items:center;margin:8px 0}
+.chat-order-item img{flex:none;object-fit:cover;border-radius:8px}
+.chat-order-item svg{width:24px;flex:none}
+#chat-order-results .update-row{align-items:center}
+#chat-order-results .update-row span{flex:1;min-width:0}
+#chat-order-results .period-choices{margin-top:8px}
+
+.recipient-type-choices .profile-row{width:100%;gap:12px;text-align:left}
+.recipient-type-choices .profile-row[aria-pressed='true']{background:var(--tint)}
+.recipient-type-radio{width:20px;height:20px;flex:none;border:1px solid var(--field-border);border-radius:50%}
+.recipient-type-choices [aria-pressed='true'] .recipient-type-radio{border:6px solid var(--action);background:var(--surface)}
+
+.tour-layer{position:fixed;inset:0;z-index:80}
+.tour-layer.tour-unanchored{background:rgba(12,15,46,.62)}
+.onboarding-setup-actions{display:flex;align-items:stretch;gap:8px;width:100%}
+.onboarding-setup-actions .button{flex:1;min-width:0;padding-inline:clamp(5px,2vw,12px);white-space:normal;text-wrap:balance}
+.onboarding-setup-actions .button.quiet{background:var(--surface);color:var(--ink);border:1px solid var(--action);box-shadow:none}
+.tour-hole{position:fixed;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(12,15,46,.62);outline:2px solid rgba(255,255,255,.62);outline-offset:0;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
+.tour-callout{position:fixed;top:0;left:0;width:min(360px,calc(100vw - 28px));display:grid;gap:9px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(12,15,46,.32);transition:transform .18s ease}
+.tour-callout:focus{outline:none}
+.tour-callout-head{display:flex;align-items:center;gap:9px}
+.tour-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--tint);color:var(--action)}
+.tour-icon svg{width:18px;height:18px}
+.tour-step{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tour-callout h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.03em}
+.tour-callout p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.tour-callout-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px}
+.tour-advance{display:flex;align-items:center;gap:8px}
+.tour-callout-actions .button{min-height:40px;padding-inline:14px;white-space:nowrap}
+@media (max-width:380px){
+ .tour-callout{padding:14px}
+ .tour-callout-actions{flex-wrap:wrap}
+ .tour-advance{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){
+ .tour-hole,.tour-callout{transition:none}
+}
+
+
+/* Inline email in chat */
+.chat-email-bubble{display:grid;gap:12px}
+.chat-email-form{display:grid;gap:10px;margin-top:10px}
+.chat-email-form .entry-field{margin:0}
+.chat-email-actions{display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.chat-email-actions .button{min-height:42px;justify-content:center}
+.chat-email-actions .button.primary{flex:1}
+.chat-email-actions .button.quiet{flex:0 0 auto}
+.chat-email-bubble .verification-code-form{gap:10px}
+.chat-email-bubble .entry-code-cells input{min-width:0;height:48px}
+.chat-email-success{padding:6px 4px}
+.chat-email-success h2{margin:6px 0 0;font-size:17px;line-height:1.25}
+.chat-email-success p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+.chat-email-success .success-badge{width:64px;height:64px;margin-bottom:6px}
+.chat-email-success .success-badge>svg{width:30px;height:30px}
+.email-paid-event{cursor:default}
+.email-paid-event .paid-copy{white-space:normal}
+.email-paid-event>svg:first-of-type{flex:none}
+.message.entering .email-paid-event>svg:first-of-type{animation:badge-pop var(--motion-base) var(--motion-spring) both}
+.form-field .select-trigger:disabled{opacity:.55;cursor:default}
+.bundle-offer-tabs{margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){.message.entering .email-paid-event>svg:first-of-type{animation:none}}
+
+.onboarding-setup-status{margin:12px 0 0;border:1px solid var(--line);border-radius:16px}
+.onboarding-setup-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 12px}
+.onboarding-setup-row + .onboarding-setup-row{border-top:1px solid var(--line)}
+.onboarding-setup-row dt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.onboarding-setup-status dd{margin:0;padding:4px 8px;border-radius:999px;background:var(--tint);color:var(--action);font-size:12px;font-weight:650;text-align:right}
+
+.chat-product-row{width:100%;text-align:left}
+.chat-product-row img{width:36px;height:36px;object-fit:cover;border-radius:8px}
+.chat-product-preview-art img{width:100%;max-height:220px;object-fit:contain}
+
+.entry-phone .entry-country{align-self:stretch;background:var(--tint);border-radius:11px 0 0 11px}
+.bought-order-list{display:grid;gap:14px}
+.bought-order-date{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.bought-order-row{width:100%;text-align:left}
+.bought-order-row>strong{white-space:nowrap}
+
+.purchase-card .card-actions:has(>.button+.button)>.button:first-child{flex:0 0 auto}
+.purchase-card .card-actions:has(>.button+.button)>.button:last-child{flex:1}
+
+
+.onboarding-info-banner h2.welcome-bonus-amount{display:block;color:var(--ink);font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.15}
+
+.onboarding-info-banner h1,.onboarding-info-banner h2{margin:0;font-size:24px;letter-spacing:-.04em}
+.entry-stage-details .onboarding-info-banner,.entry-stage-identity .onboarding-info-banner,.entry-stage-identity-photo .onboarding-info-banner,.entry-stage-verified-details .onboarding-info-banner{margin-bottom:20px}
+.confirmation-sheet-panel .onboarding-info-banner{gap:9px;margin:0}
+.confirmation-sheet-panel .onboarding-info-banner p{max-width:34ch;margin:0}
+.confirmation-sheet-details{display:grid;gap:5px;padding:12px 2px 0;color:var(--muted);font-size:13px;text-align:center}
+.confirmation-sheet-details p{margin:0}
+.confirmation-sheet-panel>.field-error{margin:10px 0 0}
+.confirmation-sheet-panel>.field-error:empty{margin:0}
+.onboarding-info-details{margin-block:18px}
+.onboarding-info-details h3{margin:0 0 14px}
+.onboarding-info-details ul{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.onboarding-info-details .credit-earn-row p{margin:3px 0 0}
+
+.onboarding-setup-status dd[data-status="complete"]{background:var(--success-bg);color:var(--success)}
+.onboarding-setup-status dd[data-status="pending"]{background:var(--warning-bg);color:var(--warning)}
+
+.verification-tier-groups{display:grid;gap:14px;align-self:stretch;text-align:start}
+.verification-tier-group.earn-requirements{margin:0}
+.verification-tier-group h3{margin:0;font-size:14px;font-weight:500;text-transform:uppercase}
+.verification-tier-group ol{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+/* Verification & tiers: smaller icons and text so the checklist fits without much scrolling. */
+.verification-compact .earn-role-overview{gap:8px}
+.verification-compact .earn-role-overview h2{margin:0;font-size:18px}
+.verification-compact .verification-current-tier{margin:0;font-size:14px}
+.verification-compact .verification-tier-groups{gap:10px}
+.verification-compact .earn-requirements{gap:8px;padding:10px 12px;border-radius:14px}
+.verification-compact .verification-tier-group ol{gap:8px}
+.verification-compact .earn-requirements li{grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center}
+.verification-compact .earn-requirements li>span:first-child{width:30px;height:30px;border-radius:9px}
+.verification-compact .earn-requirements li>span:first-child svg{width:16px;height:16px}
+.verification-compact .earn-requirements li strong{font-size:14px}
+.verification-compact .earn-requirements li small{font-size:12px;line-height:1.35}
+.verification-compact .verification-tier-group h3{font-size:12px}
+.verification-actions .action-bar-buttons{flex-wrap:nowrap}
+.floating-action-bar.verification-actions .button.quiet{background:var(--surface);color:var(--ink);border:1px solid var(--field-border)}
+.earn-role-overview .verification-current-tier{padding:9px 15px;border-radius:999px;background:var(--tint);color:var(--action);font-size:17px}
+.page-header-trailing:has(.wallet-avatar){gap:8px;margin-inline-start:16px}
+.wallet-avatar{overflow:hidden;flex-shrink:0}
+.wallet-avatar>svg{width:22px;height:22px}
+
+/* Show which passcode box is active, and when the two match or differ. */
+.entry-field:focus-within>label{color:var(--action)}
+.entry-field:focus-within .entry-passcode-pill{box-shadow:0 0 0 2px var(--action);background:var(--tint)}
+.entry-field:has(input[aria-invalid=true])>label{color:var(--danger,#aa2745)}
+.entry-field:has(input[aria-invalid=true]) .entry-passcode-pill{box-shadow:0 0 0 2px var(--danger,#aa2745)}
+.entry-field.is-matched .entry-passcode-pill{box-shadow:0 0 0 2px var(--success)}
+.entry-field.is-matched>label{color:var(--success)}
+.entry-field.is-matched>label::after{content:' · Match'}
+#signup-username-hint{font-size:12px;line-height:1.4}
+
+/* Fund wallet pop-up: brand purple card for the wallet and the activation offer. */
+.fund-hero{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 18px 20px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#2e1065,#5b21b6)}
+.fund-hero h3{margin:2px 0 0;font-size:21px;letter-spacing:-.4px;color:#fff}
+.fund-hero p{margin:0;font-size:13px;line-height:1.5;color:#ddd6fe;max-width:30ch}
+.fund-hero .offer-hero-ring{background:rgba(255,255,255,.16);color:#fff}
+.fund-hero .offer-hero-chip{background:#fff;color:#5b21b6}
+.fund-hero+.offer-benefits{margin-top:16px}
+.sheet .fund-account-card{border:0;color:#fff;padding:20px;border-radius:22px;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#2e1065,#5b21b6)}
+.sheet .fund-account-card .fund-account-heading strong{color:#fff}
+.sheet .fund-account-card .fund-account-heading small,.sheet .fund-account-card .fund-account-details small{color:#ddd6fe}
+.sheet .fund-account-card .wallet-mark{background:rgba(255,255,255,.16);color:#fff}
+.sheet .fund-account-card .fund-account-details{border-top-color:rgba(255,255,255,.2)}
+.sheet .fund-account-card .fund-account-details strong{color:#fff;font-size:26px;letter-spacing:1px}
+.sheet .fund-account-card .fund-account-details .icon-button{background:rgba(255,255,255,.16);color:#fff}
+.sheet .fund-account-card .fund-account-details .button{background:#fff;color:#3b0f8c}
+
+/* Payment PIN fields in the payment pop-up line up like the sign in passcode. */
+#pin-setup-form{display:grid;gap:12px;width:100%;margin:0;text-align:left}
+/* Reopen lock: "Not you? Switch account" sits under Forgot passcode. */
+.entry-switch-account{display:flex;align-items:center;justify-content:center;gap:4px;margin:0;font-size:13px;color:var(--muted)}
+.entry-switch-account .entry-text-action{width:auto;margin:0;min-height:42px;padding:0}
+.entry-returning .sign-in-intro{margin-top:44px}
+/* The username sits in the same pill as "Hi <name>" on the chat home, as a fixed label. */
+.entry-welcome-name{font:inherit;padding:2px 12px 5px;border-radius:14px;background:var(--badge-color,#141b5e);color:#fff;box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color,#141b5e) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color,#141b5e) 55%,transparent)}
+
+/* What brings you to Kamso: tiles that toggle, more than one allowed. */
+.purpose-options{display:grid;gap:10px;margin-top:8px}
+.purpose-option{position:relative;display:grid;grid-template-columns:1fr 104px;width:100%;min-height:112px;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--fast),box-shadow var(--fast)}
+.purpose-option:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.purpose-option[aria-checked=true]{border-color:var(--action);box-shadow:0 0 0 1px var(--action)}
+.purpose-body{display:grid;align-content:start;gap:10px;padding:14px}
+.purpose-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--tint);color:var(--action)}
+.purpose-icon svg{width:19px;height:19px}
+.purpose-text{display:grid;gap:2px;min-width:0}
+.purpose-text strong{font-size:15px}
+.purpose-text span{color:var(--muted);font-size:12.5px;line-height:1.4}
+/* Dotted panel with a faded line drawing; brand purple when chosen. */
+.purpose-art{display:grid;place-items:center;padding:18px 6px 6px;background-color:var(--soft);background-image:radial-gradient(color-mix(in srgb,var(--ink) 12%,transparent) 1px,transparent 1.2px);background-size:12px 12px;color:color-mix(in srgb,var(--action) 38%,transparent);transition:background-color var(--fast),color var(--fast)}
+.purpose-art svg{width:84px;height:74px}
+.purpose-option[aria-checked=true] .purpose-art{background-color:var(--action);background-image:radial-gradient(rgba(255,255,255,.18) 1px,transparent 1.2px);color:rgba(255,255,255,.6)}
+/* Round radio, like the app's other single-choice lists. */
+.purpose-check{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:transparent}
+.purpose-check svg{width:13px;height:13px}
+.purpose-option[aria-checked=true] .purpose-check{border-color:var(--surface);color:var(--action)}
+.entry-stage-purpose .entry-actions{justify-items:center}
+.entry-stage-purpose .entry-actions .button{width:100%}
+
+/* Smart Earn explainer, shown the first time someone opens Smart Earn. */
+.smart-earn-steps{list-style:none;margin:18px 0 12px;padding:0;display:grid;gap:12px}
+.smart-earn-steps li{display:flex;gap:12px;align-items:flex-start}
+.smart-earn-steps li>span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:999px;background:var(--tint);color:var(--action);font-size:13px;font-weight:750}
+.smart-earn-steps strong{display:block;font-size:14px}
+.smart-earn-steps small{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+/* Kamso terms: the line above Continue on the phone screen, its links, and the BVN check consent. */
+.terms-line{margin:0 0 4px;color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
+.terms-link{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--action);font:inherit;font-weight:750;cursor:pointer}
+.terms-link:focus-visible{outline:2px solid var(--action);outline-offset:2px;border-radius:4px}
+.terms-consent{display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;color:var(--text);font-size:13px;line-height:1.45;text-align:left}
+.terms-consent input{flex:none;width:20px;height:20px;min-height:0;margin:1px 0 0;accent-color:var(--action)}
+.entry-terms .terms-tabs{margin-bottom:14px}
