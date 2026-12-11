@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sun King mockup tile</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>.tile { background: radial-gradient(100% 80% at 30% 10%, #ffe37a 0%, #ffcf2e 50%, #eeaa00 100%);  }</style>
+</head>
+<body>
+<div class="tile"></div>
+<script src="mock.js"></script>
+<script>
+Mock.browser({ address: 'Smartphones', shots: [
+    {"src":"img/sunking-before.webp","label":"Before","hold":6500},
+    {"src":"img/sunking-after.webp","label":"After","hold":7500}
+  ] });
+</script>
+</body>
+</html>

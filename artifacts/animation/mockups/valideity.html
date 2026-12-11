@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Valideity mockup tile</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>.tile { background: radial-gradient(100% 80% at 30% 10%, #4a3fb0 0%, #2a2277 50%, #130f3c 100%);  }</style>
+</head>
+<body>
+<div class="tile"></div>
+<script src="mock.js"></script>
+<script>
+Mock.browser({ address: 'valideity.com', shots: [
+    {"src":"img/valideity-dash.webp","pos":"left top","score":{"label":"Run 1 · Predicted","value":53},"hold":3400},
+    {"src":"img/valideity-pricing.webp","pos":"center top","score":{"label":"Run 2 · Predicted","value":52},"hold":3400},
+    {"src":"img/valideity-pricing.webp","pos":"center top","score":{"label":"Run 3 · Predicted","value":94},"hold":4200}
+  ] });
+</script>
+</body>
+</html>

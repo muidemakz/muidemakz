@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Speech-to-Order mockup tile</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  .tile { position: relative; width: 100%; height: 100%; container-type: size; background: radial-gradient(90% 70% at 50% 18%, #fbf5ee 0%, #eee1d3 55%, #d9c6b2 100%); }
+
+  /* Everything on the phone is sized from its height, in thousandths (--u) */
+  .phone { --h: min(90cqh, 176cqw); --u: calc(var(--h) / 1000); position: absolute; top: calc(50% - var(--h) / 2); left: 50%; translate: -50% 0; height: var(--h); width: calc(var(--h) * .4835); animation: float 7s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -9)); } }
+
+  /* soft shadow on the surface under the phone */
+  .floor { position: absolute; left: 50%; bottom: 1.6cqh; width: calc(min(90cqh, 176cqw) * .5); height: 4cqh; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 42, 20, .38), rgba(70, 42, 20, 0)); filter: blur(4px); }
+
+  /* 1. the metal band: brushed titanium with a bright edge catching the light */
+  .band { position: absolute; inset: 0; border-radius: calc(var(--u) * 82); padding: calc(var(--u) * 7);
+    background: linear-gradient(100deg, #f3efe9 0%, #a9a29a 3.5%, #6f6a64 8%, #8f8981 20%, #58544f 50%, #8b857d 80%, #6a655f 92%, #b5aea5 96.5%, #f1ede7 100%);
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, .55),
+      0 0 0 calc(var(--u) * .8) rgba(40, 32, 24, .55),
+      calc(var(--u) * 26) calc(var(--u) * 40) calc(var(--u) * 60) rgba(70, 42, 20, .34),
+      calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 18) rgba(70, 42, 20, .24); }
+  /* 2. the polished inner lip */
+  .lip { width: 100%; height: 100%; box-sizing: border-box; border-radius: calc(var(--u) * 75); padding: calc(var(--u) * 3);
+    background: linear-gradient(160deg, #2e2c2a, #0f0e0e 30%, #36332f 70%, #121111); }
+  /* 3. the black glass bezel around the display */
+  .glass { position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: calc(var(--u) * 72); padding: calc(var(--u) * 11); background: #030303; box-shadow: inset 0 0 calc(var(--u) * 3) rgba(255, 255, 255, .16); }
+  .screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: calc(var(--u) * 60); background: #fff; isolation: isolate; }
+  /* the recording carries its own flat frame: zoom past it so only its display shows */
+  .screen video { position: absolute; width: 105.8%; height: 102.8%; left: -2.9%; top: -1.4%; object-fit: fill; }
+  /* front camera glass inside the island */
+  .lens { position: absolute; z-index: 2; top: calc(var(--u) * 31); left: calc(50% + var(--u) * 33); width: calc(var(--u) * 13); height: calc(var(--u) * 13); border-radius: 50%; background: radial-gradient(circle at 36% 32%, #5b6f9e 0 12%, #17203a 34%, #05070d 70%); box-shadow: 0 0 0 calc(var(--u) * 1.5) #0b0b0d; }
+  /* reflection across the glass */
+  .shine { position: absolute; z-index: 3; inset: calc(var(--u) * 1); border-radius: calc(var(--u) * 71); pointer-events: none;
+    background: linear-gradient(118deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .07) 22%, rgba(255, 255, 255, 0) 22.4%, rgba(255, 255, 255, 0) 78%, rgba(255, 255, 255, .05) 100%); }
+
+  /* side buttons, sitting just proud of the band */
+  .btn { position: absolute; width: calc(var(--u) * 7); border-radius: calc(var(--u) * 4); background: linear-gradient(180deg, #d8d2c9, #6f6a63 12%, #8d877f 50%, #6a655e 88%, #c9c3ba); box-shadow: 0 0 0 calc(var(--u) * .7) rgba(40, 32, 24, .55); }
+  .btn--l { left: calc(var(--u) * -5.5); }
+  .btn--r { right: calc(var(--u) * -5.5); }
+  /* antenna breaks in the band */
+  .seam { position: absolute; width: calc(var(--u) * 7); height: calc(var(--u) * 5); background: rgba(30, 26, 22, .5); }
+
+  @media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
+</style>
+</head>
+<body>
+<div class="tile">
+  <div class="floor"></div>
+  <div class="phone">
+    <i class="btn btn--l" style="top:17%;height:4.2%"></i>
+    <i class="btn btn--l" style="top:24.5%;height:8%"></i>
+    <i class="btn btn--l" style="top:34%;height:8%"></i>
+    <i class="btn btn--r" style="top:27%;height:12.5%"></i>
+    <div class="band">
+      <div class="lip">
+        <div class="glass">
+          <div class="screen">
+            <video muted autoplay loop playsinline poster="../../../videos/speech-to-order/new-flow-chat-poster.webp" src="../../../videos/speech-to-order/new-flow-chat.mp4" aria-label="Speech-to-Order: placing an order by chat"></video>
+          </div>
+          <i class="lens"></i>
+          <i class="shine"></i>
+        </div>
+      </div>
+    </div>
+    <i class="seam" style="left:0;top:11%"></i><i class="seam" style="right:0;top:11%"></i>
+    <i class="seam" style="left:0;bottom:11%"></i><i class="seam" style="right:0;bottom:11%"></i>
+  </div>
+</div>
+<script src="mock.js"></script>
+</body>
+</html>
