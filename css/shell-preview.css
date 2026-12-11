@@ -806,3 +806,11 @@ html.shell .tiles .tile { box-shadow: 0 0 0 1px rgba(244, 242, 244, .22); backgr
 html.shell .tiles .tile-cap { background: #17161b; }
 html[data-theme="light"].shell .tiles .tile { box-shadow: 0 0 0 1px rgba(20, 24, 32, .24), 0 8px 22px rgba(20, 24, 32, .08); background: #eceef1; }
 html[data-theme="light"].shell .tiles .tile-cap { background: #f5f6f9; border-color: rgba(20, 24, 32, .2); }
+
+/* More room around the Home tiles: wider sides and wider gaps between them */
+html.shell { --tile-gap: 24px; }
+html.shell .stage .tiles { padding: 0 28px; }
+@media (max-width: 860px) {
+  html.shell { --tile-gap: 18px; }
+  html.shell .stage .tiles { padding: 0 18px; }
+}

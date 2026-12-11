@@ -10,11 +10,11 @@
   .tile { position: relative; width: 100%; height: 100%; container-type: size; background: radial-gradient(90% 70% at 50% 18%, #fbf5ee 0%, #eee1d3 55%, #d9c6b2 100%); }
 
   /* Everything on the phone is sized from its height, in thousandths (--u) */
-  .phone { --h: min(90cqh, 176cqw); --u: calc(var(--h) / 1000); position: absolute; top: calc(50% - var(--h) / 2); left: 50%; translate: -50% 0; height: var(--h); width: calc(var(--h) * .4835); animation: float 7s ease-in-out infinite; }
+  .phone { --h: min(78cqh, 152cqw); --u: calc(var(--h) / 1000); position: absolute; top: calc(50% - var(--h) / 2); left: 50%; translate: -50% 0; height: var(--h); width: calc(var(--h) * .4835); animation: float 7s ease-in-out infinite; }
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -9)); } }
 
   /* soft shadow on the surface under the phone */
-  .floor { position: absolute; left: 50%; bottom: 1.6cqh; width: calc(min(90cqh, 176cqw) * .5); height: 4cqh; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 42, 20, .38), rgba(70, 42, 20, 0)); filter: blur(4px); }
+  .floor { position: absolute; left: 50%; bottom: 7.4cqh; width: calc(min(78cqh, 152cqw) * .5); height: 4cqh; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 42, 20, .38), rgba(70, 42, 20, 0)); filter: blur(4px); }
 
   /* 1. the metal band: brushed titanium with a bright edge catching the light */
   .band { position: absolute; inset: 0; border-radius: calc(var(--u) * 82); padding: calc(var(--u) * 7);
