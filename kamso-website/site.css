@@ -71,7 +71,9 @@ body{background:var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .phone-only{display:none}
 /* Product card: the same card a customer pays from */
 .pcard{display:block;border-radius:24px 24px 8px 24px;overflow:hidden;background:#fff;color:var(--ink-900);box-shadow:0 14px 34px rgba(25,28,32,.18);text-align:left}.pcard img{width:100%;aspect-ratio:1;object-fit:cover}.pcard>span{display:block;padding:14px 16px 16px;line-height:1.25}.pcard small{display:block;font-size:15px;color:var(--text-soft);font-weight:550}.pcard strong{display:block;font-size:clamp(21px,1.9vw,28px);font-weight:750;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.deck{display:flex;align-items:flex-start;padding:26px 0 34px;max-width:940px;margin:0 auto}.deck .pcard{position:relative;width:29%;flex:none;transform:rotate(var(--r,0deg)) translateY(var(--y,0px));transition:transform var(--base) var(--ease)}.deck .pcard+.pcard{margin-left:-5.3%}.deck .pcard:hover{transform:translateY(calc(var(--y,0px) - 10px))}.deck .pcard:first-child{z-index:1;background:var(--ink-900);color:#fff;--r:-3deg}.deck .pcard:first-child small{color:#d5d7dc}.deck .pcard:nth-child(2){z-index:2;--r:2deg;--y:22px}.deck .pcard:nth-child(3){z-index:3;--r:-1.5deg;--y:2px}.deck .pcard:nth-child(4){z-index:4;--r:3.5deg;--y:26px}
+.deck{display:flex;align-items:flex-start;padding:26px 0 34px;max-width:940px;margin:0}.deck .pcard{position:relative;width:29%;flex:none;transform:rotate(var(--r,0deg)) translateY(var(--y,0px));transition:transform var(--base) var(--ease)}.deck .pcard+.pcard{margin-left:-5.3%}.deck .pcard:hover{transform:translateY(calc(var(--y,0px) - 10px))}.deck .pcard:first-child{z-index:1;background:var(--ink-900);color:#fff;--r:0deg}.deck .pcard:first-child small{color:#d5d7dc}.deck .pcard:nth-child(2){z-index:2;--r:2deg;--y:22px}.deck .pcard:nth-child(3){z-index:3;--r:-1.5deg;--y:2px}.deck .pcard:nth-child(4){z-index:4;--r:3.5deg;--y:26px}
+/* Each seller's place has its own colour, so people see who set which price. */
+.bag{position:relative}.place{position:absolute;left:10px;bottom:-16px;display:flex;align-items:center;gap:5px;padding:7px 13px 7px 9px;border-radius:14px;background:var(--tint);color:var(--on-tint,#fff);font-size:clamp(17px,1.5vw,21px);font-weight:750;letter-spacing:-.03em;line-height:1.2}.place .icon{width:20px;height:20px}.deck .pcard:nth-child(2){--tint:var(--deep)}.deck .pcard:nth-child(3){--tint:var(--leaf)}.deck .pcard:nth-child(4){--tint:var(--coral);--on-tint:var(--ink-900)}.deck .pcard>span{padding-top:26px}
 .deck.is-in .pcard+.pcard{animation:deal 760ms calc(var(--i)*130ms) var(--ease) both}@keyframes deal{from{transform:translateX(calc(var(--i)*-82%)) rotate(-3deg)}}
 /* Your product, your rules */
 .rules{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.rule{border-radius:36px;overflow:hidden;background:#fff;display:flex;flex-direction:column}.rule:nth-child(1),.rule:nth-child(4){grid-column:span 7}.rule:nth-child(2),.rule:nth-child(3){grid-column:span 5}
@@ -91,10 +93,15 @@ body{background:var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 /* The header fills the window; its content starts and ends where the page content does */
 body{padding-top:var(--top)}
-@media(min-width:901px){.last,.calc{padding-left:var(--panel);padding-right:var(--panel)}}
 @media(max-width:900px){:root{--top:64px}}
 .top .menu-btn,.left button{flex:none}.count button,.foot nav a{min-width:44px}
 @media(max-width:400px){.top{gap:6px}.top .btn{padding:0 14px;font-size:15px}}
 @media(max-width:350px){.top{gap:4px}.top .btn{padding:0 11px;font-size:14px}.top .wordmark{font-size:19px}}
 @media(max-width:350px){.top{padding:0 12px}.top .mark{width:34px;height:34px}}
-.band .deck{margin-left:0}.band .deck .pcard:first-child{--r:0deg}
+
+/* Keeps the header on one line at tablet widths. */
+@media(min-width:861px) and (max-width:1040px){.top{gap:2px}.top nav{gap:0}.top .link{padding:0 9px}.top .btn-small{padding:0 14px}}
+/* Cards that slide in never widen the page, so nothing on phones gets pushed off the edge. */
+main{overflow-x:clip}
+/* Cards and coloured panels share the edges of the text. Only the flask story and the category strip run the full width. */
+@media(min-width:901px){.who,.track{padding-left:var(--inset);padding-right:var(--inset)}.hero,.calc,.last{--panel:var(--pad);margin-left:var(--inset);margin-right:var(--inset);padding-left:var(--pad);padding-right:var(--pad)}.hero{min-height:min(640px,calc(100svh - var(--top) - 24px))}.hero h1{font-size:clamp(44px,5.2vw,82px)}}

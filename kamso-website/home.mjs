@@ -1,4 +1,5 @@
-import {split,naira,icon,products,lowest} from './kamso.mjs';
+import {split,naira,icon} from './kamso.mjs';
+import {find,leastEarned,shared,gotBuyer,trySelling} from './try.mjs';
 import {onView} from './site.mjs';
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=id=>document.getElementById(id),stage=document.querySelector('.fp-stage'),steps=[...document.querySelectorAll('.fp-step')],range=$('range'),typed=$('typed'),tag=$('tag');
@@ -11,8 +12,8 @@ function show(){
   $('cap-price').textContent=naira(price);$('earn').textContent=$('out-you').textContent=naira(sum.earn);
   const [label,amount]=step==='start'?['Vendor’s price',5000]:step==='done'?['You earned',sum.earn]:['Your price',price];
   range.value=price;range.style.setProperty('--at',Math.min(100,(price-6000)/40)+'%');if(document.activeElement!==typed)typed.value=price.toLocaleString('en-NG');
-  // The pill is the whole price: what the vendor, the seller and Kamso each get.
-  [['vendor',sum.vendorGets],['you',sum.earn],['kamso',price-sum.vendorGets-sum.earn]].forEach(([who,n],i)=>{$('pill').children[i].style.flexGrow=n;$('to-'+who).textContent=naira(n);});
+  // The pill is the whole price: the vendor's price, then the markup shared by the seller and Kamso. The vendor's own fee is explained later.
+  [['vendor',5000],['you',sum.earn],['kamso',sum.fee]].forEach(([who,n],i)=>{$('pill').children[i].style.flexGrow=n;$('to-'+who).textContent=naira(n);});
   $('tag-label').textContent=label;$('tag-price').textContent=naira(amount);$('cap-pay').textContent=step==='paid'?'Paid':'Pay';
 }
 function go(step){if(stage.dataset.step===step)return;stage.dataset.step=step;tag.classList.remove('is-swinging');void tag.offsetWidth;tag.classList.add('is-swinging');show();}
@@ -34,13 +35,15 @@ addEventListener('scroll',place,{passive:true});addEventListener('resize',place)
 const web=id=>`https://images.unsplash.com/photo-${id}?w=640&h=800&fit=crop&auto=format&q=70`;
 const list=[['Fashion',web('1552710307-537199cd41c0')],['Home','assets/flask.jpg'],['Electronics',web('1505740420928-5e560c06d30e')],['Accessories','assets/tote.jpg'],['Beauty',web('1623143445418-40c192fa3d11')],['Stationery','assets/journal.jpg'],['Food and drink',web('1599536884823-1bc4fb5f9dea')],['Digital resources','assets/budget-planner.jpg'],['Books',web('1495446815901-a7297e633e8d')],['Fashion',web('1593803926640-0c663fabfaf5')]].slice(0,9);
 // An even count keeps the up-and-down rhythm unbroken where the loop joins.
-const row=list.concat([['Beauty',web('1616750819456-5cdee9b85d22')]]).map(([name,src])=>`<li><img src="${src}" alt="" loading="lazy"><b>${name}</b></li>`).join('');
-$('track').innerHTML=`<ul>${row}</ul><ul aria-hidden="true">${row}</ul>`;
-const track=$('track');let pos=0,held=false,rest=0,fromX=0,fromLeft=0;const half=()=>track.scrollWidth/2,wrap=x=>{const w=half();return ((x%w)+w)%w;};
-let then=0;const drift=now=>{const gone=Math.min(now-then,50);then=now;if(now>rest&&!held&&!track.matches(':hover,:focus')){if(Math.abs(pos-track.scrollLeft)>2)pos=track.scrollLeft;pos=wrap(pos+gone*.03);track.scrollLeft=pos;}requestAnimationFrame(drift);};if(!still)requestAnimationFrame(drift);
-track.addEventListener('pointerdown',e=>{rest=performance.now()+3000;if(e.pointerType!=='mouse'){if(track.scrollLeft<400)track.scrollLeft+=half();return;}held=true;fromX=e.clientX;fromLeft=track.scrollLeft;track.classList.add('is-held');track.setPointerCapture(e.pointerId);});
-track.addEventListener('pointermove',e=>{if(held)track.scrollLeft=wrap(fromLeft-(e.clientX-fromX));});
+const row=list.concat([['Beauty',web('1616750819456-5cdee9b85d22')]]).map(([name,src])=>`<li><a href="catalogue.html?c=${encodeURIComponent(name)}" draggable="false"><img src="${src}" alt="" loading="lazy"><b>${name}</b></a></li>`).join('');
+$('track').innerHTML=`<ul>${row}</ul><ul aria-hidden="true">${row.replaceAll('<a ','<a tabindex="-1" ')}</ul>`;
+const track=$('track');let pos=0,held=false,moved=false,rest=0,fromX=0,fromLeft=0;const half=()=>track.scrollWidth/2,wrap=x=>{const w=half();return ((x%w)+w)%w;};
+let then=0;const drift=now=>{const gone=Math.min(now-then,50);then=now;if(now>rest&&!held&&!track.matches(':hover,:focus,:focus-within')){if(Math.abs(pos-track.scrollLeft)>2)pos=track.scrollLeft;pos=wrap(pos+gone*.03);track.scrollLeft=pos;}requestAnimationFrame(drift);};if(!still)requestAnimationFrame(drift);
+track.addEventListener('pointerdown',e=>{rest=performance.now()+3000;if(e.pointerType!=='mouse'){if(track.scrollLeft<400)track.scrollLeft+=half();return;}held=true;moved=false;fromX=e.clientX;fromLeft=track.scrollLeft;});
+track.addEventListener('pointermove',e=>{if(!held)return;if(!e.buttons){held=false;return;}if(!moved){if(Math.abs(e.clientX-fromX)<6)return;moved=true;track.classList.add('is-held');track.setPointerCapture(e.pointerId);}track.scrollLeft=wrap(fromLeft-(e.clientX-fromX));});
 for(const end of ['pointerup','pointercancel'])track.addEventListener(end,()=>{held=false;rest=performance.now()+3000;track.classList.remove('is-held');});
+// A drag is not a click on the category under it.
+track.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;}},true);
 track.addEventListener('keydown',e=>{const by={ArrowRight:1,ArrowLeft:-1}[e.key];if(!by)return;e.preventDefault();track.scrollLeft=wrap(track.scrollLeft);if(by<0&&track.scrollLeft<340)track.scrollLeft+=half();track.scrollBy({left:by*336,behavior:still?'auto':'smooth'});});
 
 // The chat: written answers first, then early access in the same conversation.
@@ -64,7 +67,7 @@ function ask(i){const [q,lead,rest]=questions[i];asked.add(i);add(q,'ask');add(`
 function join(role){add('I’d like early access','ask');if(role)return pick(role);add('<b>Good to have you.</b>What would you like to do on Kamso?','reply');chips('Choose one',[['reseller','Sell without stock',true],['vendor','Supply products',true],['back','Back to questions']]);}
 function pick(role){if(dock.querySelector('[data-chip]')&&log.lastElementChild?.matches('.reply'))add(role==='vendor'?'Supply products':'Sell without stock','ask');
   add('<b>Where should we send your invite?</b>This is a preview, so your email won’t be sent or saved.','reply');
-  dock.innerHTML='<form class="join" novalidate><label for="mail">Email address</label><input id="mail" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="mail-err"><button class="btn btn-main">Send</button><span class="err" id="mail-err" role="alert"></span></form>';}
+  dock.innerHTML='<form class="join" novalidate><label for="mail">Email address</label><button type="button" class="join-x" data-chip="back" aria-label="Back to questions" title="Back to questions">'+icon('X')+'</button><input id="mail" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="mail-err"><button class="btn btn-main">Send</button><span class="err" id="mail-err" role="alert"></span></form>';}
 dock.addEventListener('click',event=>{const id=event.target.closest('[data-chip]')?.dataset.chip;if(id===undefined)return;
   if(id==='join')join();else if(id==='back')menu();else if(id==='reseller'||id==='vendor')pick(id);else ask(+id);
   toEnd();(dock.querySelector('input')||dock.querySelector('button')).focus({preventScroll:true});});
@@ -78,15 +81,24 @@ const wanted=new URLSearchParams(location.search).get('join');if(wanted!==null){
 
 // The sentence after the story fills in word by word as it is read.
 // Pictures in the sentence switch the card beside it.
-const pics=$('pics'),stand=$('show');
-pics.innerHTML=products.map((p,i)=>`<button data-p="${i}" aria-label="Show ${p.name}"><img src="assets/${p.id}.jpg" alt=""></button>`).join('');
-function present(i){const p=products[i],low=lowest(p.vendor);if(stand.dataset.i===String(i))return;stand.dataset.i=i;[...pics.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
-  stand.innerHTML=`<div class="pcard is-new"><img src="assets/${p.id}.jpg" alt=""><span><b>${p.name}</b><strong>${naira(low)}</strong><em>Pay</em><span class="earns">You earn ${naira(split(p.vendor,low).earn)}</span></span></div>`;}
+const pics=$('pics'),stand=$('show'),picks=['tote','ankara-set','headphones','journal'].map(find);
+pics.innerHTML=picks.map((p,i)=>`<button data-p="${i}" aria-label="Show ${p.name}"><img src="${p.pic(160,160)}" alt=""></button>`).join('');
+function present(i){const p=picks[i];if(stand.dataset.i===String(i))return;stand.dataset.i=i;[...pics.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+  stand.innerHTML=`<div class="pcard is-new"><img src="${p.pic(640,640)}" alt=""><span><b>${p.name}</b><span class="earns">Earn ${naira(leastEarned(p))} or more</span><button class="btn btn-main" data-try="${p.id}">Try selling this</button></span></div>`;}
 for(const kind of ['pointerover','focusin','click'])pics.addEventListener(kind,e=>{const b=e.target.closest('[data-p]');if(b)present(+b.dataset.p);});present(0);
 const vow=$('vow');[...vow.childNodes].forEach(node=>{if(node.nodeType===3)node.replaceWith(...node.textContent.split(/(\s+)/).map(w=>w.trim()?Object.assign(document.createElement('span'),{className:'w',textContent:w}):w));});
 const words=[...vow.querySelectorAll('.w,.pics')];
 function read(){const r=vow.getBoundingClientRect(),done=(innerHeight*.86-r.top)/(innerHeight*.42+r.height*.6);words.forEach((w,i)=>w.classList.toggle('is-read',still||done>i/words.length));}
 addEventListener('scroll',read,{passive:true});read();
+
+// The bar rises from the bottom after the first product card, follows the page, and settles under the chat.
+const bar=$('bar'),run=$('run');
+function follow(){const r=run.getBoundingClientRect();bar.classList.toggle('is-up',r.top<innerHeight-160);bar.classList.toggle('is-docked',r.bottom<=innerHeight+1);}
+// Once they've shared something, the same bar asks about that product.
+function greet(){const t=shared();$('bar-text').innerHTML=t?`<b>Got a buyer at ${naira(t.price)}?</b> <span class="bar-item">${t.p.name}</span>`:'<b>See what you could earn from your WhatsApp</b> <span>Post one item, see who asks.<i> No stock needed.</i></span>';
+  $('bar-acts').innerHTML=t?'<button class="btn btn-second bar-more" data-try>Try another</button><button class="btn btn-ink" data-buyer>Yes, I do</button>':'<button class="btn btn-ink" data-try>Try it<i>&nbsp;free</i></button>';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b)trySelling(b.dataset.try||'headphones',true);if(e.target.closest('[data-buyer]'))gotBuyer();});
+document.addEventListener('kamso-shared',greet);greet();addEventListener('scroll',follow,{passive:true});addEventListener('resize',follow);follow();
 
 // The wallet: one balance, three things to do with it.
 const uses=[['Smartphone','Airtime','To your own number',1000],['Zap','Electricity','Token for your meter',5000],['Send','Sent to Tunde','To a bank account',5000]];

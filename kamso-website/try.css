@@ -1,0 +1,109 @@
+/* Try selling first. Sheet, alert and success styles follow the Kamso app (apps/mobile/modal.css, styles.css), sized up for the website. */
+.is-trying{overflow:hidden}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sheet{--frame:5px;--gut:28px;width:min(540px,calc(100vw - 32px));max-width:none;max-height:min(820px,calc(100dvh - 40px));margin:auto;padding:var(--frame);border:1px solid #d6cfe4;border-radius:36px;background:#e9e3f4;color:var(--text);box-shadow:0 30px 80px rgba(16,8,40,.38),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden}
+.sheet[open]{display:flex;flex-direction:column;animation:sheet-up 320ms var(--ease)}.sheet::backdrop{background:rgba(22,8,46,.6);animation:dim 240ms ease-out}
+.sheet.is-leaving{animation:sheet-down 170ms ease-in forwards}.sheet.is-leaving::backdrop{opacity:0;transition:opacity 170ms}
+@keyframes sheet-up{from{transform:translateY(calc(50vh + 50%))}}@keyframes sheet-down{to{transform:translateY(calc(50vh + 50%))}}@keyframes dim{from{opacity:0}}
+.sheet-in{display:flex;flex-direction:column;min-height:0;background:#fff;border-radius:31px;overflow:hidden;position:relative}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:12px 14px 12px var(--gut);border-bottom:1px solid var(--line)}.sheet-head h2{flex:1;font-size:23px;line-height:1.2;letter-spacing:-.035em;outline:0}
+.sheet-x{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;flex:none;transition:background var(--fast)}.sheet-x:hover{background:#efebf6}
+.sheet-head.is-bare{border:0;padding:24px var(--gut) 0}.is-bare h2{font-size:28px;line-height:1.15}.is-bare .sheet-x{position:absolute;z-index:3;top:12px;right:14px;color:#fff}.is-bare .sheet-x:hover{background:rgba(255,255,255,.16)}
+.sheet-body{padding:22px var(--gut) 26px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfc8dd transparent}
+.is-bare~.sheet-body{padding-top:8px}
+.sheet-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:16px 18px 13px}.sheet-foot .btn{gap:8px}.sheet-foot .btn .icon{width:20px;height:20px}
+/* A new step fades in; the sheet stays where it is. */
+.is-swap>*,.is-swap~.sheet-foot>*{animation:swap-in 220ms var(--ease) both}@keyframes swap-in{from{opacity:0;transform:translateY(8px)}}
+.sheet-lead{color:var(--text-soft);margin-bottom:16px}
+.sheet-item{display:flex;align-items:center;gap:16px;padding:12px;border-radius:24px;background:#f4f1f9}.sheet-item img{width:72px;height:72px;border-radius:16px;object-fit:cover;flex:none}.sheet-item p{color:var(--text-soft);line-height:1.4}.sheet-item b{display:block;color:var(--text);font-size:19px;letter-spacing:-.02em}
+/* Price: one number to change, one result */
+.try-label{display:block;margin:22px 0 8px;font-weight:650;font-size:17px}.try-label span{font-weight:400;color:var(--text-soft)}
+.typed{display:flex;align-items:center;gap:4px;height:72px;padding:0 22px;border:2px solid var(--ink-900);border-radius:22px;background:#fff;font-size:36px;font-weight:750;letter-spacing:-.045em}.typed:focus-within{outline:3px solid var(--action);outline-offset:2px}.typed input{width:100%;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;letter-spacing:inherit;color:inherit}
+.try-low{display:flex;gap:8px;font-size:16px;color:var(--text-soft)}.try-low .icon{margin-top:1px}.try-low.is-bad{color:#a3231d;font-weight:600}.try-low.is-bad:not(:empty){padding:12px 14px;border-radius:16px;background:#fdecea;margin-top:8px;animation:swap-in 200ms var(--ease)}
+.sheet .range{margin-top:12px;touch-action:pan-y}
+.try-earn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:16px 22px;border-radius:24px;background:var(--earn);color:#fff}.try-earn span:first-child{display:flex;align-items:center;gap:10px;font-weight:650}.try-earn strong{font-size:40px;font-weight:750;letter-spacing:-.055em;line-height:1.1;font-variant-numeric:tabular-nums}
+/* The picture they'll post, then their message across the full width */
+.post canvas{display:block;width:min(100%,320px);margin:0 auto;aspect-ratio:1;object-fit:cover;object-position:bottom;border-radius:24px;background:#d9d4e3}.post .try-label{margin-top:18px}
+.post textarea{display:block;width:100%;padding:14px 18px;border:1.5px solid var(--field-border);border-radius:20px;background:#fff;font:inherit;line-height:1.5;color:inherit;resize:none;overflow:hidden}.post textarea:focus-visible{outline:3px solid var(--action);outline-offset:1px;border-radius:20px}
+/* Shared: their picture lands, then the reply they're hoping for */
+.cheer{position:relative;flex:none;display:flex;align-items:center;gap:22px;height:218px;padding:0 var(--gut) 0 34px;overflow:hidden}
+.cheer figure{position:relative;flex:none;width:142px;margin:0;padding:6px;border-radius:26px 26px 26px 8px;background:#fff;box-shadow:0 18px 36px rgba(10,3,30,.35);rotate:-6deg;animation:land 520ms cubic-bezier(.2,1.3,.4,1) both}.cheer img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px 20px 20px 4px}.cheer figcaption{position:absolute;right:-14px;bottom:14px;padding:5px 12px;border-radius:13px 13px 13px 4px;background:var(--gold);color:var(--ink-900);font-size:19px;font-weight:750;letter-spacing:-.04em;line-height:1.3}
+@keyframes land{from{opacity:0;transform:translateY(70px) scale(.8) rotate(-10deg)}}
+.hope p{text-wrap:balance}.hope{min-width:0;animation:swap-in 260ms 620ms var(--ease) both}.hope p{width:max-content;max-width:100%;padding:12px 18px;border-radius:22px 22px 22px 6px;background:#fff;color:var(--ink-900);font-size:19px;font-weight:650;letter-spacing:-.025em;line-height:1.25}.hope p.is-said{animation:pop 340ms cubic-bezier(.2,1.5,.4,1);transform-origin:0 100%}.hope p.is-mine{display:flex;align-items:center;gap:8px;color:var(--earn)}.hope small{display:block;margin-top:9px;font-size:15px;line-height:1.35;color:var(--on-night-soft)}
+.typing{display:flex;gap:5px;padding:7px 2px}.typing i{width:8px;height:8px;border-radius:50%;background:var(--action);animation:typing 600ms ease-in-out infinite alternate}.typing i:nth-child(2){animation-delay:140ms}.typing i:nth-child(3){animation-delay:280ms}@keyframes typing{from{opacity:.25;transform:translateY(2px)}}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.sheet-form p:not(.try-low){margin-top:10px;color:var(--text-soft);font-size:16px}.field{display:flex;align-items:center;gap:12px;height:58px;margin-top:12px;padding:0 18px;border:1.5px solid var(--field-border);border-radius:20px}.field:focus-within{outline:3px solid var(--action);outline-offset:1px}.field:has([aria-invalid]){border-color:#a3231d}.field input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:18px}
+.sheet-demo{display:flex;gap:10px;margin-top:18px;font-size:16px;color:var(--text-soft);text-align:left}.sheet-demo .icon{margin-top:1px}
+.facts-list{margin-top:14px}.facts-list div{display:flex;justify-content:space-between;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--line);font-weight:650}.facts-list dd{font-size:28px;font-weight:750;letter-spacing:-.045em}.facts-list .me dd{color:var(--earn)}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}.confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;background:var(--c);opacity:0;animation:fall 2s var(--d) ease-in forwards}.confetti i:nth-child(3n){width:10px;height:10px;border-radius:50%}@keyframes fall{12%{opacity:1}to{opacity:0;transform:translateY(360px) rotate(var(--r))}}
+/* Alert */
+.alertly{position:fixed;z-index:40;left:50%;top:24px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);padding:13px 22px 13px 16px;border-radius:24px;background:var(--ink-900);color:#fff;font-weight:650;font-size:16px;line-height:1.35;box-shadow:0 12px 32px rgba(16,8,40,.35);transform:translateX(-50%);animation:drop 4200ms var(--ease) both}.alertly .icon{color:var(--gold)}@keyframes drop{0%,100%{opacity:0;transform:translate(-50%,-28px)}7%,94%{opacity:1;transform:translateX(-50%)}}
+
+/* Choose and price in one sheet: products scroll beside the price, or along the top on phones */
+.sheet{transition:width 260ms var(--ease)}.sheet[data-step=pick]{width:min(900px,calc(100vw - 32px))}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px}.pick-name{font-size:17px;color:var(--text-soft)}.pick-name b{display:block;color:var(--text);font-size:24px;letter-spacing:-.035em;line-height:1.25}.pick .try-label{margin-top:16px}
+.pick-side{display:flex;flex-direction:column;height:0;min-height:calc(100% + 48px);margin:-22px calc(var(--gut)*-1) -26px 0;background:#f4f1f9}.pick-top{padding:18px 20px 10px}.pick-top h3{font-size:17px;letter-spacing:-.02em;line-height:1.3}.pick-top a{display:none}
+.pick-list{position:relative;flex:1;min-height:0;padding:4px var(--gut) 26px 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b9aed0 transparent}
+.pick-list button{position:relative;display:block;width:100%;padding:8px 8px 14px;border:3px solid transparent;border-radius:28px;background:#fff;text-align:left;transition:border-color var(--fast)}.pick-list button+button{margin-top:12px}.pick-list button:hover{border-color:#cfc3e6}.pick-list button[aria-pressed=true]{border-color:var(--action)}.pick-list button:focus-visible{border-radius:28px}
+.pick-list img{width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:19px}.pick-list b,.pick-list small{display:block;padding:0 8px;line-height:1.35}.pick-list b{margin-top:10px;font-size:17px;letter-spacing:-.02em}.pick-list small{font-size:16px;color:var(--earn);font-weight:600}
+.pick-list i{position:absolute;left:18px;top:18px;padding:5px 13px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.94);color:var(--text-soft);font-style:normal;font-weight:600;font-size:17px;letter-spacing:-.03em;transition:background var(--fast)}.pick-list [aria-pressed=true] i{background:var(--gold);color:var(--ink-900);font-weight:750;font-size:20px;animation:pop 320ms cubic-bezier(.2,1.5,.4,1)}
+
+/* The bar: one element that follows along the bottom of the screen, then settles under the chat */
+html:has(.bar){scroll-padding-bottom:96px}.chat{z-index:1}
+.bar{--pat-ink:#191c20;--pat-o:.055;position:sticky;z-index:6;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:84px;margin:0 calc(12px + clamp(0px,5vw,72px));padding:14px 18px 14px clamp(20px,3vw,44px);border-radius:32px 32px 0 0;font-size:clamp(18px,1.9vw,26px);letter-spacing:-.03em;line-height:1.2;box-shadow:0 -10px 34px rgba(25,28,32,.2);transform:translateY(120%);visibility:hidden;transition:transform 420ms var(--ease),border-radius 260ms var(--ease),box-shadow 260ms,visibility 0s 420ms}
+.bar.is-up{transform:none;visibility:visible;transition-delay:0s}.bar.is-docked{z-index:0;border-radius:0 0 40px 40px;box-shadow:none;transition:none}
+/* Fills the chat's rounded corners from behind once settled. */
+.bar.is-docked::after{content:"";position:absolute;z-index:-2;left:0;right:0;bottom:100%;height:44px;background:var(--gold)}
+.bar>div{display:flex;gap:8px;flex:none}.bar b{font-weight:750}.bar p span{display:block;margin-top:3px;font-size:17px;letter-spacing:-.01em}.bar .btn{letter-spacing:0}
+@media(max-width:900px){.bar{margin:0 20px}}
+@media(max-width:600px){.bar{margin:0 8px;min-height:72px;padding:10px 10px 10px 18px;gap:12px;border-radius:26px 26px 0 0;font-size:17px}.bar b{display:block}.bar.is-docked{margin:0 20px;border-radius:0 0 28px 28px}.bar-more{display:none}}
+
+/* Products page */
+.shop{padding:calc(var(--top) + clamp(40px,6vw,88px)) var(--inset) clamp(72px,9vw,136px)}.shop h1{font-size:clamp(44px,6.4vw,96px);max-width:10em}.shop .lead{margin-top:20px}.shop .fine{margin-top:10px}
+.kinds{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:36px calc(var(--inset)*-1) 28px;padding:4px var(--inset)}.kinds::-webkit-scrollbar{display:none}.kinds button{flex:none;min-height:48px;padding:0 20px;border-radius:24px;border:1px solid var(--field-border);background:#fff;font-weight:650;font-size:16px}.kinds button:hover{border-color:var(--text)}.kinds button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:#fff}
+.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:36px 20px}.goods button{display:block;width:100%;text-align:left}.goods img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radius-l);background:#e9e6ef;transition:transform var(--base) var(--ease)}.goods button:hover img{transform:translateY(-6px)}.goods b{display:block;margin-top:14px;font-size:20px;letter-spacing:-.02em;line-height:1.25}.goods small{display:block;font-size:16px;color:var(--text-soft)}.goods em{display:block;margin-top:6px;font-style:normal;font-weight:700;color:var(--earn)}
+.goods button:focus-visible{border-radius:var(--radius-l)}
+.again{display:flex;align-items:center;gap:18px;margin-top:32px;padding:16px 20px 16px 16px;border-radius:28px;max-width:760px;--pat-ink:#191c20;--pat-o:.055}.again[hidden]{display:none}.again img{width:72px;height:72px;object-fit:cover;border-radius:18px;flex:none}.again p{flex:1;line-height:1.4}.again p b{display:block}
+@media(max-width:560px){.goods{grid-template-columns:1fr 1fr;gap:28px 12px}.goods img{border-radius:24px}.goods b{font-size:17px}.again{flex-wrap:wrap;padding:16px}.again p{flex:1 1 60%}.again .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.bar,.sheet{transition:none}.sheet,.sheet::backdrop,.sheet *,.alertly,.pick-list i{animation:none!important}}
+.bar i{font-style:normal}.bar p{min-width:0}
+@media(max-width:600px){.bar{min-height:64px;padding:8px 8px 8px 18px;font-size:16px}.bar p i{display:none}.bar p span{margin-top:1px;font-size:16px}.bar .btn{min-height:46px;height:46px;padding:0 16px;font-size:16px}.bar p .bar-item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:480px){.bar p span:not(.bar-item){display:none}.bar b{text-wrap:balance}.bar.is-docked{margin:0 16px}}
+@media(max-width:350px){.bar{padding-left:14px;gap:8px}.bar .btn i{display:none}}
+/* Loading, as in the app: a shimmer where a photo is coming, a spinner inside a busy button */
+.pick-list img:not(.is-in),.goods img:not(.is-in),.sheet-item img:not(.is-in),.is-making canvas{background:linear-gradient(105deg,#ded9e8,#f1eef6,#ded9e8);background-size:220% 100%;animation:shimmer 1.15s ease-in-out infinite}@keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.spin{width:20px;height:20px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}.sheet-foot .btn[aria-busy]{position:relative;cursor:progress;color:transparent}.btn .spin{position:absolute;inset:0;margin:auto;color:#fff}
+@media(prefers-reduced-motion:reduce){.goods img,.pick-list img{animation:none!important}}
+@media(min-width:901px){.bar{margin:0 calc(var(--inset) + 48px)}}
+
+/* Phones: the app's own sheet sizes (apps/mobile/modal.css). 16px sides, 13 to 15px text, 46px buttons, so a step fits without scrolling. */
+@media(max-width:760px){
+  .sheet,.sheet[data-step=pick]{--gut:16px;--frame:4px;width:min(480px,calc(100vw - 16px));max-height:calc(100dvh - 24px);margin:auto auto 8px;border-radius:28px;font-size:14px;line-height:1.45}.sheet-in{border-radius:24px}
+  @keyframes sheet-up{from{transform:translateY(calc(100% + 32px))}}@keyframes sheet-down{to{transform:translateY(calc(100% + 32px))}}
+  .sheet-head{padding:5px 6px 5px var(--gut);gap:8px}.sheet-head h2{font-size:17px;letter-spacing:-.025em}.sheet-x{width:44px;height:44px}.sheet-x .icon{width:20px;height:20px}
+  .sheet-body{padding:14px var(--gut) 16px}.sheet-lead{font-size:14px;margin-bottom:12px}
+  .sheet-foot{padding:10px 8px 6px;gap:8px;flex-wrap:nowrap}.sheet-foot .btn{min-height:46px;height:46px;padding:0 16px;border-radius:23px;font-size:14.5px}.sheet-foot .btn .icon{width:18px;height:18px}.sheet-foot .btn-main{flex:1}
+  .pick .sheet-lead,.sheet[data-step=pick] .sheet-foot a{display:none}
+  /* Products: small cards, price under the name */
+  .pick{display:flex;flex-direction:column;gap:14px}.pick-side{order:-1;height:auto;min-height:0;min-width:0;margin:-14px calc(var(--gut)*-1) 0}
+  .pick-top{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 0 var(--gut)}.pick-top h3{font-size:13px;font-weight:600;letter-spacing:0;color:var(--text-soft)}.pick-top a{display:flex;align-items:center;min-height:44px;padding:0 10px;font-size:13px;font-weight:700;color:var(--action);text-decoration:none}
+  .pick-list{display:flex;gap:8px;padding:0 var(--gut) 14px;overflow:auto hidden;scrollbar-width:none}.pick-list button{display:flex;flex-direction:column;flex:none;width:104px;padding:4px 4px 8px;border-width:2px;border-radius:18px}.pick-list button+button{margin:0}
+  .pick-list img{aspect-ratio:1.12;border-radius:12px}.pick-list b{order:1;margin-top:6px;padding:0 4px;font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick-list small{display:none}
+  .pick-list i,.pick-list [aria-pressed=true] i{order:2;position:static;padding:0 4px;background:none;font-size:13px;line-height:1.35;letter-spacing:-.01em}.pick-list [aria-pressed=true] i{animation:none;color:var(--action)}
+  .pick-name{font-size:13px;line-height:1.4}.pick-name b{font-size:17px;letter-spacing:-.025em;line-height:1.3}
+  /* Price and earnings side by side */
+  .sheet-price{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:12px}.sheet-price .try-label,.pick .try-label{margin:0 0 5px;font-size:13px;font-weight:600;line-height:1.4}
+  .typed{height:50px;padding:0 13px;gap:2px;border-width:1.5px;border-radius:16px;font-size:22px;letter-spacing:-.035em}
+  .try-earn{grid-column:2;grid-row:1/3;display:block;margin:0;padding:0;background:none;color:inherit}.try-earn>span .icon{display:none}.try-earn>span:first-child{display:block;margin-bottom:5px;font-size:13px;font-weight:600;line-height:1.4}.try-earn strong{display:flex;align-items:center;height:50px;padding:0 14px;border-radius:16px;background:var(--earn);color:#fff;font-size:22px;letter-spacing:-.035em}
+  .sheet .range,.sheet-price .try-low{grid-column:1/-1}.sheet .range{margin-top:8px}.try-low{font-size:13px;gap:6px}.try-low .icon{width:17px;height:17px}.try-low.is-bad:not(:empty){padding:9px 11px;border-radius:12px;margin-top:4px}
+  /* Share */
+  .post canvas{width:232px;border-radius:20px}.post .try-label{margin:12px 0 5px;font-size:13px;font-weight:600}.post textarea{padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.5}
+  .sheet-item{gap:12px;padding:8px;border-radius:18px}.sheet-item img{width:52px;height:52px;border-radius:12px}.sheet-item b{font-size:15px}
+  /* Shared, join, added */
+  .sheet-head.is-bare{padding:18px var(--gut) 0}.is-bare h2{font-size:21px}.is-bare .sheet-x{top:5px;right:6px}.is-bare~.sheet-body{padding-top:4px}
+  .cheer{height:172px;gap:24px;padding:0 var(--gut) 0 24px}.cheer figure{width:112px;padding:5px;border-radius:21px 21px 21px 7px}.cheer img{border-radius:16px 16px 16px 4px}.cheer figcaption{right:-12px;bottom:11px;padding:4px 9px;border-radius:11px 11px 11px 4px;font-size:15px}.hope p{padding:9px 14px;border-radius:18px 18px 18px 5px;font-size:15.5px}.hope small{margin-top:7px;font-size:13px}
+  .sheet-form .try-label{margin:0 0 6px;font-size:14px}.sheet-form p:not(.try-low){margin-top:8px;font-size:13px}.field{height:48px;margin-top:0;padding:0 14px;gap:10px;border-radius:16px}.field .icon{width:19px;height:19px}.field input{font-size:16px}
+  .sheet-demo{gap:8px;margin-top:12px;font-size:13px}.sheet-demo .icon{width:17px;height:17px}.facts-list{margin-top:6px}.facts-list div{padding:9px 2px}.facts-list dd{font-size:20px;letter-spacing:-.035em}
+  .alertly{top:16px;padding:10px 16px 10px 12px;border-radius:18px;font-size:14px;gap:8px}.alertly .icon{width:19px;height:19px}
+}
+/* iPhones zoom in when typing in text under 16px. */
+@supports(-webkit-touch-callout:none){.post textarea{font-size:16px}}
+@media(max-width:374px){.sheet[data-step=share] .sheet-foot .btn{padding:0 11px}.sheet[data-step=share] .sheet-foot .icon{display:none}}
