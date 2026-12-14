@@ -2,14 +2,15 @@ import {escapeHTML as esc,pageHeader,resellerEnrollmentSteps,stepProgress,vendor
 import {icon3d} from './icon3d.mjs?v=3d3';
 import {currency} from './shop-pricing.mjs';
 import {earnPeriods} from './earn.mjs';
+import {SELLER_AGREEMENT} from './legal.mjs';
 
 // The agreement is accepted before verification. Verification is checked at
 // live action gates (publishing, campaigns, payouts) rather than at entry.
-const termsVersion=3;
+const termsVersion=SELLER_AGREEMENT;
 export const enrollmentKey='kamso-earn-enrollment';
 
 // Agreement text, versioned with the acceptance record. Each entry is one
-// numbered section. Bump termsVersion whenever the wording changes so sellers
+// numbered section. Bump SELLER_AGREEMENT in legal.mjs whenever the wording changes so sellers
 // are asked to accept again. Draft for legal review before live launch.
 const section=(title,...clauses)=>'<h3>'+title+'</h3>'+clauses.map(clause=>'<p>'+clause+'</p>').join('');
 const parties=role=>section('Who this agreement is between',
@@ -49,29 +50,37 @@ const resellerAgreement=[
     'Describe products truthfully. Do not change what a product is, promise stock, delivery or warranty the vendor has not offered, or claim an endorsement you do not have. Use vendor images and text only to sell that product on or through Kamso.',
     'When a vendor changes a listing, it may be paused in your shop until you review and accept the new terms.'),
   section('Payments, earnings and payouts',
-    'Customers pay through Kamso checkout. Your earnings on a sale are your shop price less the vendor’s supply price and any fee shown to you. Delivery charges are not your earnings unless you provide the delivery.',
+    'Customers pay through Kamso checkout. Joining and listing are free; Kamso charges only when a sale completes. Your earnings on a sale are your shop price less the vendor’s supply price, or your Smart Earn share. Kamso’s fee is 15% of those earnings, and you are paid the rest. Delivery charges are not your earnings unless you provide the delivery.',
+    'The fee is taken when your earnings are released, not at payment. If an order is refunded or cancelled before release, the fee is cancelled as well. The fee includes any VAT Kamso owes on it; Kamso does not add VAT on top.',
     'Earnings on physical orders stay on hold until 48 hours after delivery; digital orders until 48 hours after payment. An open return, dispute or fraud review keeps the affected amount on hold. Kamso may recover refunds or chargebacks caused by an order from that order’s earnings or later earnings, and will show each deduction.'),
   section('Smart Earn campaigns',
-    'Campaigns are optional. Before you start one, Kamso shows the campaign price, the shared profit, your share, the Kamso fee and the end date. Those shown terms apply to that campaign. Estimates are not a promise of earnings.'),
+    'Campaigns are optional. Before you start one, Kamso shows the campaign price, the shared profit, your share, the Kamso fee and the end date. Those shown terms apply to that campaign. Estimates are not a promise of earnings.',
+    'When you start a campaign you may spend Kamso credits. Each credit lowers the 15% fee by one percentage point for that campaign, down to 10%. Credits apply only to Smart Earn campaigns, not to sales at your own shop price. They must belong to your verified account, and welcome credits can be used only for Studio.'),
+  section('Orders you create for customers',
+    'You may create an order for a customer and send them a payment link or an account number. Check the products, quantities and delivery details with the customer first.',
+    'A payment link lasts 24 hours and does not reserve stock. An account number is for one order and one exact amount. Kamso holds the price and stock for 24 hours. A payment that is late or for a different amount does not place the order. Kamso will review it and return the money where it is due.',
+    'Only send payment details created in Kamso. Do not ask the customer to pay you directly for a Kamso order.'),
   section('Orders, returns and support',
     'Answer customers promptly and honestly, pass problems to the vendor, and help resolve them. The vendor handles fulfilment and return decisions for items it supplies. You are responsible for refunds and loss caused by your own false statement, pricing error or promise. A refund or cancellation removes your earnings on the refunded amount.'),
   consumer,
   section('What you can expect from Kamso and vendors',
     'Kamso will show you the supply price, applicable fees, order status, holds and deductions; keep a record of your sales; and give you a way to question a deduction or decision. Vendors are required to keep supply price, stock and delivery information accurate and to honour paid orders on the terms shown at checkout.'),
-  data(),
+  data('Enter a customer’s name, phone number, address or email only when they have asked you to create the order and know you are giving their details to Kamso and the vendor for payment, delivery and support.'),
   conduct,tax,ending,liability,changes,disputes
 ];
 const vendorAgreement=[
   parties('vendor'),
   section('Your role',
-    'You supply goods, digital products or services through Kamso, directly to customers and through resellers. You are an independent business, not Kamso’s employee, partner or agent. You remain responsible for what you supply.'),
+    'You supply goods, digital products or services through Kamso to resellers’ customers. To sell to your own customers, you use your own reseller shop and accept the reseller agreement. You are an independent business, not Kamso’s employee, partner or agent. You remain responsible for what you supply.'),
   eligibility('Listings are published to the catalogue only after the required personal and business verification and listing review.'),
   section('Listings, prices and rights',
     'You set your supply price, variants, stock, delivery areas, delivery fee and estimates, and any profit-sharing offer. Resellers set their own shop price at least 20% above your supply price. Keep every detail accurate and current.',
     'You confirm you own or are licensed to sell each item and its content. You give Kamso and resellers permission to display your listing text, images and brand to sell your products on or through Kamso. That permission ends when the listing is removed, except for records of past orders.',
     'Changes apply to new orders only. Paid orders keep the price and terms shown at checkout.'),
   section('Payments, fees and payouts',
-    'Kamso collects payment from customers. You receive the recorded supply proceeds and any delivery fee due to you, less any fee or profit share shown to you.',
+    'Kamso collects payment from customers. Joining and listing are free; Kamso charges only when a sale completes. Kamso’s fee is 5% of your supply price for the goods sold. It is never charged on delivery fees. You receive the supply proceeds and any delivery fee due to you, less that fee and any profit share you offered.',
+    'The fee is taken when your proceeds are released, not at payment. If an order is refunded or cancelled before release, the fee is cancelled as well. The fee includes any VAT Kamso owes on it; Kamso does not add VAT on top. VAT on the goods you sell, if you are registered for it, is yours to account for.',
+    'You may spend Kamso credits on a listing. Each credit lowers that listing’s fee by one percentage point for 7 days, down to 3%. Credits must belong to your verified account, and welcome credits can be used only for Studio.',
     'Proceeds from physical orders stay on hold until 48 hours after delivery; digital orders until 48 hours after payment. An open return, dispute or fraud review keeps the affected amount on hold. Payouts require completed verification and a valid account in your or your business’s name. Kamso may recover refunds or chargebacks caused by an order from that order’s proceeds or later proceeds, and will show each deduction.'),
   section('Fulfilment',
     'Accept responsibility for every paid order. Dispatch or deliver within the time shown, to the recipient and address on the order, and update the status honestly. Tell the customer and reseller promptly about delay or lack of stock; where you cannot fulfil, the order must be cancelled and refunded.',
@@ -162,7 +171,15 @@ export function earnBanner({role,active,verified,status,metrics,listingCount,lis
     <div class="wallet-section-head"><h2 id="wallet-earn-title">Earn</h2> <button type="button" class="section-link" data-action="${vendor?'earn-vendor-sales':'earn-sales'}">Overview${Icon('ChevronRight')}</button></div>
     ${nudge}<div class="wallet-bento earn-bento">${tiles}${shortcuts?`<div class="wallet-earn-shortcuts ${vendor?'':'wallet-earn-shortcuts-pair'}" role="group" aria-label="Seller shortcuts">${shortcuts}</div>`:''}</div></section>`;
 }
-export const roleChoices=[['reseller','Reseller','Pick products and sell at your price.','ShoppingBag'],['vendor','Vendor','List products for resellers to sell.','Warehouse']];
+export const roleChoices=[['reseller','Reseller','Sell products at your price. Kamso takes 15% of what you earn.','ShoppingBag'],['vendor','Vendor','List products for resellers. Kamso takes 5% per sale.','Warehouse']];
+// The fee rules in four lines, shown before the agreement so nobody finds them only in the small print.
+export function feeSummary(vendor,Icon){
+  const rows=[['Gift','Free to join and list','No monthly or listing charges.'],
+    ['Coins',vendor?'5% of your supply price':'15% of what you earn',vendor?'Never charged on delivery fees.':'Your markup, or your Smart Earn share.'],
+    ['Clock','Only when a sale completes','Taken when your money is released. Refunded orders pay no fee.'],
+    ['Sparkles','Credits lower it',vendor?'One point per credit for 7 days on a listing, down to 3%.':'One point per credit on a Smart Earn campaign, down to 10%.']];
+  return '<section class="earn-fee-summary" aria-labelledby="earn-fee-title"><h3 id="earn-fee-title">How Kamso fees work</h3>'+rows.map(([icon,title,detail])=>'<div class="credit-earn-row">'+Icon(icon)+'<div><strong>'+title+'</strong><p>'+detail+'</p></div></div>').join('')+'<p class="small muted">Fees include any VAT Kamso owes. Kamso does not add VAT on top.</p></section>';
+}
 export function roleRows(action,note,Icon){
   return '<div class="earn-choice-list">'+roleChoices.map(([id,name,description,icon])=>{
     const extra=note(id);
@@ -244,7 +261,7 @@ export function enrollmentPage({role,stage:requested,eligible,agreed,acceptedAt=
     const terms='<article class="earn-terms"><ol class="earn-agreement">'+
       agreementFor(vendor).map(item=>'<li>'+item+'</li>').join('')+
       '</ol></article>';
-    body='<p>Review what you’re agreeing to. You can prepare your '+(vendor?'listings and catalogue connection':'shop and categories')+' after this. Identity and business checks are required before live selling.</p>'+terms+
+    body='<p>Review what you’re agreeing to. You can prepare your '+(vendor?'listings and catalogue connection':'shop and categories')+' after this. Identity and business checks are required before live selling.</p>'+feeSummary(vendor,Icon)+terms+
       (agreed?`<p class="earn-agreement-note">${Icon('CircleCheck')} Accepted${acceptedAt?' on '+esc(acceptedAt):' for this account'}.</p><footer class="earn-agreement-action">${Button('Back to setup','earn-checklist','primary','ArrowRight')}</footer>`:
         '<form id="earn-agreement"><label><input name="accept" type="checkbox" required><span>I accept the '+role+' agreement</span></label><footer class="earn-agreement-action"><button type="submit" class="button primary" disabled>Accept and continue</button></footer></form>');
   }else if(active&&stage!=='setup'){

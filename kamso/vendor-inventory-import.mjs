@@ -39,9 +39,9 @@ export function previewInventoryImport({headers,entries},listings,mapping=defaul
   if(columns.some(index=>!Number.isInteger(index)||index<0||index>=headers.length)||new Set(columns).size!==columns.length){
     throw new Error('Choose a different CSV column for each inventory field.');
   }
-  const known=new Set(listings.map(item=>item.sku?.toLowerCase()).filter(Boolean));
+  const known=new Map(listings.filter(item=>item.sku).map(item=>[item.sku.toLowerCase(),item]));
   const signature=listing=>JSON.stringify([listing.title.toLowerCase(),listing.variant.toLowerCase()]);
-  const manual=new Set(listings.filter(item=>!item.sku).map(signature));
+  const manual=new Map(listings.filter(item=>!item.sku).map(item=>[signature(item),item]));
   const seen=new Set();
   return entries.map(({cells,row})=>{
     const values=Object.fromEntries(inventoryColumns.map((key,index)=>[key,cells[columns[index]]??'']));
@@ -53,14 +53,23 @@ export function previewInventoryImport({headers,entries},listings,mapping=defaul
     else if(named){listing.category='Other';listing.categoryOther=named.slice(0,32);}
     const photo=photoKey(mapping.photo>=0&&cells[mapping.photo]?cells[mapping.photo]:values.sku);
     const sku=listing.sku.toLowerCase();
+    // A product the seller already has is never added twice. Only its photo can change here, so its other columns aren't checked.
+    const existing=known.get(sku)||manual.get(signature(listing));
+    if(existing){
+      const errors=seen.has(sku)?['This SKU appears more than once in the file.']:[];
+      if(sku)seen.add(sku);
+      return {row,listing,errors,photo,existing};
+    }
     const errors=Object.values(validateListing(listing));
     if(cells.length!==headers.length)errors.push('Check the number of fields.');
     if(!sku||sku.length>80)errors.push('Enter a SKU of up to 80 characters.');
     if(listing.title.length>100||listing.variant.length>80)errors.push('Shorten the product name or variant.');
     if(!listing.stock)errors.push('Enter the stock count, or 0 if sold out.');
-    if(known.has(sku)||manual.has(signature(listing)))errors.push('A matching listing already exists.');
     if(sku&&seen.has(sku))errors.push('This SKU appears more than once in the file.');
     if(sku)seen.add(sku);
     return {row,listing,errors,photo};
   });
 }
+
+// What saving a row does: 'draft' adds a product, 'photo' puts a photo on one the seller has, '' does nothing.
+export const inventoryRowChange=({errors,existing,photo},photos)=>errors.length?'':!existing?'draft':photos?.has(photo)?'photo':'';

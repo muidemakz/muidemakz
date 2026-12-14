@@ -5,7 +5,7 @@ export function refreshCatalogue(){
  if(!inFlight)inFlight=fetch('./api/catalogue').then(async response=>{
   if(!response.ok)throw Error('Could not refresh Catalogue.');
   const entries=await response.json();
-  const current=JSON.stringify(entries.map(offer=>[offer.id,offer.version,offer.stock,offer.deliveryRates]));
+  const current=JSON.stringify(entries.map(offer=>[offer.id,offer.version,offer.stock,offer.deliveryRates,offer.photo?.length,offer.photo?.slice(-24)]));
   if(current===lastVersion)return false;
   lastVersion=current;
   setPublishedOffers(entries);

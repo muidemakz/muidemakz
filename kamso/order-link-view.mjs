@@ -2,11 +2,12 @@ import {offerArt} from './commerce-view.mjs';
 import {currency} from './shop-pricing.mjs';
 import {commerceFilter,commerceSearch,emptyState,escapeHTML as esc,optionRows,quantityStepper,secondaryOptions,sheetFooterActions} from './ui-components.mjs';
 import {guidedSheetIntro} from './onboarding-view.mjs';
+import {customerOrderSheet,orderAccountCard,orderAccountLabels} from './customer-order-view.mjs';
 
 export function orderLinkInventory(shop){
   const listed=new Set(shop.items);
   return shop.offers.filter(item=>listed.has(item.id)).map(item=>({
-    ...item,priceKobo:shop.prices?.[item.id]??item.price*100,
+    ...item,kind:item.kind==='digital'?'digital':'physical',priceKobo:shop.prices?.[item.id]??item.price*100,
     maximum:Math.min(99,item.stock??99),promoted:shop.promotedProduct===item.id
   }));
 }
@@ -38,20 +39,24 @@ export function orderLinkRows({items,query,category,selected},Icon){
 }
 
 export function orderLinkTotal({items,selected}){
-  let units=0,total=0;
+  let units=0,total=0,delivery=false;
   for(const item of items){
     const quantity=selected.get(item.id)||0;
     units+=quantity;
     total+=quantity*item.priceKobo;
+    if(quantity&&item.kind==='physical')delivery=true;
   }
-  return units+' '+(units===1?'item':'items')+' · '+currency(total/100)+' items subtotal';
+  return units+' '+(units===1?'item':'items')+' · '+currency(total/100)+(delivery?' + delivery':'');
 }
+// What the seller keeps, shown only to them. It is worked out on the server (order-accounts.mjs).
+export const orderEarnings=kobo=>Number.isFinite(kobo)?'You earn '+currency(kobo/100)+' after Kamso’s fee':'';
+export const orderLinkFooter=sheet=>orderLinkTotal(sheet)+(sheet.selected.size&&orderEarnings(sheet.earnKobo)?'<br><strong>'+orderEarnings(sheet.earnKobo)+'</strong>':'');
 
 export function linkShareSheet(url,{Icon,Button},{order=false}={}){
   const campaign=!order&&new URL(url,location.href).searchParams.get('type')==='campaign';
   const title=order?'Share order link':campaign?'Share campaign':'Share shop';
   const rows=order?[
-    ['ShoppingBag','Buyers review the cart','The buyer opens Kamso chat with these items ready to review.'],
+    ['ShoppingBag','Buyers review the cart','The buyer opens Kamso chat, adds their details and sees the total with delivery before paying.'],
     ['Clock','Available for 24 hours','The link closes once it is paid, expires, or you deactivate it.']
   ]:[
     campaign?['TrendingUp','Share the offer','Buyers can open the product and shop at the offer price while your campaign runs.']:['ShoppingBag','Browse your storefront','Customers can explore your products and build their own cart.']
@@ -63,26 +68,27 @@ export function linkShareSheet(url,{Icon,Button},{order=false}={}){
     actions:sheetFooterActions(Button('Copy link',order?'order-link-copy':'earn-copy','quiet')+Button('Share link',order?'order-link-share':'shop-link-share','primary','Share2'))};
 }
 
-export function orderLinkSheet(sheet,{Icon,Button}){
+export function orderLinkSheet(sheet,{Icon,Button,IB}){
+  if(sheet.step)return customerOrderSheet(sheet,{Icon,Button,IB});
   // The pop-up closes with its own close button, so there is no Back; only the category list has one.
-  const title=sheet.editing?'Edit order link':'Create order link';
+  const title=sheet.editing?'Edit order link':'Create order';
   if(sheet.error)return {title,body:'<p role="alert">Could not load your published products. Try again.</p>',actions:Button('Try again','order-link-load','primary')};
   if(!sheet.items)return {title,body:'<p role="status">Loading products…</p>',actions:''};
   if(sheet.url)return linkShareSheet(sheet.url,{Icon,Button},{order:true});
   // Nothing published, or everything sold out: say so plainly instead of an empty list.
   const inStock=sheet.items.some(item=>item.maximum>0);
   if(!inStock)return {title,body:emptyState({icon:'ShoppingBag',title:sheet.items.length?'Everything is out of stock':'Nothing in stock yet',
-    detail:sheet.items.length?'Restock a product in your inventory to add it to an order link.':'Publish products in your shop first. They appear here once they’re in the Catalogue.'},{Icon}),actions:''};
+    detail:sheet.items.length?'Restock a product in your inventory to add it to an order.':'Publish products in your shop first. They appear here once they’re in the Catalogue.'},{Icon}),actions:''};
   const categories=[...new Set(sheet.items.map(item=>item.category).filter(Boolean))].sort();
   if(sheet.choosingCategory)return {title:'Choose a category',body:optionRows([['','All categories'],...categories.map(category=>[category,category])],sheet.category,'order-link-category',{Icon}),actions:Button('Back','order-link-category-back','quiet')};
   return {
     title,
-    body:sheet.items.length?(sheet.editing?'<p>Update the products and quantities. The buyer will use the same link.</p>':'<p>Select products and quantities for the buyer’s cart.</p>')+
+    body:sheet.items.length?(sheet.editing?'<p>Update the products and quantities. The buyer will use the same link.</p>':'<p>Choose what the customer is buying.</p>')+
       `<div class="order-search-source order-link-filters">${commerceSearch('order-link',sheet.query,'Search products',Icon)}
       ${commerceFilter(sheet.category||'Category','Filter products by category','order-link-categories',Icon)}</div>
-      <div data-order-link-rows>${orderLinkRows(sheet,Icon)}</div><p data-order-link-error role="alert"></p>`:'<p>Publish products in My Shop before creating an order link.</p>',
-    actions:sheetFooterActions(Button(sheet.editing?(sheet.creating?'Saving order link…':'Save order link'):(sheet.creating?'Creating link…':'Create link'),'order-link-create','primary','',sheet.creating||!sheet.selected.size),
-      `<p class="small muted sheet-footer-note" data-order-link-total role="status">${orderLinkTotal(sheet)}</p>`)
+      <div data-order-link-rows>${orderLinkRows(sheet,Icon)}</div><p data-order-link-error role="alert"></p>`:'<p>Publish products in My Shop before creating an order.</p>',
+    actions:sheetFooterActions(sheet.order?Button('Continue','customer-order-step:method','primary','',!sheet.selected.size):Button(sheet.editing?(sheet.creating?'Saving order link…':'Save order link'):(sheet.creating?'Creating link…':'Create link'),'order-link-create','primary','',sheet.creating||!sheet.selected.size),
+      `<p class="small muted sheet-footer-note" data-order-link-total role="status">${orderLinkFooter(sheet)}</p>`)
   };
 }
 
@@ -144,24 +150,30 @@ export function orderLinkReview(items,selected){
     `<li><span>${selected.get(item.id)} × ${esc(item.title)}</span><strong>${currency(item.priceKobo*selected.get(item.id)/100)}</strong></li>`).join('')}</ul><p class="small muted">${orderLinkTotal({items,selected})}</p>`;
 }
 
-export const orderLinkStatuses=tab=>[['','All statuses'],...(tab==='active'?['Active','Viewed','Checkout started']:['Paid','Expired','Deactivated']).map(status=>[status,status])];
+const accountStatuses={active:['awaiting'],archived:['cancelled','late','refunded']};
+export const orderLinkStatuses=(tab,accounts=false)=>[['','All statuses'],...[...(tab==='active'?['Active','Viewed','Checkout started']:['Paid','Expired','Deactivated']),...(accounts?accountStatuses[tab].map(state=>orderAccountLabels[state]):[])].map(status=>[status,status])];
 
-export function savedOrderLinksView(result,tab,{Button,Icon,query='',status=''}){
-  const create=Button('Create order link','order-links-new','primary','Plus');
-  const header=secondaryOptions([['active','Active'],['archived','Archived']],tab,'order-links-tab','Order link activity')+
-    '<div class="order-search-source order-links-actions">'+commerceSearch('order-links',query,'Search order links',Icon)+
+export function savedOrderLinksView(result,tab,{Button,Icon,query='',status='',accounts=null}){
+  // Where account numbers are available, a reseller's orders waiting for payment sit beside their links.
+  const create=Button('Create order','order-links-new','primary','Plus');
+  const header=secondaryOptions([['active','Active'],['archived','Archived']],tab,'order-links-tab','Created orders')+
+    '<div class="order-search-source order-links-actions">'+commerceSearch('order-links',query,'Search created orders',Icon)+
     commerceFilter(status||'Status',status?'Filter by status, '+status:'Filter by status','order-links-filter',Icon)+'</div>';
   const footer=`</div><div class="shop-catalogue-action">${create}</div>`;
   const start=header+'<div id="order-links-results" aria-live="polite">';
-  if(result==='loading')return start+'<p role="status">Loading order links…</p>'+footer;
-  if(!Array.isArray(result))return start+'<p role="alert">Could not load order links.</p>'+footer;
+  if(result==='loading')return start+'<p role="status">Loading created orders…</p>'+footer;
+  if(!Array.isArray(result))return start+'<p role="alert">Could not load created orders.</p>'+footer;
   const term=query.trim().toLowerCase();
   const links=result.filter(link=>(tab==='active')===(link.state==='active')&&
     (!status||orderLinkStatus(link)===status)&&
     (!term||[link.id,...link.titles].some(value=>value.toLowerCase().includes(term))));
+  const orders=(accounts?.accounts||[]).filter(account=>(tab==='active')===(account.state==='awaiting')&&
+    (!status||orderAccountLabels[account.state]===status)&&
+    (!term||[account.id,account.number||'',account.customer.name,...account.lines.map(line=>line.title)].some(value=>value.toLowerCase().includes(term))));
   const date=value=>new Date(value).toLocaleString('en-NG',{timeZone:'Africa/Lagos'});
   return start+
-    (links.length?links.map(link=>{
+    (links.length||orders.length?[...orders,...links].sort((a,b)=>b.created-a.created).map(link=>{
+      if(link.customer)return orderAccountCard(link,{Button});
       const path=new URL('./shop.html',location.href);
       path.search=new URLSearchParams({type:link.type,id:link.shop,link:link.id,chat:'1'});
       const status=orderLinkStatus(link);
@@ -169,6 +181,6 @@ export function savedOrderLinksView(result,tab,{Button,Icon,query='',status=''})
         <span class="order-state" ${link.paid?'data-status="payment"':''}>${status}</span></div><p>Created ${esc(date(link.created))}</p>
         <p>Buyer views ${Number(link.views||0)}</p>${link.checkout?'<p>Checkout started '+esc(date(link.checkout))+'</p>':''}${link.paid?'<p>Paid '+esc(date(link.paid))+'</p>':''}
         ${link.state==='active'?'<p>Expires '+esc(date(link.expires))+'</p><div class="period-choices">'+Button('Edit order link','order-links-edit:'+link.id,'quiet')+Button('Deactivate','order-links-deactivate:'+link.id,'quiet')+Button('Copy link','order-links-copy:'+link.id,'quiet')+Button('Share link','order-links-share:'+link.id,'quiet')+`<a class="button quiet" href="${esc(path.href)}" target="_blank" rel="noopener">Open link</a></div>`:''}</section>`;
-    }).join(''):term||status?'<p class="order-links-empty">No order links match your search or filter.</p>':
-      emptyState({icon:'Share2',...(tab==='active'?{title:'No active order links',detail:'Links you create for buyers appear here.'}:{title:'No archived order links',detail:'Paid, expired and deactivated links appear here.'})},{Icon}))+footer;
+    }).join(''):term||status?'<p class="order-links-empty">No created orders match your search or filter.</p>':
+      emptyState({icon:'Share2',...(tab==='active'?{title:'No orders waiting',detail:'Links and account numbers you create for customers appear here until they’re paid.'}:{title:'Nothing archived yet',detail:'Paid, expired and cancelled ones appear here.'})},{Icon}))+footer;
 }

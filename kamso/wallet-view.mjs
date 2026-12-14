@@ -48,11 +48,12 @@ export function transferRows(records,saved,tab,query,ui){const rows=tab==='recen
 }).join(''):emptyState({icon:tab==='saved'?'Users':'Clock',title:query?'No matching recipients':tab==='saved'?'No beneficiaries yet':'No recent accounts yet',detail:query?'Try another name or account number.':tab==='saved'?'Saved recipients will appear here.':'Accounts you send to will appear here.'},ui);}
 
 const stepBars=step=>'<span class="send-steps" role="img" aria-label="Step '+step+' of 2"><i class="on"></i><i'+(step===2?' class="on"':'')+'></i></span>';
-// Tier and what is left of today's limit, as one bar that opens the limits.
+// What is left of today's limit, as a bar that opens the limits.
 function limitRow(limit,ui){
- if(!limit)return '';
+ // No limit to show until the wallet is active.
+ if(!limit||limit.daily===0)return '';
  const capped=limit.daily!==null,left=capped?'₦'+naira(limit.left)+' left today':'No set daily send limit',total=capped?'of ₦'+naira(limit.daily):'';
- return '<button type="button" class="send-limit" data-action="profile-tiers" aria-label="Tier '+ui.tier.id+' '+esc(ui.tier.name)+', '+left+(total?' '+total:'')+', view limits"><span class="send-tier">Tier '+ui.tier.id+'</span><span class="send-meter">'+(capped?'<span class="send-meter-line" aria-hidden="true"><b style="width:'+Math.round(limit.left/limit.daily*100)+'%"></b></span>':'')+'<small><strong>'+left+'</strong><span>'+total+'</span></small></span>'+ui.Icon('ChevronRight')+'</button>';
+ return '<button type="button" class="send-limit" data-action="profile-tiers" aria-label="'+left+(total?' '+total:'')+', view limits"><span class="send-meter">'+(capped?'<span class="send-meter-line" aria-hidden="true"><b style="width:'+Math.round(limit.left/limit.daily*100)+'%"></b></span>':'')+'<small><strong>'+left+'</strong><span>'+total+'</span></small></span>'+ui.Icon('ChevronRight')+'</button>';
 }
 const shortBank=name=>name.replace(/\s*\(.*\)|\s+(Digital Services Limited|Microfinance Bank|MFB|of Nigeria|Bank)\b/gi,'').trim();
 // Icons for the banks a complete account number most likely belongs to; tapping one fills the bank field.

@@ -1,6 +1,7 @@
 import {buyerOrderDetails,trackingTimeline} from './order-view.mjs';
 import {icon3d,panelArt} from './icon3d.mjs?v=3d3';
 import {confetti} from './celebration-view.mjs';
+import {brandLogo} from './brand.mjs';
 import {chatComposer,chatStatusBanner,conversationHeader,pendingChatAction,composerAttachment,composerButton,composerTools,photoPicker,resizeComposerField,submitComposerOnEnter,syncChatComposer,syncComposerLayout} from './chat-shell.mjs';
 import {scannedTransfer,recipientNamesDiffer} from './scan-transfer.mjs';
 import {customerList,customerDetail,customerResults} from './customer-view.mjs?v=location-filter';
@@ -10,7 +11,10 @@ import {boughtHistory,readPurchases,purchaseLink} from './buyer-purchases.mjs';
 import {deliveryGroups,deliveryPage,deliveryAddPage,deliveryGroupSheet,areaChecklist} from './vendor-delivery-view.mjs';
 import {fundingSources,evidenceGuidance,evidenceFields,evidenceDocumentTypes,tierEvidenceDraft,vendorEvidenceDraft} from './verification-evidence.mjs';
 import {filePicker,logoMaxBytes,logoMimeTypes,storefrontColorPicker,storefrontLogoPicker} from './storefront-brand.mjs';
-import {buyerOrderLink,matchOrderLinkItems,orderLinkInventory,orderLinkChatStatus,orderLinkReview,orderLinkRows,orderLinkSheet,orderLinkStatuses,orderLinkTotal,savedOrderLinksView} from './order-link-view.mjs';
+import {paidOrderUpdate} from './order-chat-model.mjs';
+import {suggestionsFor} from './chat-suggestions.mjs';
+import {orderAccountCard,orderAccountMessage} from './customer-order-view.mjs';
+import {buyerOrderLink,matchOrderLinkItems,orderLinkInventory,orderLinkChatStatus,orderLinkReview,orderLinkRows,orderLinkSheet,orderLinkStatuses,orderLinkFooter,savedOrderLinksView} from './order-link-view.mjs';
 import {orderStatus,orderStatusLabels,vendorProceeds} from './order-status.mjs';
 import {hasPreviewPin,verifyPreviewPin,savePin} from './preview-pin.mjs';
 import {publicAccount,readPreviewAccount,matchPreviewAccount,updatePreviewAccount,isEmail,validUsername,verifyPreviewEmail} from './preview-account.mjs';
@@ -18,11 +22,12 @@ import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode
 import {TOUR_KEY,tourView,micPhrases,micPhraseMatches,contextualTourSteps,welcomePanel,guidedSheetIntro,confirmationSheet} from './onboarding-view.mjs?v=confirmation-sheets';
 import {vendorShopPage,vendorShopTabs,vendorInventoryTypes,vendorProductTabs} from './vendor-shop-view.mjs?v=shop-setup-banner';
 import {createEarn,restoreEarn,ownOffers,earnPeriods,earnPeriodStart,orderPeriods,vendorActivityPeriods,orderChannels,storageKey as earnKey} from './earn.mjs?v=dec7';
-import {restoreEnrollment,enrolled,acceptEnrollment,acceptedOn,enrollmentKey,earnBanner,enrollmentPage,roleRows,setupBanner,agreementFor} from './earn-enrollment.mjs?v=terms1';
-import {categories,offerById,offers,hasProfitSharing,validShopPrice,minShopPrice,markupMessage,markupPrice,validMarkup,MIN_MARKUP_PERCENT,currency as naira} from './shop-pricing.mjs';
+import {restoreEnrollment,enrolled,acceptEnrollment,acceptedOn,enrollmentKey,earnBanner,enrollmentPage,roleRows,setupBanner,agreementFor} from './earn-enrollment.mjs?v=terms2';
+import {categories,offerById,offers,hasProfitSharing,validShopPrice,minShopPrice,markupMessage,markupPrice,validMarkup,MIN_MARKUP_PERCENT,FEE_RATES,currency as naira} from './shop-pricing.mjs';
 import {electricityLabel,electricityLookup,sampleElectricityId,useMeterLookup} from './bills-catalogue.mjs';
 import {walletDock,walletGestureTooltip,walletViews,offerArt} from './commerce-view.mjs?v=tooltip-outline';
-import {rewardReturnSheet} from './reward-view.mjs?v=2';
+import {standIn} from './stand-ins.mjs';
+import {nextCreditText,rewardSheet} from './reward-view.mjs?v=week1';
 import * as R from './reward-model.mjs';
 import {actionErrors,actionErrorContent,optionRows,providerChoices,choiceThumbnail,textInput,activityRow,emptyState,numberActions,pillTabs,pageHeader,commerceSearch,secondaryOptions,sheetFooterActions} from './ui-components.mjs';
 import {BENEFICIARY_STORE,restoreBeneficiaries,saveBeneficiary} from './beneficiaries.mjs';
@@ -30,12 +35,13 @@ import {beneficiarySwipe} from './beneficiary-swipe.mjs';
 import {startButtonLoading,withActionProgress,showActionNotice,copyWithFeedback} from './button-feedback.mjs';
 import {productFlyer,productVideo} from './campaign-view.mjs';
 import {studioFormats} from './studio-credits.mjs';
-import {bindDigitPair,digitField,signIn,syncDigitDots,toggleDigits} from './sign-in.mjs?v=terms1';
+import {bindDigitPair,digitField,signIn,syncDigitDots,toggleDigits} from './sign-in.mjs?v=dec13d';
 import {accountRequest,integratedAccountAuth} from './firebase-phone.mjs';
 import {TERMS,termsOutdated} from './legal.mjs';
 import {termsSheet,termsUpdatedSheet,legalPage,deleteAccountSheet} from './legal-view.mjs';
 import {connected,devMode,devProfile,devState,devVendor,unavailableNotices,unavailableReason} from './dev-mode.mjs';
 import {checksApi,lookupOnce,moneyApi} from './money-client.mjs';
+import {startUsage} from './usage-client.mjs';
 import {leaveAccountData,loadAccountData} from './account-sync.mjs';
 import {useAccountPin} from './preview-pin.mjs';
 import {demoContacts,recipientOptions} from './recipient-data.mjs';
@@ -48,11 +54,11 @@ import {pngFromSvg} from './document-image.mjs';
 import * as P from './profile-model.mjs';
 import {profilePage,avatarHTML} from './profile-view.mjs?v=terms1';
 import {createPayouts} from './payout-accounts.mjs';
-import {vendorEntry,vendorPage} from './vendor-view.mjs?v=other-category';
+import {vendorEntry,vendorPage,vendorFeeNote} from './vendor-view.mjs?v=vendor-fee';
 import {refreshCatalogue,catalogueAction,encodeCatalogueFile} from './catalogue-client.mjs';
 import {inspectDigitalFile,saveDigitalFile,readDigitalFile,readDigitalFiles,removeDigitalFile} from './digital-listing-files.mjs';
-import {vendorKey,restoreVendor,shopLinkName,sellerTypes,cleanDelivery,validateDelivery,hasDeliveryOverride,evidenceFor,digitalFormats,validateSeller,validateListing,submitSample,readSampleOutcome,emptyListing,hasListingChanges,saveListing} from './vendor-model.mjs';
-import {defaultInventoryMapping,inventoryColumns,photoKey,previewInventoryImport,readInventoryCsv} from './vendor-inventory-import.mjs';
+import {vendorKey,restoreVendor,shopLinkName,sellerTypes,cleanDelivery,validateDelivery,hasDeliveryOverride,evidenceFor,digitalFormats,validateSeller,validateListing,submitSample,readSampleOutcome,emptyListing,hasListingChanges,saveListing,listingSent,listingPending,listingBadges,listingChecks} from './vendor-model.mjs';
+import {defaultInventoryMapping,inventoryColumns,inventoryRowChange,photoKey,previewInventoryImport,readInventoryCsv} from './vendor-inventory-import.mjs';
 import {vendorConnectionsSheet} from './vendor-connections-view.mjs';
 import * as H from './transaction-history.mjs';
 import {historyScreen,historyResults,historyFilterTags,filtersBody,updateFilterControls} from './history-view.mjs?v=profile-controls';
@@ -94,6 +100,7 @@ function loadPublishedCatalogue(){
   const previous=publishedCatalogueStatus;
   return refreshCatalogue().then(changed=>{
     publishedCatalogueStatus='ready';
+    void syncListingReviews();
     return changed;
   },()=>{
     if(publishedCatalogueStatus!=='ready')publishedCatalogueStatus='error';
@@ -113,6 +120,25 @@ function loadPublishedCatalogue(){
     }
   });
 }
+// What Kamso decided about each listing. The server knows; this browser keeps a copy so the status shows at once.
+async function syncListingReviews(){
+  if(!vendor.listings.some(item=>item.publication||item.review)||sheet?.saving)return;
+  let result;
+  try{result=await catalogueAction({action:'reviews'});}catch{return;}
+  listingChecks.on=result.reviewing!==false;
+  const states=new Map((result.listings||[]).map(item=>[item.draft,item]));
+  const apply=(item,id)=>{
+    const found=states.get(id);
+    return found?{...item,publication:found.published?found.id:'',review:found.review?{id:found.id,...found.review}:null}:item;
+  };
+  const listings=vendor.listings.map(item=>apply(item,item.id)),state=items=>JSON.stringify(items.map(item=>[item.publication,item.review]));
+  if(sheet?.saving||state(listings)===state(vendor.listings))return;
+  if(!saveVendor({...vendor,listings,listing:vendor.listingId?apply(vendor.listing,vendor.listingId):vendor.listing}))return;
+  syncNotificationButton();
+  if(sheet)return;
+  if(isVendorShop()&&vendorShopTab==='inventory')updateCommerceSearch('vendor-inventory',commerceQueries['vendor-inventory']);
+  else if(view==='profile'&&profileTab==='vendor'&&vendorStage==='preview')render({scroll:false});
+}
 function needsListingDelivery(listing){
   if(!listing||listing.kind==='digital')return false;
   const delivery=hasDeliveryOverride(listing)?listing:vendor.deliveryDefaults;
@@ -128,7 +154,7 @@ async function publishVendorListings(changes,control){
   const stopLoading=startButtonLoading(control);
   for(const choice of choices)choice.disabled=true;
   status.textContent='Updating Catalogue…';
-  let completed=0;
+  let completed=0,inReview=0;
   try{
     // Do not invoke sample verification from the publish action. Withdrawing
     // an existing listing must remain possible even if verification lapses;
@@ -136,7 +162,7 @@ async function publishVendorListings(changes,control){
     if(changes.some(change=>change.publish)&&(!eligibleFor('vendor')||publishNeedsVerification()))throw Error('Verify your identity (BVN and selfie) before publishing. Your drafts stay saved.');
     await earn.vendorPreview(shopLinkName(vendor,profile.username),profile.username);
     for(const {listing,publish} of changes){
-      let publication='';
+      let publication='',review=null;
       if(publish){
         const delivery=listing.kind==='digital'||hasDeliveryOverride(listing)?{}:vendor.deliveryDefaults;
         const publishedListing={...listing,...delivery,deliveryOverride:hasDeliveryOverride(listing)};
@@ -148,21 +174,23 @@ async function publishVendorListings(changes,control){
           if(!file)throw Error('Attach the product file to '+listing.title+' before publishing.');
           request.file=await encodeCatalogueFile(file);
         }
-        publication=(await catalogueAction(request)).id;
-      }else await catalogueAction({action:'withdraw',id:listing.publication});
-      const listings=vendor.listings.map(item=>item.id===listing.id?{...item,publication}:item);
-      const draft=vendor.listingId===listing.id?{...vendor.listing,publication}:vendor.listing;
+        const sent=await catalogueAction(request);
+        if(sent.status==='pending'){publication=listing.publication;review={id:sent.id,status:'pending',reason:'',at:Date.now()};}
+        else publication=sent.id;
+      }else await catalogueAction({action:'withdraw',id:listingSent(listing)});
+      const listings=vendor.listings.map(item=>item.id===listing.id?{...item,publication,review}:item);
+      const draft=vendor.listingId===listing.id?{...vendor.listing,publication,review}:vendor.listing;
       if(!saveVendor({...vendor,listings,listing:draft}))throw Error('Could not save the catalogue status in this browser.');
-      completed++;
+      completed++;if(listingPending({review}))inReview++;
       const choice=Array.from(choices).find(item=>item.dataset.publicationChoice===listing.id);
       if(choice){
         choice.defaultChecked=publish;
-        choice.previousElementSibling.querySelector('small').textContent=(listing.kind==='digital'?'Digital':'Physical')+' · '+(publish?'Published':'Unpublished');
+        choice.previousElementSibling.querySelector('small').textContent=(listing.kind==='digital'?'Digital':'Physical')+' · '+listingBadges({publication,review}).map(([label])=>label).join(' · ');
       }
     }
     if(sheet===pending)close(()=>{
       render({scroll:false});
-      announce(changes.length===1?(changes[0].publish?'Listing published.':'Listing unpublished.'):'Catalogue updated.');
+      announce(changes.length===1?(!changes[0].publish?(changes[0].listing.publication?'Listing unpublished.':'Listing taken back.'):inReview?'Sent for review. We’ll let you know here.':'Listing published.'):inReview?inReview+' of '+changes.length+' sent for review.':'Catalogue updated.');
     });
   }catch(error){
     if(status.isConnected)status.textContent=(completed?completed+' of '+changes.length+' listings updated. ':'')+(error.message||'Could not update Catalogue.');
@@ -173,7 +201,7 @@ async function publishVendorListings(changes,control){
     }
     pending.saving=false;
     stopLoading();
-    for(const choice of choices){const listing=vendor.listings.find(item=>item.id===choice.dataset.publicationChoice);choice.disabled=Boolean(listing&&!listing.publication&&needsListingDelivery(listing));}
+    for(const choice of choices){const listing=vendor.listings.find(item=>item.id===choice.dataset.publicationChoice);choice.disabled=Boolean(listing&&!listingSent(listing)&&needsListingDelivery(listing));}
   }
 }
 let savingDeliveryGroups=false;
@@ -498,7 +526,8 @@ function syncWalletVoice(){
 }
 function syncVoice(){syncChatComposer(app,{voiceState,ready:Boolean(draft.trim()||attachment),busy:typing,Icon});}
 function voiceAnswer(){const chat=M.current(state),t=M.activeTask(state),entry=chat.messages.findLast(m=>m.role==='assistant'&&m.text),last=entry?M.chatMessageText(chat,entry):'Your details are updated.';if(entry?.kind==='smart-earn-report'||!t||!['draft','review'].includes(t.status))return last;if(!t.forWho&&t.kind!=='send'&&t.kind!=='electricity')return 'Is this for you or someone else?';if(t.kind==='request')return last;if(t.kind==='send')return last+' Choose your bank and verify the account on the purchase card before review.';if(t.kind==='electricity'&&!t.meter)return 'What is your '+electricityLabel(t.electricityType).toLowerCase()+'?';if(t.forWho==='other'&&!t.phone)return 'What mobile number should I use?';if(!t.provider)return 'Which provider would you like?';if(!t.amount)return 'How much would you like to purchase in naira?';if(M.CATALOG[t.kind]&&!t.bundle)return t.kind==='data'?'Choose a data plan for your network on the purchase card.':'The demo offers 30 minutes for 300 naira. Would you like 30 minutes?';return 'Your purchase details are filled in. Check the card and tap Review purchase when you are ready. You will approve payment on screen.';}
-const namePalette=['#141b5e','#5b21b6','#155e75','#701a75'];let nameColor=0;
+const namePalette=['#ffb31f','#2b1150','#155e75','#701a75'];let nameColor=0;
+const nameInk=()=>namePalette[nameColor]==='#ffb31f'?'#16082e':'#fff';
 // A signed-in session still asks for the passcode when Kamso is reopened; the unlock lasts until the tab is closed.
 const sessionUnlocked=()=>{try{return sessionStorage.getItem('kamso-demo-unlocked')==='yes';}catch{return false;}};
 let unlocked=scenarioMode||Boolean(integratedSession)&&sessionUnlocked(),signInUI=null;
@@ -713,10 +742,10 @@ function isChatOrderLinks(){
   return view==='shop'&&Boolean(chatSellerOrigin)&&hasEarnAccess(activeSellerRole())&&(isVendorShop()?vendorShopTab:shopTab)==='links';
 }
 function shopWorkspace(){
-  const refreshLinks=IB('Refresh order links','order-links-refresh','RotateCcw');
-  const orderLinks=(role)=>savedOrderLinksView(savedOrderLinks[role],orderLinkTab,{Button,Icon,query:orderLinkQuery,status:orderLinkFilter});
+  const refreshLinks=IB('Refresh created orders','order-links-refresh','RotateCcw');
+  const orderLinks=(role)=>savedOrderLinksView(savedOrderLinks[role],orderLinkTab,{Button,Icon,query:orderLinkQuery,status:orderLinkFilter,accounts:orderAccounts});
   if(isChatOrderLinks())return '<section class="commerce-page shop-with-action chat-order-links-page">'+
-    pageHeader({title:'Order links',back:'chat-seller-return',backLabel:'Back to chat',right:refreshLinks,className:'commerce-heading'},{IB})+
+    pageHeader({title:'Created orders',back:'chat-seller-return',backLabel:'Back to chat',right:refreshLinks,className:'commerce-heading'},{IB})+
     orderLinks(activeSellerRole())+'</section>';
   if(vendorDeliveryOpen&&hasEarnAccess('vendor'))return vendorDeliveryDraft?deliveryAddPage(vendorDeliveryDraft,{IB,Button}):deliveryPage(deliveryGroups(vendor),{IB,Button,Icon});
   if(customersTabOpen()&&(isVendorShop()||hasEarnAccess('reseller'))&&customerId)return customerDetail(customerRecords.find(item=>item.id===customerId),customerStatus,{Icon,IB,Fact});
@@ -736,7 +765,7 @@ function savedBuyerPurchases(includeAttempts=false){if(scenarioMode)return ['O05
 function boughtPurchaseAction(purchase,label,returnIntent=false){
   const {type,shopId,receipt,sample}=purchase;
   const line=receipt.lines[0],art=offerById(line?.art||line?.id);
-  const content=(art?offerArt(art,36):Icon('ShoppingBag'))+'<span><strong>'+esc(label)+'</strong><small>#'+esc(receipt.id)+(receipt.digital||purchase.order?.digital?' · Digital download':'')+'</small></span>'+Icon('ChevronRight');
+  const content=offerArt(art||{version:true},36)+'<span><strong>'+esc(label)+'</strong><small>#'+esc(receipt.id)+(receipt.digital||purchase.order?.digital?' · Digital download':'')+'</small></span>'+Icon('ChevronRight');
   return sample?'<button type="button" class="buyer-order-row" data-action="sample-bought-order:'+esc(receipt.id)+'">'+content+'</button>':'<a class="buyer-order-row" href="'+esc(purchaseLink(type,shopId,receipt.id,returnIntent))+'">'+content+'</a>';
 }
 function chatBuyerPurchases(message){
@@ -1051,7 +1080,7 @@ async function saveOrderStatus(form){
   try{
     const updated=await earn.updateOrderStatus(current.id,data.get('status'),data.get('location'));
     finishActivityAction('order:'+current.id,updated);
-    if(sheet===current&&orderOrigin)vendorShopOrders=updated.flatMap(order=>order.parts||[order]);
+    if(sheet===current&&orderOrigin&&ordersRole==='vendor')vendorShopOrders=updated.flatMap(order=>order.parts||[order]);
     if(sheet===current)close(()=>{
       render({scroll:false});
       app.querySelector('[data-action="order-update"], [data-action="order-track"]')?.focus({preventScroll:true});
@@ -1086,14 +1115,14 @@ function shopRoleControl(){
   return hasEarnAccess(access.role)?IB('Switch role','earn-role-picker','Users'):'';
 }
 function profileAvatarButton(){return '<button type="button" class="wallet-avatar" data-action="profile" aria-label="Profile">'+(profile.avatar?avatarHTML(profile):Icon('User'))+'</button>';}
-function Header({balance=false,notifications=true}={}){if(view==='chat')return '<header class="header chat-top">'+IB('Back to dashboard','home','ArrowLeft')+'<div class="header-balance">'+BalanceControl(true)+'</div><div class="header-actions">'+IB('Search this conversation','chat-search','Search')+IB('More options','chat-more','MoreHorizontal')+'</div></header>'; if(view==='wallet')return `<header class="page-header destination-header wallet-header">${profileAvatarButton()}<div class="wallet-welcome"><strong>Hello, ${esc(profile.username)} <span aria-hidden="true">👋</span></strong><small>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</small></div><div class="wallet-header-actions">${walletRoleControl()}${notificationButton()}</div></header>`;return `<header class="header${balance?' chat-top':''}${view==='home'?' dashboard-header':''}">${IB('Chat history','history','Menu')}${balance?`<div class="header-balance">${BalanceControl(true)}</div>`:`<button class="wordmark" data-action="home">${view==='wallet'?'Wallet':'Kamso'}</button>`}<div class="header-actions">${notifications?notificationButton():''}${profileAvatarButton()}</div></header>`;}
+function Header({balance=false,notifications=true}={}){if(view==='chat')return '<header class="header chat-top">'+IB('Back to dashboard','home','ArrowLeft')+'<div class="header-balance">'+BalanceControl(true)+'</div><div class="header-actions">'+IB('Search this conversation','chat-search','Search')+IB('More options','chat-more','MoreHorizontal')+'</div></header>'; if(view==='wallet')return `<header class="page-header destination-header wallet-header">${profileAvatarButton()}<div class="wallet-welcome"><strong>Hello, ${esc(profile.username)} <span aria-hidden="true">👋</span></strong><small>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</small></div><div class="wallet-header-actions">${walletRoleControl()}${notificationButton()}</div></header>`;return `<header class="header${balance?' chat-top':''}${view==='home'?' dashboard-header':''}">${IB('Chat history','history','Menu')}${balance?`<div class="header-balance">${BalanceControl(true)}</div>`:`<button class="wordmark" data-action="home">${view==='wallet'?'Wallet':brandLogo()}</button>`}<div class="header-actions">${notifications?notificationButton():''}${profileAvatarButton()}</div></header>`;}
 const walletMark=()=>`<span class="wallet-mark" aria-hidden="true">${Icon('Wallet')}</span>`;
 function BalanceControl(compact=false,showLabel=false,combined=false){const identity=`<span class="balance-identity">${walletMark()}${showLabel?'<span>Wallet balance</span>':'<span class="sr-only">Wallet balance</span>'}</span>`;return `<div class="balance-control ${compact?'inline':'hero'}${combined?' home-balance-combined':''}">${combined?'':identity}<div class="mini-balance">${combined?identity:''}<div class="chat-balance-amount"><strong>${bigBalance()}</strong>${IB(hidden?'Show balance':'Hide balance','balance',hidden?'EyeOff':'Eye')}</div></div></div>`;}
 const chipIcon=t=>/statement|month|today|bill/i.test(t)?'ReceiptText':/balance/i.test(t)?'Eye':/back/i.test(t)?'ArrowRight':/send/i.test(t)?'Send':/data/i.test(t)?'Wifi':'Phone';
 function sellerChatChips(){
   if(scenarioMode||!hasEarnAccess(access.role))return '';
-  const choices=[['Create payment link','Link'],['Share store link','Share2'],
-    access.role==='vendor'?['Add a listing','Plus']:['Start Smart Earn','TrendingUp'],['Show my order links','Clock']];
+  const choices=[['Create order','ShoppingBag'],['Share store link','Share2'],
+    access.role==='vendor'?['Add a listing','Plus']:['Start Smart Earn','TrendingUp'],['Show my created orders','Clock']];
   return choices.map(([label,icon])=>'<button type="button" class="suggestion-chip" data-prompt="'+esc(label)+'">'+Icon(icon)+esc(label)+'</button>').join('');
 }
 function Composer(){const home=view==='home';const quickActions={'Choose from beneficiaries':'chat-beneficiaries','Choose phone contact':'chat-phone-contact','Review details':'review','Choose bank':'chat-quick','Use sample account':'chat-quick','Verify account':'verify-account','Check status':'check'};const focused=focusTaskId();const task=M.findTask(state,focused);const chips=home?homeQuickActions():(waitsForChatRecipient(M.findTask(state,focused))?[]:M.suggestions(state,focused)).filter(text=>!(task?.kind==='send'&&text==='Choose from beneficiaries')&&!(task?.forWho==='other'&&!task.phone&&['airtime','data'].includes(task.kind)&&['Choose from beneficiaries','Choose phone contact'].includes(text))).map(text=>`<button class="suggestion-chip" ${quickActions[text]?'data-action="'+quickActions[text]+':'+esc(focused||'')+'"':'data-prompt="'+esc(text)+'"'}>${Icon(chipIcon(text))}${esc(text)}</button>`).join('');return chatComposer({
@@ -1125,8 +1154,8 @@ function syncSendStep(){
     app.querySelectorAll('.amount-chip').forEach(chip=>chip.setAttribute('aria-pressed',String(Number(chip.dataset.action.split(':')[1])===Number(serviceDraft.amount))));
   }else if(cta)cta.disabled=!recipientReady(serviceDraft);
 }
-function returnFromService(){
-  if(serviceId==='send'&&serviceDraft.step==='amount'){
+function returnFromService({finished=false}={}){
+  if(!finished&&serviceId==='send'&&serviceDraft.step==='amount'){
     serviceDraft.step='recipient';serviceErrors={};render();
     app.querySelector('#service-account')?.focus({preventScroll:true});return;
   }
@@ -1162,13 +1191,16 @@ async function refreshHomeCommerce(){
   syncNotificationButton();
   if(sheet?.kind==='updates')renderOverlay({animate:false});
   if(view==='home'&&!sheet&&!drawer){
-    const carousel=app.querySelector('.resume-carousel');
-    const offset=carousel?.scrollLeft||0;
-    if(carousel)carousel.outerHTML=ResumeTasks();
-    else app.querySelector('#reward-notice')?.insertAdjacentHTML('beforebegin',ResumeTasks());
-    const updated=app.querySelector('.resume-carousel');
-    if(updated)updated.scrollLeft=offset;
+    refreshResumeTasks();
   }
+}
+function refreshResumeTasks(){
+  const carousel=app.querySelector('.resume-carousel');
+  const offset=carousel?.scrollLeft||0;
+  if(carousel)carousel.outerHTML=ResumeTasks();
+  else app.querySelector('#reward-notice')?.insertAdjacentHTML('beforebegin',ResumeTasks());
+  const updated=app.querySelector('.resume-carousel');
+  if(updated)updated.scrollLeft=offset;
 }
 function activityEntries(){
   const updates=new Map();
@@ -1220,7 +1252,13 @@ function notificationEntries(){
   const rewards=profile.rewardUpdates?rewardReminders.notifications.slice().reverse().map(n=>({
     key:'reward:'+n.id,read:n.read,action:'reward-notification:'+n.id,icon:'Gift',title:n.title,detail:n.text,
   })):[];
-  return [...orders,...payments,...rewards].map(entry=>({...entry,read:Boolean(entry.read||read.has(entry.key))}));
+  // Decisions on the vendor's own listings always show: each one means they can sell, or have something to fix.
+  const decided={approved:['CircleCheck',' is live','Approved. Resellers can add it now.'],changes:['CircleAlert',' needs changes',''],rejected:['CircleAlert',' wasn’t accepted',''],removed:['CircleAlert',' was taken down','']};
+  const listings=vendor.listings.filter(item=>decided[item.review?.status]).sort((a,b)=>b.review.at-a.review.at).map(item=>{
+    const [icon,title,detail]=decided[item.review.status];
+    return {key:'listing:'+item.id+':'+item.review.status+':'+item.review.at,action:'listing-review:'+item.id,icon,title:item.title+title,detail:detail||item.review.reason};
+  });
+  return [...listings,...orders,...payments,...rewards].map(entry=>({...entry,read:Boolean(entry.read||read.has(entry.key))}));
 }
 function markNotificationsRead(keys){
   if(!keys.length)return false;
@@ -1296,7 +1334,7 @@ function sampleChatOrders(){
 }
 function chatOrderSnapshot(order,role,link=''){
   const status=orderStatusLabels[orderStatus(order)]||'Order received';
-  return {id:order.id,role,date:order.paid,status,link,items:(order.lines||[]).map(line=>({title:line.title||'Item',quantity:Number(line.quantity)||1,photo:typeof line.photo==='string'&&/^(?:https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(line.photo)?line.photo:'',art:['flask','journal','tote','budget-planner'].includes(line.id)?line.id:''}))};
+  return {id:order.id,role,date:order.paid,status,link,items:(order.lines||[]).map(line=>({title:line.title||'Item',quantity:Number(line.quantity)||1,category:offerById(line.id)?.category||'',photo:typeof line.photo==='string'&&/^(?:https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(line.photo)?line.photo:'',art:['flask','journal','tote','budget-planner'].includes(line.id)?line.id:''}))};
 }
 async function getChatOrders(){
   if(scenarioMode)return sampleChatOrders();
@@ -1316,6 +1354,12 @@ function chatOrderResults(){
   if(!rows.length)return '<p role="status">'+(query?'No matching orders.':'There are no orders to show yet.')+'</p>';
   return '<p role="status">Showing '+(first+1)+' to '+last+' of '+rows.length+'</p>'+rows.slice(first,last).map(({order,i})=>'<button class="update-row" data-action="chat-order-pick:'+i+'">'+Icon('ShoppingBag')+'<span>'+esc(order.items[0]?.title||'Order')+'<small>#'+esc(order.id.slice(0,12))+' · '+esc(order.status)+'</small></span>'+Icon('ChevronRight')+'</button>').join('')+'<div class="period-choices">'+(first?Button('Previous 10','chat-order-page:'+(first-10),'quiet'):'')+(last<rows.length?Button('Next 10','chat-order-page:'+last,'quiet'):'')+'</div>';
 }
+async function lookupOrder(id){
+  try{
+    const response=await fetch('./api/fulfillment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'lookup',id})});
+    return response.ok?await response.json():null;
+  }catch{return null;}
+}
 async function showChatOrderPicker(reference=''){
   const source=state.current,scope=commerceScope();
   open('chat-order-list',undefined,{loading:true,query:reference});
@@ -1325,6 +1369,12 @@ async function showChatOrderPicker(reference=''){
     if(sheet!==active||state.current!==source||commerceScope()!==scope)return;
     const matches=reference?orders.filter(order=>order.id.toLowerCase().startsWith(reference.toLowerCase())):[];
     if(matches.length===1){selectChatOrder(matches[0]);return;}
+    // Not one of their own: the order ID still shows its status and receipt.
+    if(reference&&!matches.length&&!scenarioMode){
+      const found=await lookupOrder(reference);
+      if(sheet!==active||state.current!==source||commerceScope()!==scope)return;
+      if(found){selectChatOrder({...chatOrderSnapshot(found,'lookup'),receipt:found});return;}
+    }
     Object.assign(active,{orders,loading:false});
   }catch{if(sheet!==active)return;Object.assign(active,{loading:false,error:true});}
   if(sheet===active)renderOverlay({animate:false});
@@ -1335,7 +1385,7 @@ function selectChatOrder(order){
 }
 const sampleShopPrices=new Map();
 function chatProductList(destination){
-  if(!scenarioMode&&['shop','inventory'].includes(destination)&&!hasEarnAccess(destination==='inventory'?'vendor':'reseller'))return [];
+  if(!scenarioMode&&!hasEarnAccess(destination==='inventory'?'vendor':'reseller'))return [];
   const records=scenarioMode?offers.filter(item=>['flask','tote','journal','budget-planner'].includes(item.id))
     :destination==='inventory'?vendor.listings
     :destination==='shop'?earn.savedShopOffers():offers;
@@ -1353,7 +1403,7 @@ function sellerChatReply(action){
   const details={
     listing:['Choose how to add your products.','Add a listing','earn-vendor-listing'],
     share:['Share your storefront so buyers can browse your products and build a cart.','Share store link',role==='vendor'?'vendor-preview-link':'earn-share'],
-    links:['Open Order links to see which links are active and which have been archived.','View order links','chat-seller-workspace:links'],
+    links:['See the links and account numbers you made for customers, and which ones are paid.','View created orders','chat-seller-workspace:links'],
     role:['Choose a seller role or see what you’ll need to set one up.','Switch Earn role','earn-role-picker'],
     smart:['Open Smart Earn to review your campaigns and available actions.','Open Smart Earn','chat-seller-workspace:smart'],
     'smart-start':['Choose a product from My Shop to review its Smart Earn offer.','Choose a product','chat-smart-products'],
@@ -1365,6 +1415,16 @@ function sellerChatReply(action){
 }
 function chatFlowReply(m){
   const body=text=>'<div class="bubble">'+text+'</div>';
+  if(m.kind==='service-alternatives'){
+    const {text,alternatives}=suggestionsFor(m,{reseller:scenarioMode||hasEarnAccess('reseller'),vendor:scenarioMode||hasEarnAccess('vendor')});
+    return body('<p>'+esc(text)+'</p><div class="period-choices">'+alternatives.map(label=>Button(label,'prompt:'+label,'quiet')).join('')+'</div>');
+  }
+  if(m.kind==='role-entry'){
+    if(hasEarnAccess(m.role))return body('<p>You’re already a '+m.role+'.</p>'+(scenarioMode?'':Button(m.role==='vendor'?'Open Inventory':'Browse Catalogue','chat-shop-nav:'+(m.role==='vendor'?'inventory':'catalogue'),'quiet')));
+    return body('<p>'+(m.role==='vendor'?'As a vendor, you list your products and resellers sell them for you. It’s free to join, and Kamso takes 5% of your supply price when a sale completes. You’ll need to verify your business before you can share your shop.':
+      'As a reseller, you pick products from vendors, set your own price and share your shop link. You don’t buy stock first. It’s free to join, and Kamso takes 15% of what you earn when a sale completes. You’ll need to verify your identity before you can withdraw.')+'</p>'+
+      (scenarioMode?'':Button('Become a '+m.role,'chat-setup:'+m.role,'quiet')));
+  }
   if(m.kind==='seller-action')return body(sellerChatReply(m.action));
   if(m.kind==='vendor-setup-progress')return body('<p>'+esc(m.text)+'</p>'+
     (canManageVendorConnections()?Button('Connect store','vendor-connections','quiet'):
@@ -1380,7 +1440,8 @@ function chatFlowReply(m){
     const labels={shop:'Open My Shop',inventory:'Open Inventory',catalogue:'Browse Catalogue',profit:'Browse profit sharing offers'};
     if(!Object.hasOwn(labels,m.destination))return body('<p>'+esc(m.text)+'</p>');
     const allowed=hasEarnAccess(role);
-    if(!allowed&&!scenarioMode&&!['catalogue','profit'].includes(m.destination))return body('<p>'+esc('Complete '+role+' setup to use this feature.')+'</p>'+Button('Continue '+role+' setup','chat-setup:'+role,'quiet'));
+    if(!allowed&&!scenarioMode&&['catalogue','profit'].includes(m.destination))return body('<p>The Catalogue is for resellers. Become one to see vendors’ products and sell them at your own price.</p>'+Button('Become a reseller','chat-setup:reseller','quiet'));
+    if(!allowed&&!scenarioMode)return body('<p>'+esc('Complete '+role+' setup to use this feature.')+'</p>'+Button('Continue '+role+' setup','chat-setup:'+role,'quiet'));
     const items=chatProductList(m.destination);
     const cards=items.slice(0,4).map(item=>'<button type="button" class="buyer-order-row chat-product-row" data-action="chat-product-preview:'+m.destination+':'+esc(item.id)+'">'+offerArt(item,36)+'<span><strong>'+esc(item.title)+'</strong><small>₦'+M.money(item.priceKobo)+'</small><small>Stock: '+(Number.isFinite(item.stock)?item.stock:'—')+'</small></span>'+Icon('ChevronRight')+'</button>').join('');
     return body('<p>'+esc(m.text)+'</p>'+(cards||'<p class="small muted">No products to show yet.</p>')+
@@ -1400,13 +1461,14 @@ function chatFlowReply(m){
   const order=m.order;
   if(!order||m.scope!==commerceScope())return body('<p>This order is unavailable for the current account.</p>');
   const count=order.items.reduce((total,item)=>total+item.quantity,0);
-  const items=order.items.slice(0,4).map(item=>'<div class="chat-order-item">'+(item.photo||item.art?'<img width="36" height="36" alt="" src="'+esc(item.photo||'./assets/products/'+item.art+'.jpg')+'">':Icon('ShoppingBag'))+'<span>'+esc(item.title)+' × '+item.quantity+'</span></div>').join('');
+  const items=order.items.slice(0,4).map(item=>'<div class="chat-order-item">'+(item.photo||item.art?'<img width="36" height="36" alt="" src="'+esc(item.photo||'./assets/products/'+item.art+'.jpg')+'">':standIn(item,36))+'<span>'+esc(item.title)+' × '+item.quantity+'</span></div>').join('');
   const full=order.role==='buyer'?'<a class="button quiet" href="'+esc(order.link)+'">View full order</a>':Button('View full order','chat-full-order:'+m.id,'quiet');
-  return body('<div class="order-card"><strong>Order #'+esc(order.id.slice(0,12))+'</strong><p>'+count+' '+(count===1?'item':'items')+' · '+esc(order.status)+'</p>'+items+full+'</div>');
+  return body('<div class="order-card"><strong>Order #'+esc(order.id.slice(0,12))+'</strong><p>'+count+' '+(count===1?'item':'items')+(order.receipt?'':' · '+esc(order.status))+'</p>'+(order.receipt?'<p>'+esc(paidOrderUpdate(order.receipt.orders||[order.receipt]))+'</p>':'')+items+full+'</div>');
 }
 function ResumeTasks(){
-  const cards=[];
+  const cards=[],today=R.rewardDay(),waiting=scenarioMode?[]:R.waitingDays(rewardRecord().days,today);
   const card=(action,title,detail,icon,className='',art='')=>'<button class="resume-task resume-improved '+className+'" data-action="'+action+'"><span class="resume-icon">'+(art||Icon(icon))+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span class="resume-go">'+Icon('ChevronRight')+'</span></button>';
+  if(waiting.length)cards.push(card('reward-open','Claim '+waiting.length+(waiting.length===1?' credit':' credits'),'From '+R.rewardDayList(waiting,today),'Gift','chat-earn-entry',icon3d('gift',{size:'xs'})));
   const seenActivity=new Set(viewedActivity());
   const updates=activityEntries().filter(entry=>entry.actionable||!seenActivity.has(activityRevision(entry)));
   for(const entry of updates.slice(0,7))cards.push(card('chat-activity:'+esc(entry.key),entry.title,entry.detail,entry.icon));
@@ -1428,7 +1490,7 @@ function ResumeTasks(){
   return cards.length?'<div class="resume-carousel" role="group" aria-label="Pick up or get started">'+cards.join('')+'</div>':'';
 }
 
-function Home(){const reward=R.rewardStatus(state);return '<section class="home-hero">'+BalanceControl(false,false,true)+'</section><h1 class="home-question"><span id="reward-hint" class="reward-hint" role="status">'+rewardHint()+'</span><span class="greet">Hi <span class="reward-name-wrap" style="--reward-progress:'+(reward.claimed?0:reward.taps/R.REWARD_TAPS)+'"><span class="reward-glow" aria-hidden="true"></span>'+(!reward.claimed&&!reward.unlocked?rewardPointer(reward.taps):'')+'<button id="name-reward-trigger" type="button" class="name-tag dashboard-name" data-action="name-colour" aria-label="'+esc(profile.username)+', '+(reward.claimed?'view your next reward and reminder':reward.unlocked?'receive your daily demo reward':'keep tapping here for a daily reward')+'" style="--badge-color:'+namePalette[nameColor]+'">'+esc(profile.username)+'</button></span></span><span class="home-prompt">What would you like to do today?</span></h1>'+ResumeTasks()+'<div id="reward-notice" class="reward-notice" role="status"></div>';}
+function Home(){const reward=R.rewardStatus(state);return '<section class="home-hero">'+BalanceControl(false,false,true)+'</section><h1 class="home-question"><span id="reward-hint" class="reward-hint" role="status">'+rewardHint()+'</span><span class="greet">Hi <span class="reward-name-wrap" style="--reward-progress:'+(reward.claimed?0:reward.taps/R.REWARD_TAPS)+'"><span class="reward-glow" aria-hidden="true"></span>'+(!reward.claimed&&!reward.unlocked?rewardPointer(reward.taps):'')+'<button id="name-reward-trigger" type="button" class="name-tag dashboard-name" data-action="name-colour" aria-label="'+esc(profile.username)+', '+(reward.claimed?'view your next reward and reminder':reward.unlocked?'receive your daily demo reward':'keep tapping here for a daily reward')+'" style="--badge-color:'+namePalette[nameColor]+';--badge-ink:'+nameInk()+'">'+esc(profile.username)+'</button></span></span><span class="home-prompt">What would you like to do today?</span></h1>'+ResumeTasks()+'<div id="reward-notice" class="reward-notice" role="status"></div>';}
 
 function field(t,key,title,type='text',options=null,hint=''){const error=t.errors?.[key],id=t.id+'-'+key;const statusKey=key==='accountNumber'?'accountStatus':key+'Status';const status=t[statusKey]||'unverified';const info=t[key==='accountNumber'?'accountName':key+'Name']||'';const verifyError=t[key==='accountNumber'?'accountError':key+'Error']||'';const ok=status==='verified',bad=status==='invalid'||status==='not-found';const attrs='id="'+id+'" data-task="'+t.id+'" data-field="'+key+'" aria-describedby="'+id+'-hint"';const disabled=key==='bundle'&&!t.provider;const phonePicker=key==='phone'&&['airtime','data','voice','request'].includes(t.kind);const control=options?'<button type="button" class="select-trigger" '+(disabled?'disabled ':'')+'aria-haspopup="dialog" aria-label="'+title+': '+esc(options.find(o=>o[0]===t[key])?.[1]||'Choose')+'" data-action="choose:'+t.id+':'+key+'"><span class="selected-option-label">'+(t[key]?optionThumbnail(t[key],key):'')+esc(options.find(o=>o[0]===t[key])?.[1]||'Choose')+'</span>'+Icon('ChevronDown')+'</button>':textInput({attrs,value:t[key],inputmode:type==='number'?'decimal':type==='tel'?'numeric':'text',invalid:error||bad});const note=ok?'<small id="'+id+'-hint" data-hint="'+esc(hint)+'" class="field-status ok">'+Icon('CircleCheck')+'<span>'+esc(info||'Verified')+'</span></small>':bad?'<small id="'+id+'-hint" data-hint="'+esc(hint)+'" class="field-status bad">'+Icon('CircleAlert')+'<span>'+esc(error||verifyError||'Could not verify this number.')+'</span></small>':'<small id="'+id+'-hint" data-hint="'+esc(hint)+'" class="'+(error?'field-error':'muted')+'">'+esc(error||hint)+'</small>';return '<div class="form-field'+(ok?' is-verified':'')+'"><label '+(options?'':'for="'+id+'"')+'>'+title+'</label>'+(options?control:(phonePicker||['accountNumber','meter'].includes(key))?'<div class="number-field-control">'+control+(phonePicker?'<div class="number-field-actions" role="group" aria-label="Choose a mobile number">'+IB('Choose a recent number or beneficiary','chat-beneficiaries:'+t.id,'Clock')+(t.kind==='request'?'':IB('Choose phone contact','chat-phone-contact:'+t.id,'Users'))+'</div>':(t.kind==='send'&&key==='accountNumber'?'<div class="number-field-actions">'+IB('Choose a beneficiary','chat-beneficiaries:'+t.id,'Clock')+'</div>':numberActions(t[key],key,t.id,{Icon})))+'</div>':control)+note+'</div>';}
 function optionsFor(t,key){return key==='bank'?M.BANKS.map(bank=>[bank,bank]):key==='forWho'?[['me','For me'],['other','Someone else']]:key==='provider'?(t.kind==='electricity'?[['Ikeja Electric','Ikeja Electric']]:M.mobileNetworks(t.kind).map(network=>[network,network])):M.CATALOG[t.kind]?.filter(b=>(b.provider||'MTN')===t.provider).map(b=>[b.id,b.name+' · '+b.terms+' · ₦'+M.money(b.amount*100)])||[];}
@@ -1547,7 +1609,7 @@ function queuedPurchaseChoices(){
   const choices=queued.map(task=>Button((active?'Buy ':'Start with ')+(task.kind==='voice'?'call minutes':label(task).toLowerCase()),'start-queued-purchase:'+task.id,'quiet')).join('');
   return '<div class="message assistant"><div class="bubble">'+(active?'<p>Do these instead</p>':'')+'<div class="period-choices">'+choices+'</div></div></div>';
 }
-function Chat(){const statusReferences=new Set(M.current(state).messages.filter(m=>m.kind==='transaction-status'&&m.reference).map(m=>m.reference));const waiting=M.current(state).tasks.filter(t=>!t.awaitingStart&&WAITING.includes(t.status)),unfinished=waiting.filter(task=>!statusReferences.has(task.reference)&&!waitsForChatRecipient(task)&&!delayedChatCards.has(task.id)),selected=unfinished.find(task=>task.id===focusTaskId())?.id||unfinished[0]?.id;return `<section class="thread" data-chat-id="${state.current}" aria-label="Conversation">${M.current(state).messages.filter((m,i,all)=>!pendingReplyMessages.has(m.id)&&(m.kind!=='purchase'||(!statusReferences.has(M.findTask(state,m.taskId)?.reference)&&!waiting.some(t=>t.id===m.taskId)&&all.slice(i+1).every(x=>x.taskId!==m.taskId)))).map(m=>`<div data-message-id="${m.id}" class="message ${m.role} ${seenMessages.has(m.id)?'':'entering'} ${m.role==='assistant'&&m.id===M.current(state).messages.filter(item=>item.role==='assistant').at(-1)?.id?'latest':''}"><div class="sender"><time datetime="${m.at}">${M.time(m.at)}</time>${m.role==='user'?'<strong>You</strong>':''}</div>${m.kind==='clarification'?'<div class="bubble"><p>'+esc(m.text)+'</p><div class="period-choices">'+(m.options||[]).map(o=>Button(o,'prompt:'+o,'quiet')).join('')+'</div></div>':m.kind==='pending-actions'?pendingShortcuts(m):m.kind==='purchase'?purchaseMessage(m):m.kind==='statement'?Statement(m):m.kind==='seller-order-link'?chatOrderLink(m):m.kind==='buyer-purchases'?chatBuyerPurchases(m):m.kind==='commerce-summary'?chatCommerceSummary(m):m.kind==='email-request'?chatEmailRequest(m):m.kind==='service-alternatives'?'<div class="bubble"><p>'+esc(m.text)+'</p><div class="period-choices">'+(m.alternatives||[]).map(label=>Button(label,'prompt:'+label,'quiet')).join('')+'</div></div>':['order-picker','order-card-summary','request-created','saved-recipients','earnings-withdraw','setup-checklist','account-options','shop-navigation','inventory-connections','vendor-setup-progress','seller-action'].includes(m.kind)?chatFlowReply(m):(['funding-help','balance-summary','payment-cancelled','transaction-status','transaction-history'].includes(m.kind)||chatBalanceValue(m)!==null)?chatPaymentReply(m):m.kind==='image'?`<div class="bubble photo"><img src="${m.src}" alt="${esc(m.text)}" loading="lazy"></div>`:`<div class="bubble"><p>${esc(M.chatMessageText(M.current(state),m))}</p>${chatRecipientActions(m)}${m.kind==='period'&&M.current(state).waiting==='period'&&m.id===M.current(state).messages.filter(item=>item.kind==='period').at(-1)?.id?`<div class="period-choices">${Button('This month','prompt:This month','quiet')}${Button('Today','prompt:Today','quiet')}${Button('Select range','range','quiet')}</div>`:''}</div>`}${['text','clarification','period','payment-cancelled','transaction-status','funding-help','commerce-summary','buyer-purchases','smart-earn-report'].includes(m.kind)&&chatBalanceValue(m)===null&&m.text?'<button class="copy-message" data-action="copy:'+m.id+'">'+Icon('Copy')+'Copy</button>':''}</div>`).join('')}${unfinished.length?`<section class="active-purchase-stack" aria-label="Active transactions"><div class="active-stack-heading"><strong>Active transactions</strong><span>${unfinished.length} waiting</span></div>${[...unfinished.filter(t=>t.id===selected),...unfinished.filter(t=>t.id!==selected)].map(t=>t.id===selected?Purchase(t):QueuedPurchase(t)).join('')}</section>`:''}${queuedPurchaseChoices()}${typing||waiting.some(task=>chatCardLoading.has(task.id))?`<div class="message assistant typing" id="typing-label" role="status"><div class="reply-skeleton"><div class="skeleton-line"></div><div class="skeleton-line medium"></div><small>${typing?'Kamso is responding…':'Getting your transaction details ready…'}</small></div></div>`:''}</section>`;}
+function Chat(){const statusReferences=new Set(M.current(state).messages.filter(m=>m.kind==='transaction-status'&&m.reference).map(m=>m.reference));const waiting=M.current(state).tasks.filter(t=>!t.awaitingStart&&WAITING.includes(t.status)),unfinished=waiting.filter(task=>!statusReferences.has(task.reference)&&!waitsForChatRecipient(task)&&!delayedChatCards.has(task.id)),selected=unfinished.find(task=>task.id===focusTaskId())?.id||unfinished[0]?.id;return `<section class="thread" data-chat-id="${state.current}" aria-label="Conversation">${M.current(state).messages.filter((m,i,all)=>!pendingReplyMessages.has(m.id)&&(m.kind!=='purchase'||(!statusReferences.has(M.findTask(state,m.taskId)?.reference)&&!waiting.some(t=>t.id===m.taskId)&&all.slice(i+1).every(x=>x.taskId!==m.taskId)))).map(m=>`<div data-message-id="${m.id}" class="message ${m.role} ${seenMessages.has(m.id)?'':'entering'} ${m.role==='assistant'&&m.id===M.current(state).messages.filter(item=>item.role==='assistant').at(-1)?.id?'latest':''}"><div class="sender"><time datetime="${m.at}">${M.time(m.at)}</time>${m.role==='user'?'<strong>You</strong>':''}</div>${m.kind==='clarification'?'<div class="bubble"><p>'+esc(m.text)+'</p><div class="period-choices">'+(m.options||[]).map(o=>Button(o,'prompt:'+o,'quiet')).join('')+'</div></div>':m.kind==='pending-actions'?pendingShortcuts(m):m.kind==='purchase'?purchaseMessage(m):m.kind==='statement'?Statement(m):m.kind==='seller-order-link'?chatOrderLink(m):m.kind==='buyer-purchases'?chatBuyerPurchases(m):m.kind==='commerce-summary'?chatCommerceSummary(m):m.kind==='email-request'?chatEmailRequest(m):['service-alternatives','role-entry','order-picker','order-card-summary','request-created','saved-recipients','earnings-withdraw','setup-checklist','account-options','shop-navigation','inventory-connections','vendor-setup-progress','seller-action'].includes(m.kind)?chatFlowReply(m):(['funding-help','balance-summary','payment-cancelled','transaction-status','transaction-history'].includes(m.kind)||chatBalanceValue(m)!==null)?chatPaymentReply(m):m.kind==='image'?`<div class="bubble photo"><img src="${m.src}" alt="${esc(m.text)}" loading="lazy"></div>`:`<div class="bubble"><p>${esc(M.chatMessageText(M.current(state),m))}</p>${chatRecipientActions(m)}${m.kind==='period'&&M.current(state).waiting==='period'&&m.id===M.current(state).messages.filter(item=>item.kind==='period').at(-1)?.id?`<div class="period-choices">${Button('This month','prompt:This month','quiet')}${Button('Today','prompt:Today','quiet')}${Button('Select range','range','quiet')}</div>`:''}</div>`}${['text','clarification','period','payment-cancelled','transaction-status','funding-help','commerce-summary','buyer-purchases','smart-earn-report'].includes(m.kind)&&chatBalanceValue(m)===null&&m.text?'<button class="copy-message" data-action="copy:'+m.id+'">'+Icon('Copy')+'Copy</button>':''}</div>`).join('')}${unfinished.length?`<section class="active-purchase-stack" aria-label="Active transactions"><div class="active-stack-heading"><strong>Active transactions</strong><span>${unfinished.length} waiting</span></div>${[...unfinished.filter(t=>t.id===selected),...unfinished.filter(t=>t.id!==selected)].map(t=>t.id===selected?Purchase(t):QueuedPurchase(t)).join('')}</section>`:''}${queuedPurchaseChoices()}${typing||waiting.some(task=>chatCardLoading.has(task.id))?`<div class="message assistant typing" id="typing-label" role="status"><div class="reply-skeleton"><div class="skeleton-line"></div><div class="skeleton-line medium"></div><small>${typing?'Kamso is responding…':'Getting your transaction details ready…'}</small></div></div>`:''}</section>`;}
 function greeting(){const h=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Lagos'}).format(new Date()));return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
 const WALLET_SHORTCUTS=[['Invest','TrendingUp'],['Save','ShieldCheck'],['Buy goods','ShoppingBag'],['Loans','Landmark'],['Invoices','FileText'],['Sell','Smartphone'],['Statement','ReceiptText'],['Support','CircleHelp']];
 function txRow(t,detailed=false,variant='page'){return activityRow({action:'receipt:'+t.reference,title:t.name,subtitle:detailed?(t.kind==='send'&&t.accountName?t.accountName:t.recipient)+(t.provider?' · '+t.provider:''):'',meta:'<time>'+M.time(t.at)+'</time><span class="tx-status '+t.status+'">'+(t.status==='paid'?'Success':t.status==='failed'?'Failed':t.status==='uncertain'?'Status uncertain':'Processing')+'</span>',leading:'<span class="transaction-icon '+t.status+'">'+Icon(t.status==='paid'?(t.direction==='in'?'ArrowDownLeft':'ArrowUpRight'):t.status==='failed'?'CircleAlert':'Clock')+'</span>',trailing:'<strong class="tx-amount">'+(t.status==='paid'?(t.direction==='in'?'+':'−'):'')+'₦'+M.money(t.total)+'</strong>',variant});}
@@ -1558,8 +1620,8 @@ function creditsTile(){const balance=earn.creditBalance();return balance===null?
 function walletEarnSummary(info){
   const share=Button('Share store link',info.role==='vendor'?'vendor-preview-link':'earn-share','quiet','Share2');
   const shortcuts=info.role==='vendor'
-    ? Button('Add listing','earn-vendor-listing','quiet','Plus')+share+Button('Create order link','order-links-new','quiet','Link')
-    : Button('Create payment link','order-links-new','quiet','Link')+share;
+    ? Button('Add listing','earn-vendor-listing','quiet','Plus')+share+Button('Create order','order-links-new','quiet','ShoppingBag')
+    : Button('Create order','order-links-new','quiet','ShoppingBag')+share;
   return earnBanner(info,Icon,{showNudge:false,shortcuts});
 }
 function walletPrompts(){
@@ -1645,7 +1707,7 @@ function handleRenderedFlow(previousTabs){
   navigationFlow={route,deadline,target};
   if(active&&deadline>now&&(changed||previous.target!==target))showLoading(target,label,{duration:deadline-now});
 }
-function render({scroll=true}={}){if(accountSetupUI)return;if(view==='orders')markOrdersSeen();const previousTabs=tabPositions(app);if(unlocked&&view==='home')void refreshHomeCommerce();if(!unlocked){hideWalletGestureHint();walletDockPresent=false;clearInterval(walletGestureRepeat);navigationFlow=null;overlay.innerHTML='';app.inert=false;if(!signInUI)signInUI=signIn(app,{Icon,beginSignup:new URLSearchParams(location.search).get('signup')==='1',returning:previewAccount?.phone?{phone:previewAccount.phone,username:profile.username,badgeColor:namePalette[nameColor]}:null,onSwitchAccount:()=>void lockApp(),onUnlock:account=>{if(integratedAccountAuth&&account){try{sessionStorage.setItem('kamso-demo-unlocked','yes');sessionStorage.setItem('kamso-arrival','yes');}catch{}showLoading(app.querySelector('.sign-in'),'Signing you in',{duration:8000,controls:true});location.reload();return;}if(account){previewAccount=account;profile=P.restoreProfile(stored(P.PROFILE_STORE),previewAccount);if(account.walletActivated&&profile.tier<1)updateProfile({tier:1,...(account.name?{name:account.name}:{})},{refresh:false});access=restoreEnrollment(stored(accountEnrollmentKey()));setupRole=access.role;}unlocked=true;try{sessionStorage.setItem('kamso-demo-unlocked','yes');}catch{}signInUI?.dispose();signInUI=null;render();beginEntryFollowUp();arriveAfterSignIn();}});return;}const scrollers=[...app.querySelectorAll('.queue-items,.suggestions,.resume-carousel,.wallet-view,.screen.home,.activity-body,.profile-page,.service-body,.commerce-page')].map(el=>({selector:'.'+['queue-items','suggestions','resume-carousel','wallet-view','home','activity-body','profile-page','service-body','commerce-page'].find(c=>el.classList.contains(c)),left:el.scrollLeft,top:el.scrollTop}));const previousThread=app.querySelector('.thread'),old=previousThread?.dataset.chatId===state.current?previousThread.scrollTop:undefined;document.documentElement.dataset.theme=theme;app.dataset.view=view;const walletPage=walletViews.includes(view)||['catalogue','analytics'].includes(view);const walletDetail=Boolean(tierReview)||isChatOrderLinks()||['catalogue','analytics'].includes(view)||(view==='shop'&&Boolean(earnChecklist||shopItem||campaignDetailId||customerId&&shopTab==='customers'||vendorDeliveryOpen||(earnStage&&earnStage!=='roles'&&!isVendorShop())))||(view==='orders'&&Boolean(selectedOrder||selectedBuyerPurchase));app.toggleAttribute('data-wallet-detail',walletDetail);app.innerHTML=`${['profile','transactions','service','shop','catalogue','orders','analytics'].includes(view)?'':(view==='chat'?ChatHeader():Header())}${Refresh()}<div class="screen ${view}">${tierReview?tierReviewPage():view==='home'?Home():view==='wallet'?Wallet():['shop','catalogue','orders'].includes(view)?(view!=='orders'?shopWorkspace():orderWorkspace()):view==='analytics'?earn.analyticsPage(earnStats,analyticsFilters):view==='transactions'?historyScreen(state.transactions,txFilters,txLimit,historyUI()):view==='profile'?(profileTab==='vendor'?vendorPage(vendor,vendorStage,vendorErrors,{Icon,IB,Button,fromEarn:earnProfileReturn,earned:hasEarnAccess('vendor'),verifiedName:profile.name,previewBack:vendorListingFromEarn?'vendor-preview-back':'vendor-workspace'}):profileTab==='legal'?legalPage({agreements:previewAccount?.agreements,reseller:acceptedOn(access,'reseller'),vendor:acceptedOn(access,'vendor'),deletionRequestedAt:previewAccount?.deletionRequestedAt},{Icon,IB}):profileTab==='payouts'?payouts.listPage():profileTab==='payout-add'?payouts.addPage():profilePage(profile,profileTab,theme,{Icon,IB,Button},vendorEntry(vendor),['reseller','vendor'].filter(role=>enrolled(access,role)),PAYOUTS_ON?payouts.summary():null,!devMode)):view==='service'?servicePage(serviceId,serviceDraft,serviceErrors,serviceUI()):Chat()}</div>${walletPage?(walletDetail?'':walletDock(view,Icon,walletGestureHint)):['profile','service'].includes(view)?'':Composer()}`;syncVoice();mountStage(app);handleRenderedFlow(previousTabs);const thread=app.querySelector('.thread');if(thread){thread.scrollTop=old??thread.scrollHeight;if(scroll&&old!==undefined)easeScroll(thread,thread.scrollHeight);}if(!scroll)for(const pos of scrollers){const el=app.querySelector(pos.selector);if(el){el.scrollLeft=pos.left;el.scrollTop=pos.top;}}renderOverlay();bindInlineEmailCode();wireWallet();wireRefresh();syncScrollers();syncHeader(thread?.scrollTop||app.querySelector('.screen')?.scrollTop||0);syncComposerState();animateBalance();warmStatementShares();M.current(state).messages.forEach(m=>{if(!pendingReplyMessages.has(m.id))seenMessages.add(m.id);});}
+function render({scroll=true}={}){if(accountSetupUI)return;if(view==='orders')markOrdersSeen();const previousTabs=tabPositions(app);if(unlocked&&view==='home')void refreshHomeCommerce();if(!unlocked){hideWalletGestureHint();walletDockPresent=false;clearInterval(walletGestureRepeat);navigationFlow=null;overlay.innerHTML='';app.inert=false;if(!signInUI)signInUI=signIn(app,{Icon,beginSignup:new URLSearchParams(location.search).get('signup')==='1',returning:previewAccount?.phone?{phone:previewAccount.phone,username:profile.username,badgeColor:namePalette[nameColor],badgeInk:nameInk()}:null,onSwitchAccount:()=>void lockApp(),onUnlock:account=>{if(integratedAccountAuth&&account){try{sessionStorage.setItem('kamso-demo-unlocked','yes');sessionStorage.setItem('kamso-arrival','yes');}catch{}showLoading(app.querySelector('.sign-in'),'Signing you in',{duration:8000,controls:true});location.reload();return;}if(account){previewAccount=account;profile=P.restoreProfile(stored(P.PROFILE_STORE),previewAccount);if(account.walletActivated&&profile.tier<1)updateProfile({tier:1,...(account.name?{name:account.name}:{})},{refresh:false});access=restoreEnrollment(stored(accountEnrollmentKey()));setupRole=access.role;}unlocked=true;try{sessionStorage.setItem('kamso-demo-unlocked','yes');}catch{}signInUI?.dispose();signInUI=null;render();beginEntryFollowUp();arriveAfterSignIn();}});return;}const scrollers=[...app.querySelectorAll('.queue-items,.suggestions,.resume-carousel,.wallet-view,.screen.home,.activity-body,.profile-page,.service-body,.commerce-page')].map(el=>({selector:'.'+['queue-items','suggestions','resume-carousel','wallet-view','home','activity-body','profile-page','service-body','commerce-page'].find(c=>el.classList.contains(c)),left:el.scrollLeft,top:el.scrollTop}));const previousThread=app.querySelector('.thread'),old=previousThread?.dataset.chatId===state.current?previousThread.scrollTop:undefined;document.documentElement.dataset.theme=theme;app.dataset.view=view;const walletPage=walletViews.includes(view)||['catalogue','analytics'].includes(view);const walletDetail=Boolean(tierReview)||isChatOrderLinks()||['catalogue','analytics'].includes(view)||(view==='shop'&&Boolean(earnChecklist||shopItem||campaignDetailId||customerId&&shopTab==='customers'||vendorDeliveryOpen||(earnStage&&earnStage!=='roles'&&!isVendorShop())))||(view==='orders'&&Boolean(selectedOrder||selectedBuyerPurchase));app.toggleAttribute('data-wallet-detail',walletDetail);app.innerHTML=`${['profile','transactions','service','shop','catalogue','orders','analytics'].includes(view)?'':(view==='chat'?ChatHeader():Header())}${Refresh()}<div class="screen ${view}">${tierReview?tierReviewPage():view==='home'?Home():view==='wallet'?Wallet():['shop','catalogue','orders'].includes(view)?(view!=='orders'?shopWorkspace():orderWorkspace()):view==='analytics'?earn.analyticsPage(earnStats,analyticsFilters):view==='transactions'?historyScreen(state.transactions,txFilters,txLimit,historyUI()):view==='profile'?(profileTab==='vendor'?vendorPage(vendor,vendorStage,vendorErrors,{Icon,IB,Button,fromEarn:earnProfileReturn,earned:hasEarnAccess('vendor'),verifiedName:profile.name,previewBack:vendorListingFromEarn?'vendor-preview-back':'vendor-workspace'}):profileTab==='legal'?legalPage({agreements:previewAccount?.agreements,reseller:acceptedOn(access,'reseller'),vendor:acceptedOn(access,'vendor'),deletionRequestedAt:previewAccount?.deletionRequestedAt},{Icon,IB}):profileTab==='payouts'?payouts.listPage():profileTab==='payout-add'?payouts.addPage():profilePage(profile,profileTab,theme,{Icon,IB,Button},vendorEntry(vendor),['reseller','vendor'].filter(role=>enrolled(access,role)),PAYOUTS_ON?payouts.summary():null,!devMode)):view==='service'?servicePage(serviceId,serviceDraft,serviceErrors,serviceUI()):Chat()}</div>${walletPage?(walletDetail?'':walletDock(view,Icon,walletGestureHint)):['profile','service'].includes(view)?'':Composer()}`;syncVoice();mountStage(app);handleRenderedFlow(previousTabs);const thread=app.querySelector('.thread');if(thread){thread.scrollTop=old??thread.scrollHeight;if(scroll&&old!==undefined)easeScroll(thread,thread.scrollHeight);}if(!scroll)for(const pos of scrollers){const el=app.querySelector(pos.selector);if(el){el.scrollLeft=pos.left;el.scrollTop=pos.top;}}renderOverlay();bindInlineEmailCode();wireWallet();wireRefresh();syncScrollers();syncHeader(thread?.scrollTop||app.querySelector('.screen')?.scrollTop||0);syncComposerState();animateBalance();warmStatementShares();M.current(state).messages.forEach(m=>{if(!pendingReplyMessages.has(m.id))seenMessages.add(m.id);});}
 function paintBalance(value){if(hidden)return;const [whole,dec]=M.money(value).split('.');app.querySelectorAll('.mini-balance .whole').forEach(el=>el.textContent=whole);app.querySelectorAll('.mini-balance .dec').forEach(el=>{el.textContent=dec?'.'+dec:'';el.hidden=!dec;});app.querySelectorAll('[data-balance-text]').forEach(el=>el.textContent=M.money(value));}
 function animateBalance(){cancelAnimationFrame(balanceFrame);const start=displayedBalance,end=state.balance,duration=balanceDurationNext;balanceDurationNext=200;if(hidden||start===end||matchMedia('(prefers-reduced-motion: reduce)').matches){displayedBalance=end;paintBalance(end);return;}paintBalance(start);const began=performance.now();function frame(now){const t=Math.min(1,(now-began)/duration);displayedBalance=Math.round(start+(end-start)*(1-Math.pow(1-t,3)));paintBalance(displayedBalance);if(t<1)balanceFrame=requestAnimationFrame(frame);else displayedBalance=end;}balanceFrame=requestAnimationFrame(frame);}
 
@@ -1736,7 +1798,7 @@ function chooseProfilePhoto(target){
 function profileSwitch(title,detail,key,on){return '<button class="option-row" role="switch" aria-checked="'+on+'" data-action="profile-toggle:'+key+'"><span>'+title+'<small>'+detail+'</small></span><span class="switch '+(on?'on':'')+'" aria-hidden="true"></span></button>';}
 let welcomeCreditRequest=null;
 function ensureWelcomeCredits(){
-  if(!welcomeCreditRequest)welcomeCreditRequest=earn.grantWelcome().finally(()=>{welcomeCreditRequest=null;});
+  if(!welcomeCreditRequest)welcomeCreditRequest=earn.grantWelcome().then(syncRewards).finally(()=>{welcomeCreditRequest=null;});
   return welcomeCreditRequest.catch(error=>{if(sheet?.kind==='welcome-tour'||sheet?.kind==='earn-credits')throw error;});
 }
 function grantWelcome(control){
@@ -1969,27 +2031,49 @@ function showTourOffer(){
   renderOverlay();
 }
 const savedOrderLinks={vendor:[],reseller:[]};
+// A reseller's account-number orders. Off until the server says account numbers are available.
+let orderAccounts={enabled:false,simulated:false,accounts:[]};
 let orderLinkTab='active',orderLinkQuery='',orderLinkFilter='';
 function updateOrderLinkSearch(query){
   orderLinkQuery=query;
   const template=document.createElement('template');
-  template.innerHTML=savedOrderLinksView(savedOrderLinks[activeSellerRole()],orderLinkTab,{Button,Icon,query,status:orderLinkFilter});
+  template.innerHTML=savedOrderLinksView(savedOrderLinks[activeSellerRole()],orderLinkTab,{Button,Icon,query,status:orderLinkFilter,accounts:orderAccounts});
   app.querySelector('#order-links-results')?.replaceChildren(...template.content.querySelector('#order-links-results').childNodes);
   const clear=app.querySelector('[data-action="commerce-search-clear"]');
   if(clear)clear.hidden=!query;
 }
 const activeSellerRole=()=>access.role==='vendor'?'vendor':'reseller';
+async function loadOrderAccounts(){
+  const response=await fetch('./api/shop?view=order-accounts',{signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error('Could not load your account numbers.');
+  const result=await response.json();
+  if(Array.isArray(result?.accounts))orderAccounts=result;
+  return orderAccounts;
+}
+async function orderAccountRequest(action,details){
+  const response=await fetch('./api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...details})});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result)throw Object.assign(Error(result?.error||'Something went wrong. Try again.'),{code:result?.code,field:result?.field});
+  return result;
+}
 const creatingChatLinks=new Set(), refreshingOrderLinkLists=new Set();
 async function refreshOrderLinks(role=activeSellerRole(),renderView=true){
   if(!hasEarnAccess(role))return false;
   let refreshed=false;
   try{
-    const response=await fetch('./api/shop?view=order-links&type='+role,{signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw Error();
-    savedOrderLinks[role]=await response.json();
+    const load=async type=>{
+      if(!hasEarnAccess(type))return [];
+      const response=await fetch('./api/shop?view=order-links&type='+type,{signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw Error();
+      return response.json();
+    };
+    // A vendor's orders are made in their reseller shop, so their list holds those and any older vendor links.
+    const [reseller,older]=await Promise.all([load('reseller'),load('vendor')]);
+    savedOrderLinks.reseller=reseller;savedOrderLinks.vendor=[...reseller,...older];
+    if(hasEarnAccess('reseller'))await loadOrderAccounts();
     refreshed=true;
   }catch{if(!Array.isArray(savedOrderLinks[role]))savedOrderLinks[role]=null;}
-  if(renderView&&!sheet&&unlocked&&(view==='chat'||view==='shop'&&activeSellerRole()===role&&(role==='vendor'?vendorShopTab:shopTab)==='links'))render({scroll:false});
+  if(renderView&&!sheet&&unlocked&&(view==='chat'||view==='shop'&&(activeSellerRole()==='vendor'?vendorShopTab:shopTab)==='links'))render({scroll:false});
   return refreshed;
 }
 async function refreshOrderLinksWithFeedback(role,target){
@@ -2003,33 +2087,69 @@ async function refreshOrderLinksWithFeedback(role,target){
       const action=target.dataset.action;
       render({scroll:false});
       app.querySelector('[data-action="'+CSS.escape(action)+'"]')?.focus({preventScroll:true});
-      showActionNotice(refreshed?(fromChat?'Link status refreshed.':'Order links refreshed.'):'Could not refresh order links. Try again.',{error:!refreshed});
+      showActionNotice(refreshed?(fromChat?'Link status refreshed.':'Created orders refreshed.'):'Could not refresh created orders. Try again.',{error:!refreshed});
     }
   }finally{refreshingOrderLinkLists.delete(role);}
 }
 function refreshChatOrderLinks(){
-  const roles=new Set(M.current(state).messages.filter(message=>message.orderLink?.created).map(message=>message.orderLink.role));
+  const roles=new Set(M.current(state).messages.filter(message=>message.orderLink?.shareUrl).map(message=>message.orderLink.role));
   for(const role of roles)if(['vendor','reseller'].includes(role))void refreshOrderLinks(role);
 }
-function prepareOrderLink(role){
-  return role==='vendor'?earn.vendorPreview(shopLinkName(vendor,profile.username),profile.username):earn.prepareOrderLink();
+// Orders are always made in the reseller shop. A vendor sets one up, with their markup, before the first order.
+const sellsAsReseller=()=>hasEarnAccess('reseller')&&(activeSellerRole()==='reseller'||Boolean(earn.markupFor()));
+function createOrder(target){
+  const role=activeSellerRole();
+  if(!hasEarnAccess(role)||role==='vendor'&&!vendorCleared()){announce('Complete seller setup to create an order.');return;}
+  if(!sellsAsReseller()){openVendorResell(target,true);return;}
+  void withActionProgress(target,'Loading products…',()=>earn.prepareOrderLink())
+    .then(url=>loadOrderLinkProducts(url,null,true,null,true),()=>showActionNotice('Could not open your shop products. Try again.',{error:true}));
+}
+function openVendorResell(target,forOrder=false){
+  const stopLoading=startButtonLoading(target);
+  void earn.vendorPreview(shopLinkName(vendor,profile.username),profile.username)
+    .then(url=>{const vendorId=new URL(url).searchParams.get('id');const saved=earn.markupFor();
+      open('vendor-resell',undefined,{vendorId,forOrder,percent:String(saved?.vendor===vendorId?saved.percent:MIN_MARKUP_PERCENT),error:''});},
+      ()=>announce('Could not open your shop. Try again.')).finally(stopLoading);
+}
+// What the seller keeps from the products picked so far.
+async function loadOrderEarnings(active){
+  active.earnKobo=null;
+  const items=[...active.selected],turn=active.earnTurn=(active.earnTurn||0)+1;
+  if(!items.length||new URL(active.shareUrl).searchParams.get('type')!=='reseller')return;
+  await new Promise(done=>setTimeout(done,200));
+  if(active.earnTurn!==turn)return;
+  try{
+    const {earnKobo}=await orderAccountRequest('order-earnings',{items});
+    if(sheet!==active||active.earnTurn!==turn)return;
+    active.earnKobo=earnKobo;
+    const total=overlay.querySelector('[data-order-link-total]');
+    if(total)total.innerHTML=orderLinkFooter(active);
+    else if(active.step==='method')renderOverlay({animate:false});
+  }catch{}
 }
 async function orderLinkProducts(shareUrl){
   const response=await fetch('./api/shop'+new URL(shareUrl).search);
   if(!response.ok)throw Error('Products unavailable.');
   return orderLinkInventory(await response.json());
 }
-async function loadOrderLinkProducts(shareUrl=earn.shareUrl(),draft=null,fromList=false,editing=null){
+async function loadOrderLinkProducts(shareUrl=earn.shareUrl(),draft=null,fromList=false,editing=null,order=false,step=''){
   if(!shareUrl)return;
-  open('order-link',undefined,{shareUrl,query:'',category:'',selected:new Map(draft?.selected),chatMessage:draft?.id,fromList,editing});
+  open('order-link',undefined,{shareUrl,query:'',category:'',selected:new Map(draft?.selected),chatMessage:draft?.id,fromList,editing,order,customer:{}});
   const active=sheet;
   try{
+    if(order)active.order=(await loadOrderAccounts()).enabled;
+    active.simulated=orderAccounts.simulated;
     active.items=await orderLinkProducts(shareUrl);
+    // The product they started from comes first.
+    if(order)active.items.sort((a,b)=>Number(active.selected.has(b.id))-Number(active.selected.has(a.id)));
     for(const [id,quantity] of active.selected){
       if(!active.items.some(item=>item.id===id&&quantity<=item.maximum))active.selected.delete(id);
     }
   }catch{active.error=true;}
-  if(sheet===active)renderOverlay({animate:false});
+  if(sheet!==active)return;
+  if(!active.error)void loadOrderEarnings(active);
+  if(step&&active.order&&!active.error&&active.selected.size)showOrderStep(step);
+  else renderOverlay({animate:false});
 }
 function refreshOrderLinkProducts(){
   overlay.querySelector('[data-order-link-rows]').innerHTML=orderLinkRows(sheet,Icon);
@@ -2043,15 +2163,159 @@ function updateOrderLinkSelection(id,quantity,focus){
   refreshOrderLinkProducts();
   const selector='[data-order-link-item="'+CSS.escape(id)+'"]';
   (focus&&overlay.querySelector('[data-action="'+CSS.escape(focus)+'"]:not(:disabled)')||overlay.querySelector(selector))?.focus({preventScroll:true});
-  overlay.querySelector('[data-order-link-total]').textContent=orderLinkTotal(sheet);
-  overlay.querySelector('[data-action="order-link-create"]').disabled=!sheet.selected.size;
+  void loadOrderEarnings(sheet);
+  overlay.querySelector('[data-order-link-total]').innerHTML=orderLinkFooter(sheet);
+  overlay.querySelector('[data-action="'+(sheet.order?'customer-order-step:method':'order-link-create')+'"]').disabled=!sheet.selected.size;
+}
+function showOrderStep(step){
+  if(step==='method')sheet.method||='link';
+  sheet.step=step==='items'?'':step;
+  renderOverlay({animate:false});
+  overlay.querySelector('#sheet-title')?.focus?.({preventScroll:true});
+}
+function orderStepError(active,message){
+  const status=sheet===active&&overlay.querySelector('[data-order-link-error]');
+  if(status)status.textContent=message;
+}
+const customerOrderInput=active=>({items:[...active.selected],customer:active.customer});
+// The vendor's fee for this area, shown as soon as the area is picked.
+async function loadOrderDelivery(active){
+  const {state,region}=active.customer,current=()=>sheet===active&&active.step==='customer'&&active.customer.state===state&&active.customer.region===region;
+  active.delivery=null;
+  if(region)try{
+    const fee=await orderAccountRequest('order-delivery-fee',{items:[...active.selected.keys()],state,region});
+    if(!current())return;
+    active.delivery={...fee,area:state+'|'+region};
+  }catch(error){
+    if(!current())return;
+    if(error.field)active.errors={...active.errors,[error.field]:error.message};
+  }
+  const focused=document.activeElement?.id;
+  renderOverlay({animate:false});
+  if(focused)overlay.querySelector('#'+CSS.escape(focused))?.focus?.({preventScroll:true});
+}
+async function reviewCustomerOrder(active,target,notice=''){
+  if(active.busy)return;
+  active.busy=true;active.errors={};
+  try{
+    const review=await withActionProgress(target,'Checking…',()=>orderAccountRequest('review-order-account',customerOrderInput(active)));
+    if(sheet!==active)return;
+    Object.assign(active,{review,notice,attempt:crypto.randomUUID()});
+    showOrderStep('review');
+  }catch(error){
+    if(sheet!==active)return;
+    if(error.field)active.errors={[error.field]:error.message};
+    if(active.step!=='customer'||error.field)showOrderStep('customer');
+    if(error.field)overlay.querySelector('#customer-'+error.field)?.focus();
+    else orderStepError(active,error.message);
+  }finally{active.busy=false;}
+}
+async function createCustomerAccount(active,target){
+  if(active.busy)return;
+  active.busy=true;
+  let changed=false;
+  try{
+    const account=await withActionProgress(target,'Creating account number…',()=>orderAccountRequest('create-order-account',{...customerOrderInput(active),attempt:active.attempt,totalKobo:active.review.totalKobo}));
+    void refreshOrderLinks('reseller',false);
+    if(!orderAccounts.accounts.some(item=>item.id===account.id))orderAccounts={...orderAccounts,accounts:[account,...orderAccounts.accounts]};
+    if(active.chatMessage){state=M.completeOrderLink(state,active.chatMessage,{account:account.id},[...active.selected]);save();if(view==='chat')render({scroll:false});}
+    if(sheet!==active)return;
+    active.account=account;
+    showOrderStep('account');
+    showActionNotice('Account number created.');
+    watchOrderAccount(active);
+  }catch(error){
+    changed=error.code==='order_changed';
+    if(!changed)orderStepError(active,error.message);
+  }finally{active.busy=false;}
+  if(changed&&sheet===active)await reviewCustomerOrder(active,target,'A price or delivery fee changed. Check the new total.');
+}
+// While the account number is on screen, check whether the customer has paid.
+function watchOrderAccount(active){
+  later(async()=>{
+    if(sheet!==active||active.account?.state!=='awaiting')return;
+    if(!document.hidden)try{
+      const latest=(await loadOrderAccounts()).accounts.find(account=>account.id===active.account.id);
+      if(sheet!==active)return;
+      if(latest&&latest.state!==active.account.state){active.account=latest;if(view==='chat')render({scroll:false});showOrderStep('account');}
+    }catch{}
+    watchOrderAccount(active);
+  },10000);
+}
+function openOrderAccount(id){
+  const account=orderAccounts.accounts.find(item=>item.id===id);
+  if(!account)return;
+  open('order-link',undefined,{step:'account',account,simulated:orderAccounts.simulated,selected:new Map(),fromList:true});
+  watchOrderAccount(sheet);
+}
+async function shareOrderAccount(account,target){
+  const text=orderAccountMessage(account,orderAccounts.simulated);
+  if(!navigator.share){await copyWithFeedback(target,text,{success:'Payment details copied for sharing.',failure:'Could not copy the details. Copy the account number instead.'});return;}
+  try{
+    await withActionProgress(target,'Sharing…',()=>navigator.share({title:'Payment details',text}));
+    showActionNotice('Payment details shared.');
+  }catch(error){
+    showActionNotice(error.name==='AbortError'?'Sharing cancelled.':'Sharing is unavailable. Use Copy details to share them.',{error:error.name!=='AbortError'});
+  }
+}
+async function viewPaidOrder(id){
+  try{
+    const orders=await earn.readOrders('reseller');
+    if(!orders.some(order=>order.id===id))throw Error();
+    earn.useOrderHistory('reseller',orders);
+    sheet=null;renderOverlay();
+    ++ordersRequest;
+    ordersRole='reseller';ordersState='';ordersSide='sold';selectedOrder=id;orderOrigin=null;orderDetailPending=false;view='orders';
+    renderOrderDestination();
+  }catch{showActionNotice('Could not open this order. Try again from Orders.',{error:true});}
+}
+async function customerOrderAction(action,id,target){
+  if(action==='customer-order-open'){openOrderAccount(id);return;}
+  if(action==='customer-order-view'){void viewPaidOrder(id);return;}
+  if(action==='customer-order-cancel'){
+    if(orderAccounts.accounts.some(account=>account.id===id&&account.state==='awaiting'))open('order-account-cancel',id);
+    return;
+  }
+  if(action==='customer-order-cancel-confirm'&&sheet?.kind==='order-account-cancel'){
+    const active=sheet,stop=startButtonLoading(target);
+    try{
+      await orderAccountRequest('cancel-order-account',{account:active.id});
+      await refreshOrderLinks('reseller',false);
+      if(sheet===active)close(()=>{render({scroll:false});showActionNotice('Order cancelled and moved to Archived.');});
+    }catch(error){orderStepError(active,error.message);}
+    finally{stop();}
+    return;
+  }
+  const active=sheet;
+  if(active?.kind!=='order-link')return;
+  if(action==='customer-order-step'&&['items','method','customer'].includes(id)&&!active.busy&&active.selected.size){showOrderStep(id);return;}
+  if(action==='customer-order-method'&&['link','account'].includes(id)){active.method=id;renderOverlay({animate:false});overlay.querySelector('[data-action="customer-order-method:'+id+'"]')?.focus({preventScroll:true});return;}
+  if(action==='customer-order-continue'){
+    if(active.method==='account')showOrderStep('customer');
+    else{await finishOrderLink(active,target);}
+    return;
+  }
+  if(action==='customer-order-create'&&active.review){await createCustomerAccount(active,target);return;}
+  if(!active.account)return;
+  if(action==='customer-order-copy-number')await copyWithFeedback(target,active.account.number,{success:'Account number copied.',failure:'Could not copy the account number.'});
+  if(action==='customer-order-copy')await copyWithFeedback(target,orderAccountMessage(active.account,orderAccounts.simulated||active.simulated),{success:'Payment details copied.',failure:'Could not copy the details.'});
+  if(action==='customer-order-share')await shareOrderAccount(active.account,target);
+  if(action==='customer-order-simulate'&&!active.busy){
+    active.busy=true;
+    try{
+      const account=await withActionProgress(target,'Paying…',()=>orderAccountRequest('simulate-order-account',{account:active.account.id}));
+      void refreshOrderLinks('reseller',false).then(()=>{if(view==='chat')render({scroll:false});});void earn.loadOrders('reseller',true).catch(()=>{});
+      if(sheet===active){active.account=account;showOrderStep('account');}
+    }catch(error){orderStepError(active,error.message);}
+    finally{active.busy=false;}
+  }
 }
 async function createTrackedOrderLink(shareUrl,selected,editing){
   const params=new URL(shareUrl).searchParams;
   const response=await fetch('./api/shop',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:editing?'edit-order-link':'create-order-link',type:params.get('type'),id:params.get('id'),items:[...selected],...(editing?{link:editing.id,revision:editing.revision}:{})})});
   const result=await response.json();
-  if(!response.ok)throw Error(result.error||'Could not create the order link.');
+  if(!response.ok)throw Error(result.error||'Could not create the link.');
   return {id:result.id,url:buyerOrderLink(shareUrl,selected,result.id),role:params.get('type')};
 }
 async function shareOrderLink(url,title='Kamso order link',target){
@@ -2094,21 +2358,28 @@ async function copyTrackedLink(url,target){
     field?.focus();field?.select();
   }});
 }
-const chatOrderLinkRequest=text=>/\b(?:create|make|generate|build|send|need|want)\b.*\b(?:order|payment) link\b|^(?:order|payment) link\b/i.test(text);
+// "Create an order" is for sellers; everyone else means their own purchases.
+const chatOrderLinkRequest=text=>hasEarnAccess(activeSellerRole())&&/\b(?:create|start|new)\s+(?:an?\s+|new\s+)*order\b(?!\s+(?:id|status)\b)/i.test(text)||/\b(?:create|make|generate|build|send|need|want)\b.*\b(?:order|payment) link\b|^(?:order|payment) link\b/i.test(text);
 async function draftChatOrderLink(query,role){
-  if(!hasEarnAccess(role)||role==='vendor'&&!vendorCleared())return {role,setup:true,text:'Complete seller setup to create order links from your shop.'};
+  if(!hasEarnAccess(role)||role==='vendor'&&!vendorCleared())return {role,setup:true,text:'Complete seller setup to create orders from your shop.'};
+  if(!sellsAsReseller())return {role,pricing:true,text:'You sell to customers through your reseller shop. Set your selling price first, then create the order.'};
   try{
-    const shareUrl=await prepareOrderLink(role);
+    const shareUrl=await earn.prepareOrderLink();
+    await loadOrderAccounts().catch(()=>{});
     const inventory=await orderLinkProducts(shareUrl);
     const {selected,unavailable}=matchOrderLinkItems(query,inventory);
-    return {role,shareUrl,items:inventory.map(({id,title,priceKobo})=>({id,title,priceKobo})),selected:[...selected],
-      text:unavailable.length?'Review your selection. Check the product or quantity for '+unavailable.join(', ')+'.':selected.size?'Review the products and quantities for this order link.':'Choose products from your shop to create an order link.'};
-  }catch{return {text:'Could not load your shop products. Try asking for the order link again.'};}
+    return {role:'reseller',shareUrl,items:inventory.map(({id,title,priceKobo,kind})=>({id,title,priceKobo,kind})),selected:[...selected],
+      text:unavailable.length?'Review your selection. Check the product or quantity for '+unavailable.join(', ')+'.':selected.size?'Check the products and quantities for this order.':'Choose what the customer is buying.'};
+  }catch{return {text:'Could not load your shop products. Try asking again.'};}
 }
 function chatOrderLink(message){
   const draft=message.orderLink;
   if(!draft.shareUrl)return '<div class="bubble"><p>'+esc(draft.text)+'</p>'+
-    (draft.setup?Button('Continue '+draft.role+' setup','chat-setup:'+draft.role,'quiet'):'')+'</div>';
+    (draft.setup?Button('Continue '+draft.role+' setup','chat-setup:'+draft.role,'quiet'):draft.pricing?Button('Set selling price','order-links-new','quiet'):'')+'</div>';
+  if(draft.created?.account){
+    const account=orderAccounts.accounts.find(item=>item.id===draft.created.account);
+    return '<div class="bubble"><p>Order created</p>'+(account?orderAccountCard(account,{Button}):orderLinkReview(draft.items,new Map(draft.selected)))+'</div>';
+  }
   const tracked=savedOrderLinks[draft.role]?.find(link=>link.id===draft.created?.id);
   const creating=creatingChatLinks.has(message.id);
   return '<div class="bubble"><p>'+esc(draft.created?'Order link created':draft.text)+'</p>'+
@@ -2116,7 +2387,7 @@ function chatOrderLink(message){
     (draft.created?'<div class="period-choices">'+
       Button('Refresh status','chat-order-link-refresh:'+message.id,'quiet')+(tracked?.state==='active'?Button('Copy link','chat-order-link-copy:'+message.id,'quiet')+Button('Share link','chat-order-link-share:'+message.id,'primary','Share2'):'')+'</div>':
       '<div class="period-choices">'+Button('Edit products','chat-order-link-edit:'+message.id,'quiet','',creating)+
-      Button(creating?'Creating link…':'Create link','chat-order-link-create:'+message.id,'primary','',creating||!draft.selected.length)+'</div><p data-chat-order-link-error role="alert"></p>')+'</div>';
+      Button(creating?'Creating link…':orderAccounts.enabled?'Continue':'Create link','chat-order-link-create:'+message.id,'primary','',creating||!draft.selected.length)+'</div><p data-chat-order-link-error role="alert"></p>')+'</div>';
 }
 async function finishOrderLink(active,target){
   const messageId=active.chatMessage,account=previewAccount;
@@ -2150,7 +2421,7 @@ async function finishOrderLink(active,target){
       state=M.syncEditedOrderLink(state,active.editing.id,active.items,[...selected]);save();
       if(sheet===active)close(()=>{render({scroll:false});showActionNotice('Order link updated.');});
     }else if(sheet===active){
-      active.url=created.url;
+      active.url=created.url;active.step='';
       renderOverlay({animate:false});
       showActionNotice('Order link created.');
     }
@@ -2701,6 +2972,7 @@ function overlayData(){
      (returning?'Reason for return':'Describe the issue')+'<textarea name="description" rows="3" maxlength="500" required></textarea></label></form>',
      actions:Button('Cancel','sample-order-form-back','quiet')+'<button class="button primary" type="submit" form="sample-buyer-order-form">'+(returning?'Send sample return':'Create sample ticket')+'</button>'};
  }
+ if(sheet?.kind==='chat-order-receipt')return {title:'Order details',body:buyerOrderDetails(sheet.receipt,Icon),actions:''};
  if(sheet?.kind==='chat-order-list')return {title:'Choose an order',body:'<label class="activity-search">'+Icon('Search')+'<input type="search" id="chat-order-search" placeholder="Search all orders" aria-label="Search orders" value="'+esc(sheet.query||'')+'"></label><div id="chat-order-results">'+chatOrderResults()+'</div>'};
  if(sheet?.kind==="chat-beneficiaries")return chatBeneficiarySheet();
  if(sheet?.kind==="chat-contact-unavailable")return {title:"Phone contacts unavailable",body:"<p>This browser cannot open your contacts. Enter the mobile number in chat or choose a saved beneficiary.</p>",actions:Button("Choose from beneficiaries","chat-beneficiaries:"+sheet.id,"quiet")+Button("Back to chat","close","primary")};
@@ -2724,7 +2996,7 @@ function overlayData(){
  }
  if(sheet?.kind==='earn-credits'){
    const balance=earn.creditBalance();
-   return {title:'Kamso credits',body:'<div class="credit-explainer">'+panelArt('Coins',Icon)+'<strong>'+(balance===null?'Checking your balance…':balance+' '+(balance===1?'credit':'credits')+' available')+'</strong><p>Use credits to make product creatives or lower the Smart Earn campaign fee by one percentage point per credit, up to 15.</p></div><h3>How to earn credits</h3><div class="credit-earn-row">'+Icon('Coins')+'<div><strong>Use Kamso</strong><p>Earn one credit per day for each qualifying activity: mobile top up, bill payment, transfer or adding a product.</p></div></div><div class="credit-earn-row">'+Icon('Gift')+'<div><strong>Claim your daily gift</strong><p>Open Rewards and tap the gift to claim your daily credit.</p></div></div><div class="credit-earn-row">'+Icon('Sparkles')+'<div><strong>Join Kamso</strong><p>Get 50 welcome credits when you first set up your account.</p></div></div>'+(sheet.error?'<p role="alert">Credits are unavailable right now. Reopen this sheet to try again.</p>':''),actions:Button('Done','close','primary')};
+   return {title:'Kamso credits',body:'<div class="credit-explainer">'+panelArt('Coins',Icon)+'<strong>'+(balance===null?'Checking your balance…':balance+' '+(balance===1?'credit':'credits')+' available')+'</strong><p>Use credits to make product creatives in Studio, or to lower your selling fee by one percentage point per credit: Smart Earn from 15% to 10%, vendor listings from 5% to 3%. Welcome credits are for Studio only.</p></div><h3>How to earn credits</h3><div class="credit-earn-row">'+Icon('Coins')+'<div><strong>'+(devMode?'Add a product':'Use Kamso')+'</strong><p>'+(devMode?'Earn one credit a day when you add a product to your shop.':'Earn one credit per day for each qualifying activity: mobile top up, bill payment, transfer or adding a product.')+'</p></div></div><div class="credit-earn-row">'+Icon('Gift')+'<div><strong>Claim your daily credit</strong><p>Keep tapping your name on Home to unlock one credit a day. Unlocked credits wait '+R.REWARD_KEEP_DAYS+' days.</p></div></div><div class="credit-earn-row">'+Icon('Sparkles')+'<div><strong>Join Kamso</strong><p>Get 50 welcome credits when you first set up your account.</p></div></div>'+(sheet.error?'<p role="alert">Credits are unavailable right now. Reopen this sheet to try again.</p>':''),actions:Button('See this week','reward-open','quiet')+Button('Done','close','primary')};
  }
 
  if(sheet?.kind==='earn-complete'){
@@ -2758,7 +3030,7 @@ function overlayData(){
     '<ol class="smart-earn-steps">'+[
      ['Pick a product','Choose one in your shop with a Profit sharing label.'],
      ['Run a seven day campaign','Buyers see the campaign price in your shop and on your link.'],
-     ['Earn on every sale','You get your share of the vendor’s profit. Kamso keeps 25% of that share as the campaign fee.']
+     ['Earn on every sale','You get your share of the vendor’s profit. Kamso keeps 15% of your share. Credits can lower it to 10%.']
     ].map(([title,detail],index)=>'<li><span>'+(index+1)+'</span><div><strong>'+title+'</strong><small>'+detail+'</small></div></li>').join('')+'</ol>'+
     '<p class="small muted">You’ll see the exact price, profit and your share for each product before you start.</p>',
    actions:Button('Not now','close','quiet')+Button('Continue','smart-earn-intro-continue','primary')};
@@ -2779,6 +3051,11 @@ function overlayData(){
     </button>`).join('')+`<button type="button" class="option-row" data-action="vendor-connections">
       <span class="profile-row-icon">${Icon('ShoppingBag')}</span><span><strong>${devMode?'Import from a CSV file':'Connect your store or import CSV'}</strong><small>${devMode?'Add several products at once from a spreadsheet.':'Add inventory from Shopify, Bumpa or a CSV file.'}</small></span>${Icon('ChevronRight')}
     </button>`+((vendor.unfinishedListing||hasListingChanges(vendor)&&!vendor.listingId)?Button('Resume unfinished draft','vendor-resume-draft','quiet'):'')+'</div>'};
+ if(sheet?.kind==='vendor-fee-credits'){
+   const max=FEE_RATES.vendorPercent-FEE_RATES.vendorFloorPercent,n=sheet.credits||1;
+   return {title:'Lower this listing’s fee',body:'<p>Each credit takes one point off Kamso’s '+FEE_RATES.vendorPercent+'% fee on this listing for 7 days. Welcome credits are for Studio and can’t be used here.</p><div class="form-field"><label for="vendor-fee-credits">Credits to use</label><select id="vendor-fee-credits">'+Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===n?' selected':'')+'>'+(i+1)+' '+(i?'credits':'credit')+' · fee '+(FEE_RATES.vendorPercent-i-1)+'%</option>').join('')+'</select></div><p class="field-error" role="alert">'+esc(sheet.error||'')+'</p>',
+     actions:Button('Cancel','close','quiet')+Button(sheet.busy?'Applying…':'Use credits','vendor-fee-credits-apply','primary','',Boolean(sheet.busy))};
+ }
  if(sheet?.kind==='vendor-publication'){
    const listing=vendor.listings.find(item=>item.id===sheet.id);
    const withdraw=sheet.command==='withdraw';
@@ -2788,13 +3065,17 @@ function overlayData(){
      status:needsListingDelivery(listing)?'<p class="small muted" role="note"><strong>Tip:</strong> this listing also needs a delivery location and fee before it can be published. You can add them in Delivery settings while you verify.</p>':'',actions:Button('Not now','close','quiet')+Button('Start verification','account-setup:wallet','primary','ShieldCheck')},Icon);
    const digital=listing?.kind==='digital';
    const blocked=!withdraw&&needsListingDelivery(listing);
-   return confirmationSheet({title:withdraw?'Unpublish this listing?':listing?.publication?'Publish listing update?':'Publish to Catalogue?',icon:'ShoppingBag',
-     message:withdraw?'The listing will be removed from Catalogue and any active Smart Earn campaigns will close. Existing orders stay available.':digital?'Resellers will see this listing, its licence and its support email in Catalogue. Buyers can download the file after demo payment.':'Resellers will see this listing, its available stock and its delivery terms in Catalogue.',
+   return confirmationSheet({title:withdraw?(listing?.publication?'Unpublish this listing?':'Take this listing back?'):listing?.publication?'Publish listing update?':listingChecks.on?'Send for review?':'Publish to Catalogue?',icon:'ShoppingBag',
+     message:withdraw&&!listing?.publication?'It leaves the review queue and stays in your inventory as a draft.':!withdraw&&listingChecks.on?(listing?.publication?'Price, stock and delivery changes go live now. A new title, photo, category or description is checked first, and the current version stays up until then.':'We check each new listing before it goes live. We’ll let you know here when it’s approved, or if something needs to change.'):withdraw?'The listing will be removed from Catalogue and any active Smart Earn campaigns will close. Existing orders stay available.':digital?'Resellers will see this listing, its licence and its support email in Catalogue. Buyers can download the file after demo payment.':'Resellers will see this listing, its available stock and its delivery terms in Catalogue.',
      status:(blocked?'<p class="field-error" role="status">Set a delivery location and fee before publishing this listing.</p>':'')+'<p class="field-error" data-publication-status role="status"></p>',
-     actions:(blocked?Button('Set up delivery','vendor-publication-delivery','quiet','MapPin'):Button('Cancel','close','quiet'))+Button(withdraw?'Unpublish':'Publish listing','vendor-publication-confirm','primary','',blocked)},Icon);
+     actions:(blocked?Button('Set up delivery','vendor-publication-delivery','quiet','MapPin'):Button('Cancel','close','quiet'))+Button(withdraw?(listing?.publication?'Unpublish':'Take back'):listing?.publication?'Publish update':listingChecks.on?'Send for review':'Publish listing','vendor-publication-confirm','primary','',blocked)},Icon);
  }
  if(sheet?.kind==='vendor-connections')return vendorConnectionsSheet(sheet,{Button,Fact,Icon});
- if(sheet?.kind==='order-link')return orderLinkSheet(sheet,{Icon,Button});
+ if(sheet?.kind==='order-link')return orderLinkSheet(sheet,{Icon,Button,IB});
+ if(sheet?.kind==='order-account-cancel')return confirmationSheet({title:'Cancel this order?',icon:'CircleAlert',
+   message:'The account number closes and the stock goes back on sale. If the customer is about to pay, tell them first.',
+   status:'<p class="field-error" data-order-link-error role="alert"></p>',
+   actions:Button('Keep order','close','quiet')+Button('Cancel order','customer-order-cancel-confirm','beneficiary-danger')},Icon);
  if(sheet?.kind==='order-link-deactivate')return confirmationSheet({title:'Deactivate order link?',icon:'CircleAlert',
    message:'The buyer will need a new link to pay for this cart. The deactivated link moves to Archived.',
    status:'<p class="field-error" data-link-deactivate-error role="alert"></p>',
@@ -2802,33 +3083,39 @@ function overlayData(){
  if(sheet?.kind==='vendor-inventory-import'){
    const rows=sheet.rows||[];
    const ready=rows.filter(item=>!item.errors.length),withPhoto=ready.filter(item=>sheet.photos?.has(item.photo)).length;
+   const owned=ready.filter(item=>item.existing).length;
+   const saving=inventorySaving(sheet);
+   const rowNote=item=>item.errors.length?'Row '+item.row+' · '+item.errors.join(' '):
+     item.existing?[item.listing.sku,inventoryRowChange(item,sheet.photos)?(item.existing.photo?'Photo will be replaced':'Photo will be added'):'Already in your inventory'].filter(Boolean).join(' · '):
+     [item.listing.sku,item.listing.stock+' in stock',item.listing.category==='Other'?item.listing.categoryOther:item.listing.category,sheet.photos?.has(item.photo)?'Photo added':''].filter(Boolean).join(' · ');
    return {title:'Import inventory',
      body:`<ul class="import-points"><li>Up to 100 physical products, priced in naira.</li><li>Match your columns, then choose the rows to import.</li><li>They’re saved as drafts to check before publishing.</li></ul>
        ${filePicker({id:'inventory-csv',label:'Inventory CSV',title:sheet.csv?sheet.filename:'Upload inventory',help:'CSV · Maximum file size 256 KB.',accept:'.csv,text/csv',attrs:'data-inventory-csv'},Icon)}
        ${sheet.csv?filePicker({id:'inventory-photos',label:'Product photos (optional)',title:sheet.photoStatus||'Add product photos',help:'A CSV can’t hold pictures, so add them here. Each photo goes to the product whose SKU (or photo column) matches its file name, for example FD-RICE-50.jpg.',accept:'image/jpeg,image/png,image/webp',attrs:'data-inventory-photos multiple',icon:'Image'},Icon)+(sheet.photos?.size?'<p class="small muted" role="status">'+withPhoto+' of '+ready.length+' products have a photo.</p>':''):''}
+       ${owned?'<p class="small muted">'+(owned===1?'1 product is':owned+' products are')+' already in your inventory. Only the photo will change. Price, stock and delivery stay the same.</p>':''}
        <a href="data:text/csv;charset=utf-8,sku%2Ctitle%2Cvariant%2Cprice%2Cstock%2Ccategory%2Cphoto%0A" download="kamso-inventory.csv">Download CSV template</a>
        <p role="status">${esc(sheet.error||sheet.filename||'')}</p>
        ${sheet.csv?'<fieldset class="form-field"><legend>Match your CSV columns</legend>'+inventoryColumns.map(field=>
          `<label>${field==='sku'?'SKU':field[0].toUpperCase()+field.slice(1)}
          <select data-inventory-column="${field}"><option value="-1">Choose a column</option>${sheet.csv.headers.map((header,index)=>
            `<option value="${index}" ${sheet.mapping[field]===index?'selected':''}>${esc(header)} (column ${index+1})</option>`).join('')}</select></label>`).join('')+'</fieldset>':''}
-       ${rows.map(({row,listing,errors,photo})=>`<label class="option-row"><span><strong>${esc(listing.title||'Row '+row)}</strong>
-       <small>${esc(errors.length?'Row '+row+' · '+errors.join(' '):[listing.sku,listing.stock+' in stock',listing.category==='Other'?listing.categoryOther:listing.category,sheet.photos?.has(photo)?'Photo added':''].filter(Boolean).join(' · '))}</small></span>
-       <input type="checkbox" data-inventory-row="${row}" ${errors.length?'disabled':sheet.excludedRows?.has(row)?'':'checked'}></label>`).join('')}`,
-     actions:sheetFooterActions(Button(sheet.returnSheet?'Back':'Cancel','close','quiet')+Button('Save drafts','vendor-inventory-save','primary','',!rows.some(row=>!row.errors.length&&!sheet.excludedRows?.has(row.row))))};
+       ${rows.map(item=>`<label class="option-row"><span><strong>${esc((item.existing||item.listing).title||'Row '+item.row)}</strong>
+       <small>${esc(rowNote(item))}</small></span>
+       <input type="checkbox" data-inventory-row="${item.row}" ${!inventoryRowChange(item,sheet.photos)?'disabled':sheet.excludedRows?.has(item.row)?'':'checked'}></label>`).join('')}`,
+     actions:sheetFooterActions(Button(sheet.returnSheet?'Back':'Cancel','close','quiet')+Button(saving.label,'vendor-inventory-save','primary','',!saving.any))};
  }
  if(sheet?.kind==='vendor-manage-publication'){
    // Listings with no delivery location can't be ticked, so say how many and why, with the way to fix it.
-   const blocked=vendor.listings.filter(item=>!item.publication&&needsListingDelivery(item)).length;
-   const tickable=vendor.listings.filter(item=>item.publication||!needsListingDelivery(item));
+   const blocked=vendor.listings.filter(item=>!listingSent(item)&&needsListingDelivery(item)).length;
+   const tickable=vendor.listings.filter(item=>listingSent(item)||!needsListingDelivery(item));
    return {
    title:'Publishing settings',
-   body:`<p>Check the listings you want in Catalogue. Uncheck a listing to take it down. Active Smart Earn campaigns for removed listings will close.</p>
+   body:`<p>Check the listings you want in Catalogue. ${listingChecks.on?'New ones are reviewed before they go live. ':''}Uncheck a listing to take it down. Active Smart Earn campaigns for removed listings will close.</p>
     ${blocked?`<div class="publication-delivery-note" role="note">${Icon('MapPin')}<span><strong>${blocked===1?'1 listing can’t':blocked+' listings can’t'} be published yet</strong><small>Add a delivery location and fee in Delivery settings, then come back to publish ${blocked===1?'it':'them'}.</small></span></div>`:''}
-    ${vendor.listings.length>1&&tickable.length?`<div class="publication-select-all">${Button(tickable.every(item=>item.publication)?'Unselect all':'Select all','vendor-publication-select-all','quiet')}</div>`:''}
+    ${vendor.listings.length>1&&tickable.length?`<div class="publication-select-all">${Button(tickable.every(item=>listingSent(item))?'Unselect all':'Select all','vendor-publication-select-all','quiet')}</div>`:''}
     <div class="selection-list vendor-publication-list">${vendor.listings.map(item=>`<label class="option-row">
-      <span><strong>${esc(item.title)}</strong><small>${item.kind==='digital'?'Digital':'Physical'} · ${item.publication?'Published':'Unpublished'}</small>${!item.publication&&needsListingDelivery(item)?'<span class="badge publication-needs-delivery">Needs delivery</span>':''}</span>
-      <input type="checkbox" data-publication-choice="${esc(item.id)}" ${item.publication?'checked':needsListingDelivery(item)?'disabled':''}>
+      <span><strong>${esc(item.title)}</strong><small>${item.kind==='digital'?'Digital':'Physical'} · ${listingBadges(item).map(([label])=>label).join(' · ')}</small>${!listingSent(item)&&needsListingDelivery(item)?'<span class="badge publication-needs-delivery">Needs delivery</span>':''}</span>
+      <input type="checkbox" data-publication-choice="${esc(item.id)}" ${listingSent(item)?'checked':needsListingDelivery(item)?'disabled':''}>
     </label>`).join('')}</div><p class="field-error" data-publication-status role="status"></p>`,
    actions:(blocked?Button('Delivery settings','vendor-publication-delivery','quiet','MapPin'):'')+Button('Apply changes','vendor-publication-apply','primary','',true)};
  }
@@ -2871,7 +3158,7 @@ function overlayData(){
    const locations=[...new Set(customerRecords.flatMap(customer=>customer.locations))].sort();
    return {title:'Location',body:optionRows([['','All locations'],...locations.map(location=>[location,location])],customerFilters.location,'customer-location-select',{Icon,key:'location'})};
  }
- if(sheet?.kind==='order-links-filter')return {title:'Order link status',body:optionRows(orderLinkStatuses(orderLinkTab),orderLinkFilter,'order-links-filter-select',{Icon,key:'order-link-status'})};
+ if(sheet?.kind==='order-links-filter')return {title:'Order link status',body:optionRows(orderLinkStatuses(orderLinkTab,orderAccounts.enabled),orderLinkFilter,'order-links-filter-select',{Icon,key:'order-link-status'})};
  if(sheet?.kind==='order-source')return {title:'Order source',body:optionRows(orderChannels,orderFilters.channel,'order-source-select',{Icon,key:'order-source'})};
  if(sheet?.kind==='seller-order-help')return {title:'Get help with this order',body:'<p class="small muted">Kamso support reviews requests. A refund requires review.</p><form id="seller-order-help-form"><div class="form-field"><label for="seller-help-category">Issue</label><select id="seller-help-category" name="category" required><option value="">Choose an issue</option><option value="delivery">Delivery</option><option value="payment">Payment issue</option><option value="refund">Refund request or status</option><option value="product">Product</option><option value="other">Something else</option></select></div><div class="form-field"><label for="seller-help-description">Describe the issue</label><textarea class="evidence-address" id="seller-help-description" name="description" maxlength="500" required></textarea></div><p class="field-error" role="alert"></p></form>',actions:Button('Back','seller-order-help-back','quiet')+'<button type="submit" form="seller-order-help-form" class="button primary">Create ticket</button>'};
  if(sheet?.kind==='seller-order-help-complete')return completion('Ticket created','Reference '+esc(sheet.id)+'. Your request is ready for support review in this preview.',Button('Done','close','primary'));
@@ -2901,19 +3188,16 @@ function overlayData(){
      actions:Button('Keep','close','quiet')+Button('Delete','beneficiary-delete-confirm','beneficiary-danger')},Icon);
  }
 
- if(sheet?.kind==='vendor-resell')return {title:'Share your shop',
-   body:'<p>Your inventory supplies resellers. To share a shop link, you sell your products as a reseller, with one markup on everything.</p>'+
+ if(sheet?.kind==='vendor-resell')return {title:sheet.forOrder?'Set your selling price':'Share your shop',
+   body:'<p>Your inventory supplies resellers. To '+(sheet.forOrder?'sell to a customer':'share a shop link')+', you sell your products as a reseller, with one markup on everything.</p>'+
     '<div class="form-field"><label for="vendor-resell-percent">Markup on every product (%)</label><input id="vendor-resell-percent" inputmode="numeric" maxlength="3" value="'+esc(sheet.percent)+'" aria-describedby="vendor-resell-help">'+
     '<small id="vendor-resell-help">Starts from '+MIN_MARKUP_PERCENT+'%. Prices round up to the next ₦100.</small></div>'+
     '<div class="resell-preview" data-resell-preview aria-live="polite">'+resellPreview(sheet)+'</div>'+
     (hasEarnAccess('reseller')?'':'<label class="resell-consent"><input type="checkbox" id="vendor-resell-consent"><span>I accept the reseller agreement</span></label>')+
     '<p class="field-error" data-resell-error role="alert">'+esc(sheet.error)+'</p>',
-   actions:Button('Create shop link','vendor-resell-confirm','primary','Share2')};
- if(sheet?.kind==='reward-next')return rewardReturnSheet(state,rewardReminders,{Icon,Button},sheet.reminderError,undefined,sheet.id==='claimed');
+   actions:(sheet.forOrder?Button('Continue','vendor-resell-confirm','primary'):Button('Create shop link','vendor-resell-confirm','primary','Share2'))};
  if(sheet?.kind==='chat-more')return {title:'Conversation options',body:Button('All conversations','history','quiet','MessageCircle')+Button('Profile & settings','profile','quiet','User'),actions:''};
-  if(sheet?.kind==='reward')return {title:'Daily credit unlocked',
-   body:'<div class="reward-popup permanent-celebration">'+confetti()+'<span class="reward-gift" aria-hidden="true">'+Icon('Gift')+'</span><h2>1 Kamso credit</h2><p>Use credits on your next Smart Earn campaign.</p><p class="field-error" data-reward-error role="status"></p></div>',
-   actions:Button(rewardClaiming?'Claiming…':'Claim credit','reward-receive','primary','Gift',rewardClaiming)};
+  if(sheet?.kind==='reward')return rewardSheet({wallet:state,reminders:rewardReminders,...rewardRecord(),balance:earn.creditBalance(),claimed:sheet.claimed,busy:rewardClaiming,error:sheet.error,reminderError:sheet.reminderError},{Icon,Button});
 
  if(sheet?.kind==='wallet-bank')return {title:'Choose bank',body:'<label class="selection-search">'+Icon('Search')+'<input id="option-search" type="search" aria-label="Search banks" placeholder="Search banks"></label>'+optionRows(M.BANKS.map(b=>[b,b]),serviceDraft.bank,'wallet-bank-select',{Icon})+'<p class="selection-empty muted small" hidden>No matching banks.</p>',actions:''};
 
@@ -3310,7 +3594,7 @@ function savePaymentPin(active){
     if(feedback)feedback.textContent=devMode?error.message:'Could not save your PIN. Try again.';
   });
 }
-function dismissSuccess(id){const task=M.findTask(state,id);if(task?.status==='paid'){state=M.acknowledgeSuccess(state,id);save();}sheet=null;if(walletPayment?.id===id){walletPayment=null;returnFromService();return;}render({scroll:false});const next=M.current(state).tasks.find(t=>['draft','review'].includes(t.status));scrollToCard(next?.id||id);}
+function dismissSuccess(id){const task=M.findTask(state,id);if(task?.status==='paid'){state=M.acknowledgeSuccess(state,id);save();}sheet=null;if(walletPayment?.id===id){walletPayment=null;returnFromService({finished:true});return;}render({scroll:false});const next=M.current(state).tasks.find(t=>['draft','review'].includes(t.status));scrollToCard(next?.id||id);}
 
 async function smartEarnMonthReport(query){
   if(!hasEarnAccess('reseller'))return 'Complete reseller setup in Earn with Kamso to view your Smart Earn report.';
@@ -3428,6 +3712,7 @@ document.addEventListener('change',e=>{
  else if(sheet?.kind==='vendor-delivery-group'){sheet.state=e.target.value;sheet.group=sheet.group?{...sheet.group,regions:[],delivery:fee}:null;sheet.fee=fee;renderOverlay({animate:false});overlay.querySelector('#vendor-group-state')?.focus();}
 });
 document.addEventListener('input',e=>{
+ if(e.target.name==='price'){const note=e.target.form?.querySelector('[data-vendor-fee]');if(note)note.textContent=vendorFeeNote(e.target.value);}
  const breakdown=e.target.form?.querySelector('[data-profit-breakdown]');
  if(breakdown){const data=new FormData(e.target.form);const margin=Number(data.get('sharedMargin'));const percent=Number(data.get('basePercent')); const reseller=Math.round(margin*percent)/100;breakdown.textContent=margin>0&&percent>0&&percent<=100?'You get '+'₦'+(margin-reseller).toLocaleString('en-NG')+' ('+(100-percent)+'%). Reseller gets '+'₦'+reseller.toLocaleString('en-NG')+' ('+percent+'%), before fees.':'';}
  const input=e.target;
@@ -3545,7 +3830,7 @@ if(e.target.id==='signup-username-form'&&sheet?.kind==='signup-username'){e.prev
     if(sheet===active)close(()=>{render({scroll:false});announce('Return decision recorded.');});
   },problem=>{if(sheet===active)error.textContent=problem.message||'Could not save the decision.';}).finally(()=>{active.saving=false;stopLoading();});
   return;
-}if(e.target.id==='order-status-form'){e.preventDefault();void saveOrderStatus(e.target);return;}if(e.target.id==='earn-agreement'){e.preventDefault();if(view!=='shop'||earnStage!=='agreement'||hasEarnAccess(setupRole))return;const next=acceptEnrollment(access,setupRole,new FormData(e.target).has('accept'));if(next===access||!rememberAccess(next))return;setBrandStep(setupRole,'pending');const verified=eligibleFor(setupRole);if(agreementReturn==='vendor'){agreementReturn=null;profileReturn='shop';view='profile';showVendor(vendor.status==='draft'?vendor.step:'workspace');open('earn-complete');return;}if(chatSetupOrigin?.role===setupRole){returnToSetupChat(verified?'Agreement accepted. Verification is complete.':'Agreement accepted. You can prepare your '+(setupRole==='vendor'?'listings':'shop')+' and verify before live selling.');return;}if(setupRole===access.role&&hasEarnAccess(setupRole))showWalletDestination('shop');else showShopStage('setup');open('earn-complete');return;}if(e.target.id==='message-form'){e.preventDefault();send(draft);}});
+}if(e.target.id==='customer-order-form'){e.preventDefault();if(sheet?.step==='customer')void reviewCustomerOrder(sheet,overlay.querySelector('[form="customer-order-form"]'));return;}if(e.target.id==='order-status-form'){e.preventDefault();void saveOrderStatus(e.target);return;}if(e.target.id==='earn-agreement'){e.preventDefault();if(view!=='shop'||earnStage!=='agreement'||hasEarnAccess(setupRole))return;const next=acceptEnrollment(access,setupRole,new FormData(e.target).has('accept'));if(next===access||!rememberAccess(next))return;setBrandStep(setupRole,'pending');const verified=eligibleFor(setupRole);if(agreementReturn==='vendor'){agreementReturn=null;profileReturn='shop';view='profile';showVendor(vendor.status==='draft'?vendor.step:'workspace');open('earn-complete');return;}if(chatSetupOrigin?.role===setupRole){returnToSetupChat(verified?'Agreement accepted. Verification is complete.':'Agreement accepted. You can prepare your '+(setupRole==='vendor'?'listings':'shop')+' and verify before live selling.');return;}if(setupRole===access.role&&hasEarnAccess(setupRole))showWalletDestination('shop');else showShopStage('setup');open('earn-complete');return;}if(e.target.id==='message-form'){e.preventDefault();send(draft);}});
 function syncActionErrors(scope){const slot=[...app.querySelectorAll('.action-errors')].find(el=>el.dataset.errorScope===scope);if(!slot||slot.dataset.validationActive!=='true')return;const task=scope==='service'?null:M.findTask(state,scope);const errors=scope==='service'?validateService(serviceId,serviceDraft,state.balance):task?M.validate(state,task):{};slot.innerHTML=actionErrorContent(errors,{Icon});}
 function syncFieldStatus(id,key){const t=M.findTask(state,id);if(!t)return;const input=app.querySelector('[data-task="'+id+'"][data-field="'+key+'"]');if(!input)return;const wrap=input.closest('.form-field');const small=wrap?.querySelector('small');if(!wrap||!small)return;const statusKey=key==='accountNumber'?'accountStatus':key+'Status';const st=t[statusKey]||'unverified';const info=t[key==='accountNumber'?'accountName':key+'Name']||'';const err=(t.errors&&t.errors[key])||t[key==='accountNumber'?'accountError':key+'Error']||'';const ok=st==='verified',bad=st==='invalid'||st==='not-found';wrap.classList.toggle('is-verified',ok);input.setAttribute('aria-invalid',String(bad));if(ok){small.className='field-status ok';small.innerHTML=Icon('CircleCheck')+'<span>'+esc(info||'Verified')+'</span>';}else if(bad){small.className='field-status bad';small.innerHTML=Icon('CircleAlert')+'<span>'+esc(err||'Could not verify this number.')+'</span>';}else{small.className=(t.errors&&t.errors[key])?'field-error':'muted';small.textContent=(t.errors&&t.errors[key])||small.dataset.hint||'';}}
 function verifyField(id,key){const t=M.findTask(state,id);if(!t)return;if(key==='accountNumber')state=M.verifyAccount(state,id);else if(key==='phone')state=M.verifyPhone(state,id);else if(key==='meter')state=M.verifyMeter(state,id);save();syncFieldStatus(id,key);syncActionErrors(id);}
@@ -3555,6 +3840,8 @@ document.addEventListener('focusout',e=>{if(e.target?.closest?.('.compose-area')
 document.addEventListener('keydown',submitComposerOnEnter);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.task&&['accountNumber','phone','meter'].includes(e.target.dataset.field)){e.preventDefault();verifyField(e.target.dataset.task,e.target.dataset.field);}});
 overlay.addEventListener('input',event=>{
+  // Typed details stay with the order, so a redraw or a step back keeps them.
+  if(sheet?.step==='customer'&&event.target.matches('#customer-order-form input')){sheet.customer[event.target.name]=event.target.value;return;}
   if(sheet?.kind==='order-link'&&event.target.dataset.commerceSearch==='order-link'){
     sheet.query=event.target.value;refreshOrderLinkProducts();return;
   }
@@ -3586,12 +3873,48 @@ async function productPhoto(file,limit=150000,start=720){
     return photo;
   }finally{bitmap.close?.();}
 }
+// Photos for products the vendor already has. Published ones change in Catalogue first, so the two never disagree.
+async function saveInventoryPhotos(drafts,photos,control){
+  const pending=sheet;
+  if(pending.saving)return;
+  pending.saving=true;
+  const stopLoading=startButtonLoading(control);
+  try{
+    const published=vendor.listings.filter(item=>listingSent(item)&&photos.has(item.id)).map(item=>({id:listingSent(item),photo:photos.get(item.id)}));
+    if(published.length)await catalogueAction({action:'photos',photos:published});
+    const withPhoto=(item,id)=>photos.has(id)?{...item,photo:photos.get(id)}:item;
+    if(!saveVendor({...vendor,listings:[...drafts,...vendor.listings.map(item=>withPhoto(item,item.id))],listing:withPhoto(vendor.listing,vendor.listingId)}))throw Error('Could not save your photos in this browser. Try again.');
+    if(published.length)void loadPublishedCatalogue().catch(()=>{});
+    const message=[drafts.length?drafts.length+' inventory draft'+(drafts.length===1?'':'s')+' saved':'',photos.size+' photo'+(photos.size===1?'':'s')+' added'+(published.length&&listingChecks.on?', and sent for review where the product is already listed':'')].filter(Boolean).join(' and ')+'.';
+    if(sheet===pending)close(()=>{render({scroll:false});announce(message);});
+  }catch(error){
+    stopLoading();
+    pending.error=error.message||'Could not add your photos. Try again.';
+    if(sheet===pending)renderOverlay({animate:false});
+  }finally{pending.saving=false;stopLoading();}
+}
+// The save button says what the ticked rows will do: add drafts, add photos, or both.
+function inventorySaving({rows=[],excludedRows,photos}){
+  const chosen=new Set(rows.filter(item=>!excludedRows?.has(item.row)).map(item=>inventoryRowChange(item,photos)));
+  return {any:chosen.has('draft')||chosen.has('photo'),label:!chosen.has('photo')?'Save drafts':chosen.has('draft')?'Save products':'Add photos'};
+}
 function reviewInventoryImport(importSheet){
   try{importSheet.rows=previewInventoryImport(importSheet.csv,vendor.listings,importSheet.mapping);importSheet.error='';}
   catch(error){importSheet.rows=[];importSheet.error=error.message;}
 }
 overlay.addEventListener('change',async event=>{
   const field=event.target;
+  if(sheet?.step==='customer'&&field.closest('#customer-order-form')){
+    if(field.name==='state'&&sheet.customer.state!==field.value){
+      sheet.customer.state=field.value;sheet.customer.region='';
+      renderOverlay({animate:false});
+      overlay.querySelector('#customer-region')?.focus?.({preventScroll:true});
+    }else{
+      sheet.customer[field.name]=field.value;
+      if(field.name==='region'){delete sheet.errors?.region;void loadOrderDelivery(sheet);}
+    }
+    return;
+  }
   if(field.name==='documentType'&&sheet?.kind==='verification-evidence'&&evidenceFields(sheet.item).address){
     const file=field.form.elements.document;
     const saved=tierEvidenceDraft.get(sheet.item);
@@ -3658,7 +3981,9 @@ overlay.addEventListener('change',async event=>{
     const row=Number(event.target.dataset.inventoryRow);
     if(event.target.checked)sheet.excludedRows.delete(row);
     else sheet.excludedRows.add(row);
-    overlay.querySelector('[data-action="vendor-inventory-save"]').disabled=!overlay.querySelector('[data-inventory-row]:checked');
+    const saving=inventorySaving(sheet),save=overlay.querySelector('[data-action="vendor-inventory-save"]');
+    save.disabled=!saving.any;
+    save.querySelector('span').textContent=saving.label;
     return;
   }
   if(!event.target.matches('[data-publication-choice]')||sheet?.kind!=='vendor-manage-publication'||sheet.saving)return;
@@ -3728,15 +4053,18 @@ if(action==='chat-shortcuts-save'&&sheet?.kind==='chat-shortcuts'){
   catch{announce('Could not save your quick actions. Try again.');return;}
   close(()=>{render({scroll:false});app.querySelector('[data-action="chat-shortcuts"]')?.focus({preventScroll:true});showActionNotice('Quick actions saved.');});return;
 }
-if(action==='order-links-new'){
-  const role=activeSellerRole();
-  if(!hasEarnAccess(role)||role==='vendor'&&!vendorCleared()){announce('Complete seller setup to create an order link.');return;}
-  void withActionProgress(target,'Loading products…',()=>prepareOrderLink(role))
-    .then(url=>loadOrderLinkProducts(url,null,true),()=>showActionNotice('Could not open your shop products. Try again.',{error:true}));
+if(action==='customer-order-new'){
+  if(!hasEarnAccess('reseller'))return;
+  void withActionProgress(target,'Loading products…',()=>earn.prepareOrderLink())
+    .then(url=>loadOrderLinkProducts(url,{selected:[[id,1]]},true,null,true),()=>showActionNotice('Could not open your shop products. Try again.',{error:true}));
   return;
 }
+if(action.startsWith('customer-order-')){void customerOrderAction(action,id,target);return;}
+if(action==='order-links-new'){
+  createOrder(target);return;
+}
 if(action==='order-links-filter'){open('order-links-filter');return;}
-if(action==='order-links-filter-select'&&sheet?.kind==='order-links-filter'&&orderLinkStatuses(orderLinkTab).some(([value])=>value===(id||''))){
+if(action==='order-links-filter-select'&&sheet?.kind==='order-links-filter'&&orderLinkStatuses(orderLinkTab,orderAccounts.enabled).some(([value])=>value===(id||''))){
   orderLinkFilter=id||'';close(()=>render({scroll:false}));return;
 }
 if(action==='order-links-refresh'){void refreshOrderLinksWithFeedback(activeSellerRole(),target);return;}
@@ -3770,7 +4098,7 @@ if(action==='order-links-edit'){
   const link=savedOrderLinks[role]?.find(item=>item.id===id&&item.state==='active');
   if(link&&hasEarnAccess(role)){
     const url=new URL('./shop.html',location.href);
-    url.search=new URLSearchParams({type:role,id:link.shop});
+    url.search=new URLSearchParams({type:link.type,id:link.shop});
     void loadOrderLinkProducts(url.href,{selected:link.items},true,link);
   }
   return;
@@ -3800,14 +4128,15 @@ if(action.startsWith('chat-order-link-')){
     if(tracked?.state==='active'&&action==='chat-order-link-share')void shareOrderLink(draft.created.url,undefined,target);
     if(tracked?.state==='active'&&action==='chat-order-link-copy')void copyTrackedLink(draft.created.url,target);
     if(action==='chat-order-link-refresh')void refreshOrderLinksWithFeedback(draft.role,target);
-  }else if(action==='chat-order-link-edit'&&!creatingChatLinks.has(id))void loadOrderLinkProducts(draft.shareUrl,{...draft,id});
+  }else if(action==='chat-order-link-edit'&&!creatingChatLinks.has(id))void loadOrderLinkProducts(draft.shareUrl,{...draft,id},false,null,true);
   else if(action==='chat-order-link-create'&&draft.selected.length&&!target.disabled){
-    void finishOrderLink({shareUrl:draft.shareUrl,selected:new Map(draft.selected),chatMessage:id},target);
+    if(orderAccounts.enabled)void loadOrderLinkProducts(draft.shareUrl,{...draft,id},false,null,true,'method');
+    else void finishOrderLink({shareUrl:draft.shareUrl,selected:new Map(draft.selected),chatMessage:id},target);
   }
   return;
 }
 if(action==='order-link-load'&&['earn-link','order-link'].includes(sheet?.kind)){
-  void loadOrderLinkProducts(sheet.shareUrl||earn.shareUrl(),sheet.chatMessage?{id:sheet.chatMessage,selected:sheet.selected}:sheet.editing?{selected:sheet.editing.items}:null,sheet.fromList,sheet.editing);return;
+  void loadOrderLinkProducts(sheet.shareUrl||earn.shareUrl(),sheet.chatMessage?{id:sheet.chatMessage,selected:sheet.selected}:sheet.editing?{selected:sheet.editing.items}:sheet.order?{selected:sheet.selected}:null,sheet.fromList,sheet.editing,Boolean(sheet.order));return;
 }
 if(sheet?.kind==='order-link'){
   if(action==='order-link-back'){if(sheet.fromList||sheet.chatMessage)close();else open('earn-link');return;}
@@ -3847,6 +4176,7 @@ if(action==='chat-order-pick'&&sheet?.kind==='chat-order-list'){const order=shee
 if(action==='chat-full-order'){
   const entry=M.current(state).messages.find(m=>m.id===id&&m.kind==='order-card-summary'&&m.scope===commerceScope());
   if(entry?.order?.role==='sample'&&scenarioMode)open('chat-sample-order',undefined,{order:entry.order});
+  else if(entry?.order.receipt)open('chat-order-receipt',undefined,{receipt:entry.order.receipt});
   else if(entry)void openChatCommerceOrder(entry.order.role,entry.order.id);
   return;
 }
@@ -4181,6 +4511,15 @@ if(['vendor-publish-listing','vendor-withdraw-listing'].includes(action)&&view==
   open('vendor-publication',vendor.listingId,{command:action==='vendor-withdraw-listing'?'withdraw':'publish'});
   return;
 }
+if(action==='vendor-fee-credits'&&id){open('vendor-fee-credits',id,{credits:1});return;}
+if(action==='vendor-fee-credits-apply'&&sheet?.kind==='vendor-fee-credits'&&!sheet.busy){
+  const active=sheet;active.credits=Number(overlay.querySelector('#vendor-fee-credits')?.value)||1;active.busy=true;active.error='';renderOverlay();
+  catalogueAction({action:'credit-listing',id:active.id,credits:active.credits}).then(result=>{
+    if(sheet!==active)return;sheet=null;renderOverlay();
+    showActionNotice('Fee lowered to '+result.credit.percent+'% until '+new Date(result.credit.ends).toLocaleDateString('en-NG',{day:'numeric',month:'short'})+'.');
+  }).catch(error=>{if(sheet!==active)return;active.busy=false;active.error=error.message;renderOverlay();});
+  return;
+}
 if(action==='vendor-publication-delivery'&&['vendor-publication','vendor-manage-publication'].includes(sheet?.kind)&&hasEarnAccess('vendor')){
   const publication=sheet;
   const originView=view;
@@ -4228,7 +4567,10 @@ if(action==='vendor-inventory-import'&&canManageVendorConnections()&&(isVendorSh
 if(action==='vendor-inventory-save'&&sheet?.kind==='vendor-inventory-import'&&canManageVendorConnections()){
   const selected=new Set([...overlay.querySelectorAll('[data-inventory-row]:checked')].map(input=>Number(input.dataset.inventoryRow)));
   reviewInventoryImport(sheet);
-  const drafts=sheet.rows.filter(row=>selected.has(row.row)&&!row.errors.length).map(({listing,photo})=>({...listing,photo:sheet.photos?.get(photo)||'',id:crypto.randomUUID()}));
+  const chosen=sheet.rows.filter(row=>selected.has(row.row));
+  const drafts=chosen.filter(row=>inventoryRowChange(row,sheet.photos)==='draft').map(({listing,photo})=>({...listing,photo:sheet.photos?.get(photo)||'',id:crypto.randomUUID()}));
+  const photos=new Map(chosen.filter(row=>inventoryRowChange(row,sheet.photos)==='photo').map(row=>[row.existing.id,sheet.photos.get(row.photo)]));
+  if(photos.size){void saveInventoryPhotos(drafts,photos,target);return;}
   if(drafts.length&&saveVendor({...vendor,listings:[...drafts,...vendor.listings]})){
     close(()=>{render({scroll:false});announce(drafts.length+' inventory draft'+(drafts.length===1?'':'s')+' saved.');});
   }else{
@@ -4262,13 +4604,13 @@ if(action==='vendor-publication-confirm'&&sheet?.kind==='vendor-publication'&&ha
 if(action==='vendor-publication-apply'&&sheet?.kind==='vendor-manage-publication'&&hasEarnAccess('vendor')){
   const changes=Array.from(overlay.querySelectorAll('[data-publication-choice]'),choice=>{
     const listing=vendor.listings.find(item=>item.id===choice.dataset.publicationChoice);
-    return listing&&Boolean(listing.publication)!==choice.checked?{listing,publish:choice.checked}:null;
+    return listing&&Boolean(listingSent(listing))!==choice.checked?{listing,publish:choice.checked}:null;
   }).filter(Boolean);
   void publishVendorListings(changes,target);
   return;
 }
 if(action==='catalogue-retry'&&['catalogue','shop'].includes(view)){void loadPublishedCatalogue().finally(startButtonLoading(target));return;}
-if(action==='vendor-remove-listing'&&view==='profile'&&profileTab==='vendor'&&vendorStage==='preview'&&vendor.listingId&&!vendor.listing.publication){open('vendor-remove-confirm',vendor.listingId);return;}
+if(action==='vendor-remove-listing'&&view==='profile'&&profileTab==='vendor'&&vendorStage==='preview'&&vendor.listingId&&!listingSent(vendor.listing)){open('vendor-remove-confirm',vendor.listingId);return;}
 if(action==='vendor-remove-confirm'&&sheet?.kind==='vendor-remove-confirm'&&sheet.id===id&&vendor.listingId===id){
   const file=vendor.listings.find(listing=>listing.id===id)?.digitalFileId;
   const draftFile=vendor.listing.digitalFileId;
@@ -4277,13 +4619,14 @@ if(action==='vendor-remove-confirm'&&sheet?.kind==='vendor-remove-confirm'&&shee
   else overlay.querySelector('[data-remove-listing-error]').textContent='Could not remove the listing. Try again.';
   return;
 }
-if(action==='vendor-shop-listing'&&isVendorShop()){
+if(action==='vendor-shop-listing'&&isVendorShop()||action==='listing-review'&&hasEarnAccess('vendor')){
   const listing=vendor.listings.find(item=>item.id===id);
   if(!listing)return;
   if(vendor.listingId&&hasListingChanges(vendor)){announce('Save or discard your listing edits first.');return;}
   const unfinishedListing=!vendor.listingId&&hasListingChanges(vendor)?vendor.listing:vendor.unfinishedListing;
   if(saveVendor({...vendor,unfinishedListing,listing,listingId:id})){
-    vendorListingFromEarn=true;earnProfileReturn=true;profileReturn='shop';view='profile';showVendor('preview');
+    if(sheet)sheet=null;
+    vendorListingFromEarn=true;earnProfileReturn=true;profileReturn='shop';view='profile';showVendor('preview');renderOverlay();
   }
   return;
 }
@@ -4540,7 +4883,7 @@ if(view==='orders'&&ordersRole==='vendor'&&selectedOrder&&action==='order-return
 if(action==='seller-order-help'&&sheet?.kind==='order-track'&&selectedOrder){open('seller-order-help',selectedOrder);return;}
 if(action==='seller-order-help-back'&&sheet?.kind==='seller-order-help'&&selectedOrder){open('order-track',selectedOrder);return;}
 if(view==='orders'&&['earn-order','order-list','order-track','order-update'].includes(action)){
-  if(selectedOrder&&(action==='order-track'||(action==='order-update'&&ordersRole==='vendor'))){open(action,selectedOrder);return;}
+  if(selectedOrder&&(action==='order-track'||action==='order-update')){open(action,selectedOrder);return;}
   if(action==='earn-order')selectedOrder=id;
   if(action==='order-list'){
     if(orderOrigin){
@@ -4559,24 +4902,19 @@ if(view==='orders'&&['earn-order','order-list','order-track','order-update'].inc
 if(action==='vendor-order-list'&&vendorCleared()){showWalletDestination('orders','vendor');return;}
 // Vendors no longer share a vendor shop. Sharing sets up a reseller shop with one markup for all their products.
 if(action==='vendor-preview-link'&&vendorCleared()){
-  const stopLoading=startButtonLoading(target);
-  void earn.vendorPreview(shopLinkName(vendor,profile.username),profile.username)
-    .then(url=>{const vendorId=new URL(url).searchParams.get('id');const saved=earn.markupFor();
-      sheet={kind:'vendor-resell',vendorId,percent:String(saved?.vendor===vendorId?saved.percent:MIN_MARKUP_PERCENT),error:''};renderOverlay();},
-      ()=>announce('Could not open shop sharing. Try again.')).finally(stopLoading);
-  return;
+  openVendorResell(target);return;
 }
 if(action==='vendor-resell-confirm'&&sheet?.kind==='vendor-resell'){
   const active=sheet,percent=Number(active.percent.trim());
   const showError=text=>{active.error=text;const slot=overlay.querySelector('[data-resell-error]');if(slot)slot.textContent=text;};
   if(!validMarkup(percent)){showError('Your markup starts from '+MIN_MARKUP_PERCENT+'%. Enter '+MIN_MARKUP_PERCENT+' or more.');return;}
   if(!hasEarnAccess('reseller')){
-    if(!overlay.querySelector('#vendor-resell-consent')?.checked){showError('Accept the reseller agreement to share your shop.');return;}
+    if(!overlay.querySelector('#vendor-resell-consent')?.checked){showError('Accept the reseller agreement to '+(active.forOrder?'continue.':'share your shop.'));return;}
     const next={...acceptEnrollment(access,'reseller',true),role:access.role};
     if(!rememberAccess(next)){showError('Could not save your agreement in this browser.');return;}
   }
   const stopLoading=startButtonLoading(target);
-  void earn.resellOwn(active.vendorId,percent).then(()=>{if(sheet===active)open('earn-link');},error=>showError(error.message||'Could not create your shop link. Try again.')).finally(stopLoading);
+  void earn.resellOwn(active.vendorId,percent).then(({link})=>{if(sheet!==active)return;if(active.forOrder)void loadOrderLinkProducts(link,null,true,null,true);else open('earn-link');},error=>showError(error.message||(active.forOrder?'Could not save your selling price. Try again.':'Could not create your shop link. Try again.'))).finally(stopLoading);
   return;
 }
 if(action==='copy-bill-token'){const token=M.findRecord(state,id)?.sampleToken;if(token)void copyWithFeedback(target,token.replaceAll(' ',''),{success:devMode?'Token copied.':'Sample token copied.',failure:'Select the token on the receipt to copy it.'});return;}
@@ -4609,7 +4947,7 @@ if(action.startsWith('earn')){
 }
 if(['profile','history','new-chat','review','pay','choose','attach','account','updates','transactions'].includes(action)&&voice.active)voice.stop();
 if(action==='dictate'){if(voice.active&&voiceState.mode==='dictation')voice.stop();else afterMicCheck(()=>voice.start('dictation'));return;}
-if(action==='profile-avatar'){open('profile-avatar');return;}if(action==='avatar'||action==='avatar-shuffle'){const choices=P.AVATARS.filter(a=>a.id!==profile.avatar?.id),selected=action==='avatar'?P.AVATARS.find(a=>a.id===id):choices[Math.floor(Math.random()*choices.length)];if(selected&&!sheet?.uploadingPhoto){if(updateAvatar({kind:'emoji',id:selected.id}))avatarFeedback('Profile avatar saved on this device.');else avatarFeedback('This browser couldn’t save your avatar.',true);}return;}if(action==='profile-avatar-reset'){if(sheet?.uploadingPhoto)return;if(updateAvatar(''))avatarFeedback('Your initials are now your profile picture.');else avatarFeedback('This browser couldn’t save the change.',true);return;}if(action==='profile-avatar-upload'){chooseProfilePhoto(target);return;}if(action==='chat-search'){const existing=app.querySelector('.chat-search-bar');if(existing){existing.remove();searchChat('');return;}app.querySelector('.conversation-header').insertAdjacentHTML('beforeend','<div class="chat-search-bar"><input id="chat-search-input" type="search" placeholder="Search this conversation" aria-label="Search this conversation"><small id="chat-search-count" role="status"></small>'+IB('Previous result','chat-search-prev','ChevronUp')+IB('Next result','chat-search-next','ChevronDown')+'</div>');app.querySelector('#chat-search-input').focus();return;}if(action==='chat-search-next'||action==='chat-search-prev'){searchChat(app.querySelector('#chat-search-input')?.value||'',action==='chat-search-next'?1:-1);return;}if(action==='chat-more'){open('chat-more');return;}if(action==='reward-remind'){setRewardReminder(target);return;}if(action==='reward-return-start'){close(()=>{updateRewardHint();app.querySelector('.dashboard-name')?.focus({preventScroll:true});announce('Tap your name to unlock today’s reward.');});return;}if(action==='reward-notification'){view='home';sheet=null;render();open('reward-next');return;}if(action==='updates'){open('updates');if(profile.orderUpdates)void refreshHomeCommerce();return;}if(action==='reward-receive'){receiveDailyReward(target);return;}if(action==='reward-sound'){rewardSound=!rewardSound;try{localStorage.setItem('kamso-reward-sound',String(rewardSound));}catch{}const next=document.createElement('template');next.innerHTML=overlayData().body;const sound=next.content.querySelector('.reward-sound');if(sound){target.innerHTML=sound.innerHTML;target.setAttribute('aria-pressed',sound.getAttribute('aria-pressed'));}return;}if(action==='name-colour'){if(rewardUnlocking||rewardClaiming||sheet?.kind==='reward')return;tapDailyReward();nameColor=(nameColor+1)%namePalette.length;target.style.setProperty('--badge-color',namePalette[nameColor]);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{transform:'scale(1)',borderRadius:'14px'},{transform:'scale(1.045)',borderRadius:'19px',offset:.5},{transform:'scale(1)',borderRadius:'14px'}],{duration:400,easing:'cubic-bezier(.22,1,.36,1)'});return;}
+if(action==='profile-avatar'){open('profile-avatar');return;}if(action==='avatar'||action==='avatar-shuffle'){const choices=P.AVATARS.filter(a=>a.id!==profile.avatar?.id),selected=action==='avatar'?P.AVATARS.find(a=>a.id===id):choices[Math.floor(Math.random()*choices.length)];if(selected&&!sheet?.uploadingPhoto){if(updateAvatar({kind:'emoji',id:selected.id}))avatarFeedback('Profile avatar saved on this device.');else avatarFeedback('This browser couldn’t save your avatar.',true);}return;}if(action==='profile-avatar-reset'){if(sheet?.uploadingPhoto)return;if(updateAvatar(''))avatarFeedback('Your initials are now your profile picture.');else avatarFeedback('This browser couldn’t save the change.',true);return;}if(action==='profile-avatar-upload'){chooseProfilePhoto(target);return;}if(action==='chat-search'){const existing=app.querySelector('.chat-search-bar');if(existing){existing.remove();searchChat('');return;}app.querySelector('.conversation-header').insertAdjacentHTML('beforeend','<div class="chat-search-bar"><input id="chat-search-input" type="search" placeholder="Search this conversation" aria-label="Search this conversation"><small id="chat-search-count" role="status"></small>'+IB('Previous result','chat-search-prev','ChevronUp')+IB('Next result','chat-search-next','ChevronDown')+'</div>');app.querySelector('#chat-search-input').focus();return;}if(action==='chat-search-next'||action==='chat-search-prev'){searchChat(app.querySelector('#chat-search-input')?.value||'',action==='chat-search-next'?1:-1);return;}if(action==='chat-more'){open('chat-more');return;}if(action==='reward-remind'){setRewardReminder(target);return;}if(action==='reward-return-start'){close(()=>{if(view!=='home'){view='home';render();}updateRewardHint();app.querySelector('.dashboard-name')?.focus({preventScroll:true});announce('Tap your name to unlock today’s reward.');});return;}if(action==='reward-notification'){view='home';sheet=null;render();open('reward');return;}if(action==='reward-open'){open('reward');return;}if(action==='updates'){open('updates');if(profile.orderUpdates)void refreshHomeCommerce();return;}if(action==='reward-receive'){receiveDailyReward(target);return;}if(action==='reward-sound'){rewardSound=!rewardSound;try{localStorage.setItem('kamso-reward-sound',String(rewardSound));}catch{}const next=document.createElement('template');next.innerHTML=overlayData().body;const sound=next.content.querySelector('.reward-sound');if(sound){target.innerHTML=sound.innerHTML;target.setAttribute('aria-pressed',sound.getAttribute('aria-pressed'));}return;}if(action==='name-colour'){if(rewardUnlocking||rewardClaiming||sheet?.kind==='reward')return;tapDailyReward();nameColor=(nameColor+1)%namePalette.length;target.style.setProperty('--badge-color',namePalette[nameColor]);target.style.setProperty('--badge-ink',nameInk());if(!matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{transform:'scale(1)',borderRadius:'14px'},{transform:'scale(1.045)',borderRadius:'19px',offset:.5},{transform:'scale(1)',borderRadius:'14px'}],{duration:400,easing:'cubic-bezier(.22,1,.36,1)'});return;}
 if(action==='repeat'||action==='retry'){state=M.repeatPurchase(state,id);activePurchaseId=M.current(state).tasks.at(-1)?.id;walletPayment=null;view='chat';sheet=null;save();render();scrollToCard(activePurchaseId);return;}if(action==='number-clear'||action==='number-recent'||action==='number-contact'){const [scope,key]=id.split(':');if(action==='number-clear'){if(scope==='service'){serviceDraft[key==='accountNumber'?'account':key]='';serviceDraft.lookupPhase='';patchService();}else{state=M.updateTask(state,scope,{[key]:''});save();patchPurchase(scope);}const input=scope==='service'?app.querySelector('[data-wpage="'+(key==='accountNumber'?'account':key)+'"]'):app.querySelector('[data-task="'+scope+'"][data-field="'+key+'"]');input?.focus({preventScroll:true});return;}open('recipients',scope);sheet.key=key;sheet.source=action==='number-contact'?'contacts':'recent';renderOverlay();return;}if(action==='lock-app'){lockApp();return;}
 if(action==='recipient-list'){const [taskId,key,source]=id.split(':');open('recipients',taskId);sheet.key=key;sheet.source=source;renderOverlay();return;}
 if(action==='recipient-tab'&&sheet?.kind==='recipients'){
@@ -4917,6 +5255,7 @@ function watchSuccessMessages(){
  for(const el of thread.querySelectorAll('[data-celebration-id]')){const t=M.findTask(state,el.dataset.celebrationId);if(t?.successDismissed)successObserver.observe(el);}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchSuccessMessages();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&unlocked)void syncListingReviews();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!unlocked||sheet)return;
   if(view==='shop'&&(isVendorShop()?vendorShopTab:shopTab)==='links')void refreshOrderLinks();
@@ -4945,7 +5284,24 @@ function rewardNudge(taps){
   if(progress>0)return ['Nice start,','keep tapping'];
   return ['Keep tapping here','for a reward'];
 }
-function rewardPointer(taps){const [first,second]=rewardNudge(taps);return '<span class="reward-discovery'+(taps?' is-active':'')+'" aria-hidden="true"><span class="reward-discovery-text"><span>'+first+'</span><span>'+second+'</span></span>'+rewardArrow()+'</span>';}
+function rewardPercent(taps){return Math.floor(taps/R.REWARD_TAPS*100)+'%';}
+// Each tap makes the number hop, tipping left then right. Every quarter it jumps higher and throws confetti.
+function bounceRewardPercent(box,taps){
+  const number=box.firstElementChild,before=parseInt(number.textContent,10)||0,text=rewardPercent(taps),now=parseInt(text,10);
+  if(number.textContent===text)return;
+  number.textContent=text;
+  if(now<=before||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const quarter=Math.floor(now/25)>Math.floor(before/25),tilt=(box.dataset.tilt=box.dataset.tilt==='1'?'-1':'1')*(quarter?12:6);
+  number.getAnimations().forEach(move=>move.cancel());
+  number.animate([{transform:'none'},{transform:'translateY('+(quarter?-14:-6)+'px) rotate('+tilt+'deg) scale('+(quarter?1.35:1.12)+')',offset:.35},{transform:'translateY(1px) scale(1.04,.94)',offset:.7},{transform:'none'}],{duration:quarter?460:240,easing:'ease-out'});
+  if(!quarter)return;
+  ['#fbbf24','#a78bfa','#34d399','#f0abfc','#60a5fa','#fbbf24','#2b1150','#f472b6'].forEach((color,i,all)=>{
+    const spark=document.createElement('i'),angle=i/all.length*Math.PI*2-.4;
+    spark.className='reward-spark';spark.style.setProperty('--c',color);box.append(spark);
+    spark.animate([{transform:'scale(.3)',opacity:1},{transform:'translate('+Math.cos(angle)*46+'px,'+Math.sin(angle)*34+'px) rotate(200deg) scale(1)',opacity:1,offset:.6},{transform:'translate('+Math.cos(angle)*54+'px,'+(Math.sin(angle)*40+16)+'px) rotate(320deg) scale(.4)',opacity:0}],{duration:700,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'}).finished.finally(()=>spark.remove()).catch(()=>{});
+  });
+}
+function rewardPointer(taps){const [first,second]=rewardNudge(taps);return '<span class="reward-discovery'+(taps?' is-active':'')+'" aria-hidden="true"><span class="reward-percent"><b>'+rewardPercent(taps)+'</b></span><span class="reward-discovery-text"><span>'+first+'</span><span>'+second+'</span></span>'+rewardArrow()+'</span>';}
 function rewardHint(){
   const r=R.rewardStatus(state);
   if(r.claimed||!r.taps)return '';
@@ -4953,9 +5309,9 @@ function rewardHint(){
   const progress=Math.floor(r.taps/R.REWARD_TAPS*100);
   return progress+'% unlocked';
 }
-function updateRewardHint(){const r=R.rewardStatus(state);app.querySelector('.reward-name-wrap')?.classList.toggle('is-tapping',r.taps>0&&!r.unlocked);if(r.claimed||r.unlocked)app.querySelector('.reward-discovery')?.remove();const pointer=app.querySelector('.reward-discovery');if(pointer){const lines=rewardNudge(r.taps),text=pointer.querySelector('.reward-discovery-text');pointer.classList.toggle('is-active',r.taps>0);if(text.firstChild.textContent!==lines[0]){[...text.children].forEach((line,i)=>line.textContent=lines[i]);text.animate?.([{transform:'translateY(0) scale(1)'},{transform:'translateY(-7px) scale(1.08)'},{transform:'translateY(0) scale(1)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:360,easing:'ease-out'});}}const hint=app.querySelector('#reward-hint');if(hint)hint.textContent=rewardHint();app.querySelector('.reward-name-wrap')?.style.setProperty('--reward-progress',r.claimed?0:r.taps/R.REWARD_TAPS);}
+function updateRewardHint(){const r=R.rewardStatus(state);app.querySelector('.reward-name-wrap')?.classList.toggle('is-tapping',r.taps>0&&!r.unlocked);if(r.claimed||r.unlocked)app.querySelector('.reward-discovery')?.remove();const pointer=app.querySelector('.reward-discovery');if(pointer){const lines=rewardNudge(r.taps),text=pointer.querySelector('.reward-discovery-text');pointer.classList.toggle('is-active',r.taps>0);bounceRewardPercent(pointer.querySelector('.reward-percent'),r.taps);if(text.firstChild.textContent!==lines[0]){[...text.children].forEach((line,i)=>line.textContent=lines[i]);text.animate?.([{transform:'translateY(0) scale(1)'},{transform:'translateY(-7px) scale(1.08)'},{transform:'translateY(0) scale(1)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:360,easing:'ease-out'});}}const hint=app.querySelector('#reward-hint');if(hint)hint.textContent=rewardHint();app.querySelector('.reward-name-wrap')?.style.setProperty('--reward-progress',r.claimed?0:r.taps/R.REWARD_TAPS);}
 function rewardTone(celebrate=false){if(!rewardSound)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;rewardAudio??=new Audio();rewardAudio.resume().catch(()=>{});const tones=celebrate?[523.25,659.25,783.99]:[360+R.rewardStatus(state).taps*65];tones.forEach((frequency,i)=>{const oscillator=rewardAudio.createOscillator(),gain=rewardAudio.createGain(),at=rewardAudio.currentTime+i*.085;oscillator.type='sine';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.035,at+.008);gain.gain.exponentialRampToValueAtTime(.001,at+(celebrate ? .28 : .065));oscillator.connect(gain);gain.connect(rewardAudio.destination);oscillator.start(at);oscillator.stop(at+(celebrate ? .3 : .075));});}catch{}}
-function tapDailyReward(){if(rewardUnlocking||rewardClaiming)return;const before=R.rewardStatus(state);if(before.claimed){open('reward-next');return;}if(before.unlocked){openReward();return;}state=R.tapReward(state);save();updateRewardHint();rewardTone();clearTimeout(rewardTapTimer);rewardTapTimer=setTimeout(updateRewardHint,R.REWARD_PAUSE+1);if(!R.rewardStatus(state).unlocked)return;clearTimeout(rewardTapTimer);rewardUnlocking=true;rewardTone(true);later(()=>{rewardUnlocking=false;if(view==='home')openReward();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:850);}
+function tapDailyReward(){if(rewardUnlocking||rewardClaiming)return;const before=R.rewardStatus(state);if(before.claimed){open('reward');return;}if(before.unlocked){openReward();return;}state=R.tapReward(state);save();updateRewardHint();rewardTone();clearTimeout(rewardTapTimer);rewardTapTimer=setTimeout(updateRewardHint,R.REWARD_PAUSE+1);if(!R.rewardStatus(state).unlocked)return;clearTimeout(rewardTapTimer);rewardUnlocking=true;keepUnlocked();refreshResumeTasks();rewardTone(true);later(()=>{rewardUnlocking=false;if(view==='home')openReward();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:850);}
 // Shows what the markup does to the vendor's own products before anything is saved.
 function resellPreview({vendorId,percent}){
   const own=ownOffers(vendorId),value=Number(String(percent).trim());
@@ -4964,25 +5320,46 @@ function resellPreview({vendorId,percent}){
   return '<dl>'+own.slice(0,4).map(offer=>'<div class="fact"><dt>'+esc(offer.title)+'</dt><dd>'+naira(offer.supplyKobo/100)+' → '+naira(markupPrice(offer,value)/100)+'</dd></div>').join('')+'</dl>'+
     '<p class="small muted">Applies to '+(own.length===1?'your product':'all '+own.length+' products')+'. New products join at the same markup. Change single prices later in My Shop.</p>';
 }
-function openReward(){const r=R.rewardStatus(state);if(r.claimed||!r.unlocked)return;sheet={kind:'reward',day:r.day};renderOverlay();}
+// The server keeps each unlocked day, so a credit that isn't claimed today can still be claimed later.
+let rewardKeeping=null;
+function keepUnlocked(){
+  if(scenarioMode||rewardKeeping)return;
+  rewardKeeping=earn.unlockDaily(R.rewardDay()).catch(()=>{}).finally(()=>{rewardKeeping=null;});
+}
+// What the server knows, plus today from this browser when the server hasn't heard yet.
+function rewardRecord(){
+  const saved=earn.rewardRecord()||{days:[],since:''},now=R.rewardStatus(state);
+  const days=saved.days.some(item=>item.day===now.day)||!now.unlocked&&!now.claimed?saved.days:[{day:now.day,claimed:now.claimed},...saved.days];
+  return {days,since:saved.since};
+}
+function syncRewards(){
+  const record=earn.rewardRecord(),now=R.rewardStatus(state);
+  if(!record)return;
+  const next=R.syncReward(state,record.days);
+  if(next!==state){state=next;save();}
+  else if(now.unlocked&&!now.claimed&&!record.days.some(item=>item.day===now.day))keepUnlocked();
+  if(view==='home'&&!sheet&&!drawer){updateRewardHint();refreshResumeTasks();}
+}
+function openReward(){open('reward');}
 async function receiveDailyReward(button){
   if(rewardClaiming||sheet?.kind!=='reward')return;
   const active=sheet;
-  const checked=R.claimReward(M.restore(stored(STORE),{ledger:devMode}),active.day);
-  if(!R.rewardStatus(checked).claimed){const error=overlay.querySelector('[data-reward-error]');if(error)error.textContent='Unlock today’s credit before claiming it.';announce('Unlock today’s credit before claiming it.');return;}
   rewardClaiming=true;
   const stopLoading=startButtonLoading(button);
   try{
-    await earn.grantDaily(active.day);
-    const latest=M.restore(stored(STORE),{ledger:devMode});
-    const next=R.claimReward(latest,active.day);
-    localStorage.setItem(STORE,JSON.stringify(next));state=next;
-    announce('1 credit added for Smart Earn.');
-    if(sheet===active)close(()=>{render({scroll:false});if(view==='home')open('reward-next','claimed');});
-  }catch{
-    const error=overlay.querySelector('[data-reward-error]');
-    if(sheet===active&&error)error.textContent='Could not claim your credit. Try again.';
-  }finally{rewardClaiming=false;stopLoading();}
+    await rewardKeeping;
+    const now=R.rewardStatus(state);
+    // Only the days the server paid for are celebrated, so the message always matches the balance.
+    const {added,claimedDays}=await earn.claimDaily(now.unlocked&&!now.claimed?now.day:'');
+    syncRewards();
+    active.claimed=claimedDays;active.error='';
+    announce(added?added+(added===1?' credit':' credits')+' added.':'You already claimed this credit.');
+  }catch{active.error='Could not claim your credit. Try again.';}
+  finally{
+    rewardClaiming=false;stopLoading();
+    if(sheet===active){renderOverlay({animate:false});overlay.querySelector('.sheet-footer .button.primary')?.focus({preventScroll:true});}
+    if(view==='wallet'||view==='home')refreshCreditsBehind();
+  }
 }
 
 function promotePurchase(id){const currentChat=state.current,positions=new Map([...app.querySelectorAll('.active-purchase-stack [data-card],.active-purchase-stack [data-queue-task]')].map(el=>[el.dataset.card||el.dataset.queueTask,el.getBoundingClientRect().top]));const owner=state.chats.find(c=>c.tasks.some(t=>t.id===id));if(!owner)return;state=M.selectChat(state,owner.id);if(M.findTask(state,id)?.dismissed){state=JSON.parse(JSON.stringify(state));M.findTask(state,id).dismissed=false;}activePurchaseId=id;view='chat';save();render({scroll:false});const target=app.querySelector('[data-card="'+id+'"]')||app.querySelector('[data-queue-task="'+id+'"]');const thread=target?.closest('.thread');if(target)target.style.animation='none';const destination=target&&thread?target.getBoundingClientRect().top-thread.getBoundingClientRect().top+thread.scrollTop-16:null;if(owner.id===currentChat&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(const el of app.querySelectorAll('.active-purchase-stack [data-card],.active-purchase-stack [data-queue-task]')){el.style.animation='none';const before=positions.get(el.dataset.card||el.dataset.queueTask),after=el.getBoundingClientRect().top;if(before!==undefined&&Math.abs(before-after)>1)el.animate([{transform:`translateY(${before-after}px)`,opacity:.65},{transform:'translateY(0)',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'});}}if(target&&thread)easeScroll(thread,destination);}
@@ -4990,8 +5367,14 @@ function promotePurchase(id){const currentChat=state.current,positions=new Map([
 function notificationButton(){const unread=notificationEntries().filter(entry=>!entry.read).length;return IB(unread?'Notifications, '+unread+' unread':'Notifications','updates','Bell').replace('class="icon-button"','class="icon-button notification-button"').replace('</button>',(unread?'<span class="notification-count" aria-hidden="true">'+unread+'</span>':'')+'</button>');}
 function syncNotificationButton(){for(const button of app.querySelectorAll('[data-action="updates"]')){const template=document.createElement('template');template.innerHTML=notificationButton();button.replaceWith(template.content.firstElementChild);}}
 function persistRewardReminders(next){try{localStorage.setItem(R.REMINDER_STORE,JSON.stringify(next));return true;}catch{return false;}}
-function setRewardReminder(button){if(sheet?.kind!=='reward-next'||R.rewardReturnInfo(state,rewardReminders).ready)return;button.disabled=true;button.setAttribute('aria-busy','true');const next=R.scheduleReminder(R.restoreReminders(stored(R.REMINDER_STORE)));if(persistRewardReminders(next)){rewardReminders=next;sheet.reminderError='';renderOverlay({animate:false});overlay.querySelector('.sheet-footer [data-action="close"]')?.focus({preventScroll:true});announce('Reminder set on this browser. Open Kamso after midnight, Lagos time, and check Notifications.');}else{sheet.reminderError='storage';renderOverlay({animate:false});overlay.querySelector('[data-action="reward-remind"]')?.focus({preventScroll:true});}}
-function tickRewardReturn(){if(document.hidden)return;const next=R.deliverReminders(rewardReminders,state);if(next!==rewardReminders&&persistRewardReminders(next)){const hasNew=next.notifications.length>rewardReminders.notifications.length;rewardReminders=next;syncNotificationButton();if(hasNew&&profile.rewardUpdates){if(sheet?.kind==='updates')renderOverlay({animate:false});announce('Your daily reward is ready. Open Notifications to see it.');}}if(sheet?.kind!=='reward-next')return;const info=R.rewardReturnInfo(state,rewardReminders);if(info.ready){if(overlay.querySelector('[role="timer"]')){renderOverlay({animate:false});announce('Your next reward is ready.');}return;}const values={Hours:info.hours,Minutes:info.minutes,Seconds:info.secondsPart};for(const el of overlay.querySelectorAll('[data-reward-time]')){const value=values[el.dataset.rewardTime];if(el.textContent!==value){el.textContent=value;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.45},{opacity:1}],{duration:160,easing:'ease-out'});}}overlay.querySelector('[role="timer"]')?.setAttribute('aria-label',info.hours+' hours '+info.minutes+' minutes '+info.secondsPart+' seconds');}
+// The page under the sheet: Home's cards and name, or the wallet's credit count.
+function refreshCreditsBehind(){
+  if(view==='home'){updateRewardHint();refreshResumeTasks();return;}
+  const pill=app.querySelector('.wallet-credit-pill:not(.wallet-earnings-pill)');
+  if(pill)pill.outerHTML=creditsTile();
+}
+function setRewardReminder(button){if(sheet?.kind!=='reward'||R.rewardReturnInfo(state,rewardReminders).ready)return;button.disabled=true;button.setAttribute('aria-busy','true');const next=R.scheduleReminder(R.restoreReminders(stored(R.REMINDER_STORE)));if(persistRewardReminders(next)){rewardReminders=next;sheet.reminderError='';sheet.claimed=null;renderOverlay({animate:false});overlay.querySelector('.sheet-footer [data-action="close"]')?.focus({preventScroll:true});announce('Reminder set on this browser. Open Kamso after midnight, Lagos time, and check Notifications.');}else{sheet.reminderError='storage';renderOverlay({animate:false});overlay.querySelector('[data-action="reward-remind"]')?.focus({preventScroll:true});}}
+function tickRewardReturn(){if(document.hidden)return;const next=R.deliverReminders(rewardReminders,state);if(next!==rewardReminders&&persistRewardReminders(next)){const hasNew=next.notifications.length>rewardReminders.notifications.length;rewardReminders=next;syncNotificationButton();if(hasNew&&profile.rewardUpdates){if(sheet?.kind==='updates')renderOverlay({animate:false});announce('Your daily reward is ready. Open Notifications to see it.');}}if(sheet?.kind!=='reward'||rewardClaiming)return;const line=overlay.querySelector('[data-reward-next]');if(!line)return;if(R.rewardReturnInfo(state,rewardReminders).ready){sheet.claimed=null;renderOverlay({animate:false});announce('A new daily credit is ready to unlock.');return;}const text=nextCreditText(state,rewardReminders);if(line.textContent!==text)line.textContent=text;}
 setInterval(tickRewardReturn,1000);
 setInterval(()=>{if(unlocked&&view==='home'&&!document.hidden&&!sheet&&!drawer)void refreshHomeCommerce();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickRewardReturn();});
@@ -5075,3 +5458,5 @@ overlay.addEventListener('submit',async event=>{
   }catch{if(sheet===active)status.textContent='Could not save branding. Try again.';}
   finally{stop();}
 });
+// Kamso Dev: count time in Chat mode and Wallet mode for Kamso Admin (counts only; see usage-client.mjs).
+if(devMode)startUsage();

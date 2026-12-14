@@ -5,7 +5,7 @@
 .i3d-md{width:104px;height:91px;margin:0 auto}
 .i3d-sm{width:84px;height:74px}
 .i3d-xs{width:48px;height:42px}
-.i3d-shadow{fill:#3b0f86;opacity:.14}
+.i3d-shadow{fill:#340b45;opacity:.14}
 
 .i3d .a{transform-box:fill-box;transform-origin:var(--o,50% 50%);animation:var(--a) .7s cubic-bezier(.2,.8,.25,1.15) var(--d,0s) both}
 .i3d .i3d-body{animation:i3d-float 4.5s ease-in-out 1.6s infinite}
@@ -15,7 +15,7 @@
 [aria-checked="true"] .i3d-select .a{animation:var(--a) .7s cubic-bezier(.2,.8,.25,1.15) var(--d,0s) both}
 [aria-checked="true"] .i3d-select .i3d-body{animation:i3d-float 4.5s ease-in-out 1.4s infinite}
 [aria-checked="true"] .i3d-select svg{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
-[aria-checked="true"] .i3d-select .i3d-shadow{fill:#1e0a4a;opacity:.3}
+[aria-checked="true"] .i3d-select .i3d-shadow{fill:#160220;opacity:.3}
 
 /* A sheet redrawn in place keeps its icon still. */
 .overlay-still .i3d .a,.overlay-still .i3d .i3d-body{animation:none}

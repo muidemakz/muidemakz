@@ -1,3 +1,4 @@
+import {brandLogo} from './brand.mjs';
 import {deviceAuthAvailable,deviceAuthSettings,verifyDeviceAuth} from './preview-device-auth.mjs';
 import {icon3d} from './icon3d.mjs?v=3d3';
 import {showLoading} from './flow-motion.mjs';
@@ -11,7 +12,7 @@ import {TERMS,DATA_CHECK} from './legal.mjs';
 import {termsSheet} from './legal-view.mjs';
 import {connected,devMode} from './dev-mode.mjs';
 import {checksApi} from './money-client.mjs';
-import {welcomeCarousel,startWelcomeCarousel} from './welcome-carousel.mjs?v=dec7p';
+import {welcomeCarousel,startWelcomeCarousel} from './welcome-carousel.mjs?v=dec13d';
 
 import {previewCode,verificationCodeBody,verificationCodeInstruction,verificationSubmit,bindVerificationCode} from './preview-verification.mjs?v=phone-code-subtitle';
 
@@ -75,7 +76,7 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  let account=integrated?null:readPreviewAccount();
 
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const mark=`<span class="entry-mark" aria-hidden="true">${Icon('Activity')}</span>`;
+ const logo=size=>brandLogo({small:size==='small'});
  const contact={firstName:'',lastName:'',email:'',phone:setupAccount?.phone||''};
  let identityMethod='BVN',identityVerified=false,activationFlow=setupKind==='wallet',signupAccount=setupAccount||null,offerDialog=null;
  let phoneVerified=false,challenge,disposeCode,recoveryPhone='',recoveryVerified=false;
@@ -310,7 +311,7 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
   });
  }
  function pinPage(){
-  return `<section class="sign-in entry-pattern${returning?' entry-returning':''}">${returning?'':entryTop(0)}<div class="sign-in-intro">${heading('Welcome back, <span class="name-tag entry-welcome-name"'+(returning?.badgeColor?' style="--badge-color:'+esc(returning.badgeColor)+'"':'')+'>'+esc(returning?.username||account?.firstName||account?.name?.split(/\s+/)[0]||'there')+'</span>')}<p class="sign-in-demo">Enter your six digit sign in passcode.</p>
+  return `<section class="sign-in entry-pattern${returning?' entry-returning':''}">${returning?'':entryTop(0)}<div class="sign-in-intro">${heading('Welcome back, <span class="name-tag entry-welcome-name"'+(returning?.badgeColor?' style="--badge-color:'+esc(returning.badgeColor)+';--badge-ink:'+esc(returning.badgeInk||'#fff')+'"':'')+'>'+esc(returning?.username||account?.firstName||account?.name?.split(/\s+/)[0]||'there')+'</span>')}<p class="sign-in-demo">Enter your six digit sign in passcode.</p>
    <div class="pin-dots passcode-dots" role="status" aria-label="0 of 6 digits entered">${'<span></span>'.repeat(6)}</div><p class="entry-password-help" data-pin-status role="status"></p>${error()}</div>
    <div class="sign-in-keypad" role="group" aria-label="PIN keypad">${['1','2','3','4','5','6','7','8','9','','0','delete'].map(key=>key?
     `<button type="button" data-pin-key="${key}" aria-label="${key==='delete'?'Delete PIN digit':key}">${key==='delete'?Icon('Backspace'):key}</button>`:'<span aria-hidden="true"></span>') .join('')}</div>${deviceAuthAvailable()&&deviceAuthSettings(account?.phone).signIn?'<button type="button" class="button quiet" data-entry-device-auth>Use biometrics</button>':''}<button type="button" class="entry-text-action" data-entry-next="recover-phone">Forgot passcode?</button>${returning?'<p class="entry-switch-account">Not you? <button type="button" class="entry-text-action" data-entry-switch>Switch account</button></p>':''}</section>`;
@@ -319,12 +320,12 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  function draw(){
   root.dataset.view='signin';
   if(stage==='splash'){
-   root.innerHTML=`<section class="sign-in entry-splash" aria-label="Opening Kamso"><div>${mark}<strong>Kamso</strong></div></section>`;
+   root.innerHTML=`<section class="sign-in entry-splash" aria-label="Opening Kamso"><div>${logo('large')}</div></section>`;
    return;
   }
   if(stage==='welcome'){
    const start=button('Get started','details',true);
-   root.innerHTML=`<section class="sign-in entry-welcome has-carousel"><div class="entry-wordmark">${mark}<span>Kamso</span></div>
+   root.innerHTML=`<section class="sign-in entry-welcome has-carousel"><div class="entry-wordmark">${logo('small')}</div>
     ${welcomeCarousel(Icon)}
     <div class="entry-actions">${start}</div></section>`;
    startWelcomeCarousel(root,{reducedMotion});

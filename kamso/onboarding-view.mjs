@@ -47,9 +47,9 @@ export function tourView(step,reward,{Icon,Button},mic={},setup={}){
    inlineTitle:true,
    body:welcomePanel('You get 50 Credits','This is your welcome gift.',emblem('Gift'),
      {heading:'How credits work',Icon,emphasizeTitle:true,rows:[
-       ['TrendingUp','Use credits on Smart Earn','Apply credits when you start a campaign.'],
-       ['Coins','Lower your campaign fee','Each credit reduces the fee by one percentage point.'],
-       ['Gift','Claim your daily gift','Open Rewards and tap the gift to earn more credits.']
+       ['Sparkles','Make product creatives','Use your welcome credits in Studio.'],
+       ['Coins','Lower your selling fee','Credits you earn by using Kamso take one point off the fee.'],
+       ['Gift','Claim your daily gift','Keep tapping your name on Home to unlock a credit a day.']
      ]})+
      '<p class="tour-credit" data-tour-credit role="status"'+(reward==='ready'?' hidden':'')+'>'+
      (reward==='ready'?'':reward==='failed'?'Your welcome credits are available to claim.':'Setting up your welcome credits…')+'</p>',

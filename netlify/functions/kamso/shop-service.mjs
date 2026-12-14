@@ -1,19 +1,22 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { hasProfitSharing, minShopPrice, offerById, offers, restoreShopItems, validShopPrice } from './shop-pricing.mjs';
+import {sellerStatusUpdates} from './order-status.mjs';
+import {deliveryFees} from './delivery-quote.mjs';
 import {digitalCatalogue,maxCatalogueRequest} from './digital-catalogue.mjs';
 import {previewDownload} from './digital-delivery.mjs';
 import {orderStore} from './order-service.mjs';
-import {createPaystackCheckout} from './paystack-checkout.mjs';
 import {createMonnifyCheckout} from './monnify-checkout.mjs';
+import {createOrderAccounts,demoAccountProvider} from './order-accounts.mjs';
 import {studioFormats} from './studio-credits.mjs';
+import {waitingDays} from './reward-model.mjs';
 import {logoMaxBytes,logoRequestLimit} from './storefront-brand.mjs';
 
 export const demoVendors = {
   'studio-house': {name:'Studio House', items:['flask','tote']},
   'paper-room': {name:'Paper Room', items:['journal','budget-planner']}
 };
-export function createShopService(file,{origin,cookiePath="/api",supportToken,clock=Date.now,paystackConfig,monnifyConfig,devTesting=false,onSale,onBuyerReceived,onBuyerProblem}={}) {
+export function createShopService(file,{origin,cookiePath="/api",supportToken,clock=Date.now,monnifyConfig,devTesting=false,listingReview=true,onSale,onBuyerReceived,onBuyerProblem,onDelivered,onReversed,feeRates}={}) {
   const db = new DatabaseSync(file);
   db.exec('CREATE TABLE IF NOT EXISTS shops (id TEXT PRIMARY KEY, owner TEXT UNIQUE, name TEXT, items TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS smart_earn_access (owner TEXT PRIMARY KEY, verified INTEGER NOT NULL, enrolled INTEGER NOT NULL)');
@@ -40,7 +43,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
   const findLink=(id,type,shop)=>db.prepare('SELECT * FROM order_links WHERE id=? AND type=? AND shop=?').get(id,type,shop);
   const brandFor=owner=>db.prepare(`SELECT name,color,logo FROM shop_brands WHERE owner=?
     ORDER BY CASE role WHEN 'shared' THEN 0 WHEN 'reseller' THEN 1 ELSE 2 END LIMIT 1`).get(owner||'');
-  const catalogue=digitalCatalogue(db);
+  const catalogue=digitalCatalogue(db,{review:listingReview,clock});
   const lookup=(id,version)=>offerById(id)||catalogue.byId(id,version);
   const vendorPreview=owner=>db.prepare('SELECT id,name,username FROM vendor_preview_shops WHERE owner=?').get(owner||'');
   function storedItems(shop) {
@@ -80,8 +83,11 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       if(state!=='active')throw Object.assign(new RangeError('This order link is no longer available.'),{code:'order_link_'+state});
       if((input.linkRevision??1)!==link.revision)throw Object.assign(new RangeError('The seller updated this order link. Review the new cart.'),{code:'link_items_changed'});
     },
-    pay(id,paid){
+    pay(id,paid,attempt){
       db.prepare('UPDATE order_links SET opened=COALESCE(opened,?),checkout=COALESCE(checkout,?),paid=? WHERE id=?').run(paid,paid,paid,id);
+      // This runs while the payment is being saved. A missing tracking link must never undo the order.
+      try{const link=db.prepare('SELECT type,shop FROM order_links WHERE id=?').get(id);accounts.linkPaid({link:id,...link,attempt});}
+      catch(error){console.error('Tracking link failed for order link',id,error.message);}
     }
   },{
     // Each paid order's shares go to the money service: who sold it, who supplied it, and Kamso's fee.
@@ -90,30 +96,61 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       saved.forEach(({order,resellerShopId},index)=>{
         const resellerOwner=resellerShopId?db.prepare('SELECT owner FROM shops WHERE id=?').get(resellerShopId)?.owner:null;
         const vendorOwner=order.vendorAccount?db.prepare('SELECT owner FROM vendor_preview_shops WHERE id=?').get(order.vendorAccount)?.owner:null;
+        // Each share is whole; Kamso's fee on it is taken when it is released (see earnings.mjs).
         const split=order.split;
-        const resellerKobo=split?split.resellerNetKobo:0;
+        const resellerKobo=split?split.grossKobo:0;
         const vendorKobo=split?split.vendorKobo:order.totalKobo;
         try{onSale({orderId:order.id,totalKobo:order.totalKobo,feeKobo:order.totalKobo-vendorKobo-resellerKobo,
           providerFeeKobo:index===0?payment.providerFeeKobo||0:0,method:order.paymentMethod,paidAt:order.paid,
-          title:order.lines.map(line=>line.quantity+' × '+line.title).join(', '),
-          shares:[{role:'vendor',owner:vendorOwner,amount:vendorKobo},{role:'reseller',owner:resellerOwner,amount:resellerKobo}]});}
+          title:order.lines.map(line=>line.quantity+' × '+line.title).join(', '),digital:Boolean(order.digitalProduct),reference:order.paymentReference||'',
+          shares:[{role:'vendor',owner:vendorOwner,amount:vendorKobo,fee:order.fees?.vendorFeeKobo||0},
+            {role:'reseller',owner:resellerOwner,amount:resellerKobo,fee:order.fees?.resellerFeeKobo||0}]});}
         // The order stands even if the books could not be updated; the error is logged for the team.
         catch(error){console.error('Recording sale earnings failed for order',order.id,error.message);}
       });
     },
     onBuyerReceived:id=>onBuyerReceived?.(id),
-    onBuyerProblem:(id,reason)=>onBuyerProblem?.(id,reason)
+    onBuyerProblem:(id,reason)=>onBuyerProblem?.(id,reason),
+    // The seller marked it delivered (the hold starts) or cancelled it (everything goes back).
+    onFulfillment:(id,status,at,order)=>{if(status==='delivered'){onDelivered?.(id,at);if(order?.orderAccount||order?.orderLink)accounts.delivered(order.orderAccount||order.orderLink);}if(status==='cancelled')onReversed?.(id,'Order cancelled');},
+    onRefund:(id,reason)=>onReversed?.(id,reason),
+    ...(feeRates?{feeRates}:{})
   });
-  const paystack=paystackConfig?createPaystackCheckout(db,orders,{...paystackConfig,origin,clock}):null;
-  // Buyers pay through Monnify once its sandbox keys are set; Paystack stays as the fallback.
+  // Buyers pay through Monnify. On Dev without its sandbox keys checkout says it is unavailable; never a free order.
+  // Only the local sandbox, which passes no Monnify config, simulates payment.
   const monnifyPay=monnifyConfig?createMonnifyCheckout(db,orders,{...monnifyConfig,origin,clock}):null;
-  const payments=monnifyPay?.enabled?monnifyPay:paystack;
+  const payments=monnifyPay;
+  // Account numbers for single orders. Off on Dev until Monnify's accounts are tested; the sandbox makes up numbers.
+  const accounts=createOrderAccounts(db,orders,{getShop,lookup,clock,holdStock:catalogue.consumeStock,returnStock:catalogue.returnStock,
+    supplierOf:offer=>offer.vendorId||Object.keys(demoVendors).find(key=>demoVendors[key].items.includes(offer.id)),
+    provider:monnifyConfig||devTesting?null:demoAccountProvider()});
   const ownerShop=owner=>db.prepare('SELECT id,name,items FROM shops WHERE owner=?').get(owner||'');
   const access=owner=>db.prepare('SELECT verified,enrolled FROM smart_earn_access WHERE owner=?').get(owner||'');
   db.exec(`CREATE TABLE IF NOT EXISTS kamso_credit_events (
     owner TEXT NOT NULL, event TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL,
     amount INTEGER NOT NULL, PRIMARY KEY(owner,event))`);
-  const credits=owner=>db.prepare('SELECT balance,welcomed,last_day FROM earn_credits WHERE owner=?').get(owner||'');
+  // One row per day a member unlocked their daily credit. It waits there until it is claimed.
+  db.exec(`CREATE TABLE IF NOT EXISTS daily_credits (
+    owner TEXT NOT NULL, day TEXT NOT NULL, claimed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(owner,day));
+    INSERT OR IGNORE INTO daily_credits SELECT owner,last_day,1 FROM earn_credits WHERE last_day<>'';`);
+  // The first day the week view covers, so days before it are never shown as missed.
+  if(!db.prepare('PRAGMA table_info(earn_credits)').all().some(column=>column.name==='daily_since'))
+    db.exec("ALTER TABLE earn_credits ADD COLUMN daily_since TEXT NOT NULL DEFAULT ''");
+  const dailyRecord=owner=>({since:db.prepare('SELECT daily_since FROM earn_credits WHERE owner=?').get(owner||'')?.daily_since||'',
+    days:db.prepare('SELECT day,claimed FROM daily_credits WHERE owner=? ORDER BY day DESC LIMIT 90').all(owner||'').map(row=>({day:row.day,claimed:Boolean(row.claimed)}))});
+  const unlockDaily=(owner,day)=>db.prepare('INSERT OR IGNORE INTO daily_credits(owner,day) VALUES(?,?)').run(owner,day);
+  // Adds one credit for each unlocked day that is still waiting. Returns the days it paid for.
+  function claimDaily(owner,today){
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const days=waitingDays(dailyRecord(owner).days,today);
+      for(const day of days)db.prepare('UPDATE daily_credits SET claimed=1 WHERE owner=? AND day=?').run(owner,day);
+      if(days.length)db.prepare(`INSERT INTO earn_credits(owner,balance,last_day) VALUES(?,?,?)
+        ON CONFLICT(owner) DO UPDATE SET balance=balance+excluded.balance,last_day=MAX(last_day,excluded.last_day)`).run(owner,days.length,days.at(-1));
+      db.exec('COMMIT');return days;
+    }catch(error){db.exec('ROLLBACK');throw error;}
+  }
+  const credits=owner=>db.prepare('SELECT balance,welcomed,last_day,studio_only FROM earn_credits WHERE owner=?').get(owner||'');
   const hasOwner=owner=>ownerShop(owner)||access(owner)||vendorPreview(owner)||credits(owner)||brandFor(owner,'reseller')||brandFor(owner,'vendor');
   const currentDay=()=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Lagos'}).format(new Date());
   function creditEvent(owner,event,kind,amount){
@@ -126,7 +163,8 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         db.exec('COMMIT');return 'limit';
       }
       db.prepare('INSERT INTO earn_credits(owner,balance) VALUES(?,0) ON CONFLICT(owner) DO NOTHING').run(owner);
-      if(!db.prepare('UPDATE earn_credits SET balance=balance+? WHERE owner=? AND balance+?>=0').run(amount,owner,amount).changes){
+      // Spending in Studio uses Studio-only (welcome) credits first.
+      if(!db.prepare('UPDATE earn_credits SET balance=balance+?, studio_only=MAX(0,studio_only+MIN(?,0)) WHERE owner=? AND balance+?>=0').run(amount,amount,owner,amount).changes){
         db.exec('ROLLBACK');return 'insufficient';
       }
       db.prepare('INSERT INTO kamso_credit_events VALUES(?,?,?,?,?)').run(owner,event,kind,day,amount);
@@ -139,7 +177,9 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
     const campaign=campaigns.find(item=>['active','paused'].includes(item.status))||null;
     return {verified:!devTesting&&Boolean(eligibility?.verified),...(devTesting?{testing:true}:{}),enrolled:Boolean(eligibility?.enrolled),
       credits:credits(owner)?.balance||0,
-      welcomed:Boolean(credits(owner)?.welcomed),
+      // Credits that can lower a campaign fee: welcome credits are for Studio only.
+      feeCredits:Math.max(0,(credits(owner)?.balance||0)-(credits(owner)?.studio_only||0)),
+      welcomed:Boolean(credits(owner)?.welcomed),daily:dailyRecord(owner),
       items:shop?getShop('reseller',shop.id).items.filter(id=>hasProfitSharing(lookup(id))):[],
       pendingItems:shop?pendingItems(storedItems(shop)):[],
       campaign,campaigns};
@@ -156,13 +196,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       res.end(JSON.stringify(body));
     };
     const cookie=req.headers.cookie?.match(/(?:^|; )kamso_owner=([a-f0-9-]{36})(?:;|$)/)?.[1];
-    if(url.pathname==='/api/paystack/webhook'){
-      if(!paystack?.enabled||req.method!=='POST')return json(404,{error:'Unavailable'});
-      try{
-        const status=await paystack.webhook(req);
-        return json(status,{received:status===200});
-      }catch{return json(503,{error:'Payment confirmation is temporarily unavailable.'});}
-    }
+    accounts.sweep();
     const supportRoute=url.pathname==='/api/support-queue';
     if(supportRoute){
       if(!supportCredential)return json(404,{error:'Support queue is unavailable in this preview.'});
@@ -180,6 +214,8 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         const links=db.prepare('SELECT id,type,shop,items,titles,created,opened,checkout,paid,deactivated,views,revision FROM order_links WHERE owner=? AND type=? ORDER BY created DESC').all(cookie||'',type);
         return json(200,links.map(link=>({...link,state:linkState(link),expires:link.created+linkLifetime,items:JSON.parse(link.items),titles:JSON.parse(link.titles)})));
       }
+      if(url.pathname==='/api/shop'&&url.searchParams.get('view')==='order-accounts')
+        return json(200,{enabled:accounts.enabled,simulated:accounts.simulated,accounts:accounts.list(cookie)});
       if(url.pathname==='/api/catalogue')return json(200,catalogue.live());
       if (url.pathname==='/api/smart-earn') return json(200,smartStatus(cookie));
       if (url.pathname==='/api/orders') {
@@ -218,7 +254,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         if(!supplierGroups.has(supplier))supplierGroups.set(supplier,supplierGroups.size+1);
         return {...publicOffer,price:(visibleShop.prices?.[offer.id]??offer.price*100)/100,supplierGroup:supplierGroups.get(supplier)};
       });
-      return json(200,{...visibleShop,...(vendor?{name:branding?.name||username||'Shop'}:{}),username,...(linkStatus?{orderLinkState:linkStatus}:{}),...(linkStatus==='active'?{linkedItems:JSON.parse(link.items),linkRevision:link.revision,linkPaymentStatus,...(linkPaymentStatus&&payments?.linkPayment?{linkPayment:payments.linkPayment(linkId)}:{})}:{}),...(linkPaymentCheckFailed?{linkPaymentCheckFailed}:{}),branding,promotedProduct:promotion?.product,offers:buyerOffers,...(payments?{paymentMode:payments.enabled?(payments.mode||'paystack-test'):'unavailable'}:{})});
+      return json(200,{...visibleShop,...(vendor?{name:branding?.name||username||'Shop'}:{}),username,...(linkStatus?{orderLinkState:linkStatus}:{}),...(linkStatus==='active'?{linkedItems:JSON.parse(link.items),linkRevision:link.revision,linkPaymentStatus,...(linkPaymentStatus&&payments?.linkPayment?{linkPayment:payments.linkPayment(linkId)}:{})}:{}),...(linkPaymentCheckFailed?{linkPaymentCheckFailed}:{}),branding,promotedProduct:promotion?.product,offers:buyerOffers,...(payments?{paymentMode:payments.enabled?(payments.mode||'monnify-test'):'unavailable'}:{})});
     }
     if (req.method !== 'POST' || req.headers.origin !== (origin||'http://' + req.headers.host) ||
         !req.headers['content-type']?.startsWith('application/json')) return json(403,{error:'Request unavailable'});
@@ -242,11 +278,24 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         // sample-verification trigger. Publishing new/updated listings needs
         // already-established verification; order servicing is unaffected.
         if(value?.action==='withdraw'){catalogue.withdraw(vendor.id,value.id);return json(200,{withdrawn:true});}
+        if(value?.action==='reviews')return json(200,{reviewing:catalogue.reviewing,listings:catalogue.reviewStates(vendor.id)});
         if(value?.action==='delivery-rates'){catalogue.saveDeliveryRates(vendor.id,value.groups);return json(200,{saved:true});}
         if(!cleared(req,cookie))return json(403,{error:devTesting?'Sign in and open your vendor shop first.':'Complete identity verification and open your vendor shop first.'});
+        if(value?.action==='photos')return json(200,{updated:catalogue.setPhotos(vendor.id,value.photos),reviewing:catalogue.reviewing});
+        // Credits lower one of the vendor's own published listings' fee for 7 days. Only a verified vendor gets here.
+        if(value?.action==='credit-listing'){
+          if(!catalogue.byVendor(vendor.id).some(offer=>offer.id===value.id))return json(404,{error:'Choose one of your published listings.'});
+          try{
+            const credit=orders.creditListing(cookie,value.id,value.credits);
+            const left=credits(cookie);
+            return json(200,{credit,creditsRemaining:left?.balance||0,feeCredits:Math.max(0,(left?.balance||0)-(left?.studio_only||0))});
+          }catch(error){if(error instanceof RangeError)return json(409,{error:error.message});throw error;}
+        }
+        if(value?.action==='listing-credits')return json(200,{credits:catalogue.byVendor(vendor.id).map(offer=>orders.listingCredit(offer.id)).filter(Boolean)});
         if(value?.action==='publish'){
           const saved=await catalogue.publish(vendor,value);
-          creditEvent(cookie,'catalogue:'+saved.id,'catalogue',1);
+          // The credit for listing a product comes when it goes live, so a listing staff turn down doesn’t earn one.
+          if(saved.status!=='pending')creditEvent(cookie,'catalogue:'+saved.id,'catalogue',1);
           return json(200,saved);
         }
         return json(400,{error:'Unknown catalogue action.'});
@@ -276,6 +325,8 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
     if(url.pathname==='/api/shop'&&['create-order-link','edit-order-link'].includes(value?.action)){
       const {type,id,items}=value;
       const editing=value.action==='edit-order-link';
+      // Vendors sell to customers as resellers, from their reseller shop. Links made before that rule keep working.
+      if(type==='vendor'&&!editing)return json(403,{error:'Create this order from your reseller shop.',code:'reseller_shop_needed'});
       const owned=type==='vendor'?vendorPreview(cookie):type==='reseller'?ownerShop(cookie):null;
       if(!owned||owned.id!==id)return json(403,{error:'Shop access required.'});
       const shop=getShop(type,id);
@@ -288,13 +339,33 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       if(editing){
         const result=db.prepare('UPDATE order_links SET items=?,titles=?,revision=revision+1 WHERE id=? AND owner=? AND type=? AND shop=? AND revision=? AND paid IS NULL AND deactivated IS NULL AND created>?')
           .run(JSON.stringify(items),JSON.stringify(titles),value.link||'',cookie,type,id,Number(value.revision)||0,clock()-linkLifetime);
-        if(!result.changes)return json(409,{error:'This link changed or is no longer active. Refresh Order links and try again.'});
+        if(!result.changes)return json(409,{error:'This link changed or is no longer active. Refresh Created orders and try again.'});
         return json(200,{id:value.link});
       }
       const linkId=randomUUID();
       db.prepare('INSERT INTO order_links(id,owner,type,shop,items,titles,created) VALUES(?,?,?,?,?,?,?)')
         .run(linkId,cookie,type,id,JSON.stringify(items),JSON.stringify(titles),clock());
       return json(201,{id:linkId});
+    }
+    if(url.pathname==='/api/shop'&&value?.action==='buyer-order'){
+      try{return json(200,accounts.purchase(value.account,value.key));}
+      catch(error){if(error instanceof RangeError)return json(404,{error:error.message});throw error;}
+    }
+    if(url.pathname==='/api/shop'&&['order-earnings','order-delivery-fee','review-order-account','create-order-account','cancel-order-account','simulate-order-account'].includes(value?.action)){
+      const shop=ownerShop(cookie);
+      if(!shop)return json(403,{error:'Shop access required.'});
+      try{
+        if(value.action==='order-earnings')return json(200,accounts.earnings(shop.id,value.items));
+        if(value.action==='order-delivery-fee')return json(200,accounts.deliveryFee(shop.id,value));
+        if(value.action==='review-order-account')return json(200,accounts.review(shop.id,value));
+        if(value.action==='create-order-account')return json(201,await accounts.create(cookie,shop.id,value));
+        if(value.action==='cancel-order-account')return json(200,accounts.cancel(cookie,value.account));
+        return json(200,accounts.simulate(cookie,value.account));
+      }catch(error){
+        if(error instanceof RangeError)return json(409,{error:error.message,code:error.code,field:error.field});
+        console.error('Order account failed:',error?.name||'Error',String(error?.message||'').slice(0,240));
+        return json(503,{error:'Could not create the account number. Nothing was charged. Try again in a moment.'});
+      }
     }
     if(url.pathname==='/api/shop'&&value?.action==='order-link-checkout'){
       const {type,id,link}=value;
@@ -322,6 +393,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
     if(url.pathname==='/api/fulfillment'){
       try {
         if(value?.action==='received')return json(200,orders.confirmReceived(value));
+        if(value?.action==='lookup')return json(200,orders.publicOrder(value));
         if(value?.action==='track'){
           const tracked=orders.tracking(value);
           if(!tracked.digital||tracked.fulfillment?.status==='cancelled')return json(200,tracked);
@@ -341,6 +413,13 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         if(value?.action==='seller-support')return json(200,orders.sellerSupport(cookie,vendorPreview(cookie)?.id,value));
         if(value?.action==='request-support')return json(200,orders.requestSupport(value));
         if(value?.action==='request-return')return json(200,orders.requestReturn(value));
+        // A reseller talks to both the vendor and the customer, so they can move delivery along too. Returns stay with the vendor.
+        if(value?.action==='update'&&value.role==='reseller'){
+          if(!sellerStatusUpdates)return json(403,{error:'Only the vendor can update delivery.'});
+          if(!ownerShop(cookie))return json(403,{error:'Shop access required.'});
+          orders.updateFulfillment('',value,cookie);
+          return json(200,{updated:true});
+        }
         const preview=vendorPreview(cookie);
         if(!preview||!['update','acknowledge-return','decide-return'].includes(value?.action))return json(403,{error:'Vendor access required.'});
         if(value.action==='acknowledge-return')return json(200,orders.acknowledgeReturn(preview.id,value));
@@ -368,18 +447,23 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         const status=creditEvent(owner,'activity:'+value.reference,value.kind,1);
         return json(200,{awarded:status==='applied',credits:credits(owner)?.balance||0},cookieHeader(owner));
       }
-      if(value?.action==='welcome-credits'||value?.action==='daily-credit'){
+      if(['welcome-credits','daily-unlock','daily-credit'].includes(value?.action)){
         const owner=ownerFor(req,cookie);
         const day=currentDay();
-        if(value.action==='daily-credit'&&value.day!==day)return json(409,{error:'The daily reward has reset. Unlock the new credit to continue.'});
+        let claimed=null;
+        // A claim names today when today is unlocked. Without a day it only collects what is already waiting.
+        if(value.action==='daily-unlock'&&value.day!==day||value.action==='daily-credit'&&value.day!==undefined&&value.day!==day)return json(409,{error:'The daily reward has reset. Unlock the new credit to continue.'});
         if(value.action==='welcome-credits'){
-          db.prepare(`INSERT INTO earn_credits(owner,balance,welcomed) VALUES(?,50,1)
-            ON CONFLICT(owner) DO UPDATE SET balance=balance+50,welcomed=1 WHERE welcomed=0`).run(owner);
+          db.prepare(`INSERT INTO earn_credits(owner,balance,welcomed,studio_only) VALUES(?,50,1,50)
+            ON CONFLICT(owner) DO UPDATE SET balance=balance+50,studio_only=studio_only+50,welcomed=1 WHERE welcomed=0`).run(owner);
         }else{
-          db.prepare(`INSERT INTO earn_credits(owner,balance,last_day) VALUES(?,1,?)
-            ON CONFLICT(owner) DO UPDATE SET balance=balance+1,last_day=excluded.last_day WHERE last_day<>excluded.last_day`).run(owner,day);
+          db.prepare('INSERT INTO earn_credits(owner,balance) VALUES(?,0) ON CONFLICT(owner) DO NOTHING').run(owner);
+          if(value.day)unlockDaily(owner,day);
+          // One credit a day. A repeat claim (another device, say) adds nothing, and the app is told so.
+          if(value.action==='daily-credit')claimed=claimDaily(owner,day);
         }
-        return json(200,smartStatus(owner),cookieHeader(owner));
+        db.prepare("UPDATE earn_credits SET daily_since=? WHERE owner=? AND daily_since=''").run(day,owner);
+        return json(200,{...smartStatus(owner),...(claimed?{added:claimed.length,claimedDays:claimed}:{})},cookieHeader(owner));
       }
       if(value?.action==='verify-sample'){
         if(devTesting)return json(403,{error:'Identity checks are not available in Dev yet.'});
@@ -458,10 +542,21 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
   shopApi.admin={
     orders:()=>db.prepare('SELECT id,shop,record FROM orders').all().map(row=>{try{return {...JSON.parse(row.record),shopId:row.shop};}catch{return null;}}).filter(Boolean),
     checkouts:()=>monnifyPay?.admin.rows()||[],
+    // Account numbers opened for single orders, paid or not.
+    orderAccounts:()=>accounts.admin.rows(),
+    buyerTexts:id=>accounts.admin.texts(id),
+    // Payment links sellers made, paid or not. Prices are the shop's current ones until the link is paid.
+    orderLinks:()=>db.prepare('SELECT * FROM order_links ORDER BY created DESC').all().map(link=>{
+      const shop=getShop(link.type,link.shop),titles=JSON.parse(link.titles);
+      return {id:link.id,shopName:shop?.name||'Shop',state:linkState(link),created:link.created,expires:link.created+linkLifetime,
+        opened:link.opened,checkout:link.checkout,paid:link.paid,ended:link.deactivated,views:link.views,digital:JSON.parse(link.items).every(([id])=>lookup(id)?.kind==='digital'),
+        lines:JSON.parse(link.items).map(([id,quantity],index)=>({id,title:titles[index]||lookup(id)?.title||id,quantity,unitKobo:shop?.prices?.[id]??lookup(id)?.supplyKobo??0}))};
+    }),
+    markAccountRefunded:id=>accounts.admin.markRefunded(id),
     checkCheckout:attempt=>monnifyPay?monnifyPay.admin.check(attempt):{ok:false,error:'Monnify checkout is not connected here.'},
     retryRefund:attempt=>monnifyPay?monnifyPay.admin.retryRefund(attempt):{ok:false,error:'Monnify checkout is not connected here.'},
     markRefunded:attempt=>monnifyPay?monnifyPay.admin.markRefunded(attempt):{ok:false,error:'Monnify checkout is not connected here.'},
-    paymentsMode:monnifyPay?.enabled?'monnify-test':paystack?.enabled?'paystack-test':'simulated',
+    paymentsMode:monnifyPay?.enabled?'monnify-test':'simulated',
     // Kamso Admin: a product's thumbnail, the same way the app picks one. The vendor's photo first, then Kamso's own
     // demo product art; '' when there is neither, so admin shows a placeholder.
     productPhoto:(id,version)=>{
@@ -475,6 +570,29 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         const record=JSON.parse(db.prepare('SELECT record FROM orders WHERE id=?').get(orderId)?.record||'null');
         return {ok:true,ticket:orders.updateSupportCase({order:orderId,status,note,revision:record?.supportTicket?.events?.length||0})};
       }catch(error){return {ok:false,error:error.message};}
+    },
+    // Kamso Admin: listings waiting for staff, and what was decided.
+    listingReviews:()=>{
+      const shopsById=new Map(db.prepare('SELECT id,name,owner FROM vendor_preview_shops').all().map(row=>[row.id,row]));
+      return catalogue.reviews().map(row=>({...row,vendorName:shopsById.get(row.vendor)?.name||'Vendor',vendorOwner:shopsById.get(row.vendor)?.owner||''}));
+    },
+    listingReview:id=>{
+      const found=catalogue.reviewDetail(id);if(!found)return null;
+      const shop=db.prepare('SELECT name,owner FROM vendor_preview_shops WHERE id=?').get(found.vendor);
+      const view=offer=>offer&&{...offer,delivery:deliveryFees(offer)};
+      return {...found,sent:view(found.sent),now:view(found.now),vendorName:shop?.name||'Vendor',vendorOwner:shop?.owner||''};
+    },
+    listingFile:id=>{const found=catalogue.reviewDetail(id);return found?.sent?.file?catalogue.fileFor(found.offer,found.version):null;},
+    decideListing:input=>{
+      try{
+        const result=catalogue.decide(input),owner=db.prepare('SELECT owner FROM vendor_preview_shops WHERE id=?').get(result.vendor)?.owner;
+        if(result.status==='approved'&&owner)creditEvent(owner,'catalogue:'+result.offer,'catalogue',1);
+        return {ok:true,...result};
+      }catch(error){if(error instanceof RangeError)return {ok:false,error:error.message};throw error;}
+    },
+    takeDownListing:(id,staff,reason)=>{
+      try{return {ok:true,...catalogue.takeDown(id,staff,reason)};}
+      catch(error){if(error instanceof RangeError)return {ok:false,error:error.message};throw error;}
     },
     // Kamso Admin: everything for sale (Kamso's demo products, outside Dev, and every vendor's published listing),
     // which reseller shops picked each one and at what price, and what it has sold. Read only.
@@ -499,7 +617,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         const picks=resellerShops.filter(shop=>shop.items.includes(offer.id)).map(shop=>({shopId:shop.id,shopName:shop.name,owner:shop.owner,
           priceKobo:Number.isSafeInteger(shop.prices[offer.id])?shop.prices[offer.id]:minShopPrice(offer),...(sold.get(offer.id+'|'+shop.id)||{units:0,salesKobo:0})}));
         return {id:offer.id,version:offer.version||'',title:offer.title,category:offer.category||'',kind:offer.kind||'physical',supplyKobo:offer.supplyKobo||0,
-          ...(Number.isInteger(offer.stock)?{stock:offer.stock}:{}),photo:shopApi.admin.productPhoto(offer.id,offer.version),
+          ...(Number.isInteger(offer.stock)?{stock:offer.stock}:{}),photo:shopApi.admin.productPhoto(offer.id,offer.version),delivery:deliveryFees(offer),
           vendorShopId:offer.vendorId||'',vendorName:vendorShop?.name||offer.vendorName||(demo?demo[1].name:'Kamso'),vendorOwner:vendorShop?.owner||'',demo:!offer.version,
           picks,...(sold.get(offer.id)||{units:0,salesKobo:0})};
       });
@@ -510,11 +628,14 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       const paid=db.prepare('SELECT shop,record FROM orders').all().map(row=>{try{return {...JSON.parse(row.record),shopId:row.shop};}catch{return null;}}).filter(Boolean);
       const sales=list=>({orders:list.length,salesKobo:list.reduce((sum,order)=>sum+(order.totalKobo||0),0),lastSale:list.reduce((last,order)=>Math.max(last,order.paid||0),0)});
       const links=db.prepare('SELECT COUNT(*) AS made, COUNT(paid) AS paid FROM order_links WHERE owner=? AND type=?');
+      const numbers=db.prepare("SELECT COUNT(*) AS made, COUNT(CASE WHEN state='paid' THEN 1 END) AS paid FROM order_accounts WHERE owner=? AND state NOT IN ('opening','failed')");
+      // Orders a reseller created for customers: payment links and account numbers together.
+      const created=owner=>{const a=links.get(owner,'reseller'),b=numbers.get(owner);return {made:a.made+b.made,paid:a.paid+b.paid};};
       const count=(sql,...args)=>{try{return db.prepare(sql).get(...args)?.n||0;}catch{return 0;}};
       const items=text=>{try{const saved=JSON.parse(text||'[]');const list=Array.isArray(saved)?saved:saved?.items;return Array.isArray(list)?list.length:0;}catch{return 0;}};
       return {
         resellers:db.prepare('SELECT id,name,items,owner FROM shops').all().map(row=>({id:row.id,name:row.name||'Unnamed shop',owner:row.owner,products:items(row.items),
-          links:links.get(row.owner,'reseller'),campaigns:count('SELECT COUNT(*) AS n FROM campaigns WHERE shop=?',row.id),
+          links:created(row.owner),campaigns:count('SELECT COUNT(*) AS n FROM campaigns WHERE shop=?',row.id),
           ...sales(paid.filter(order=>order.shopId===row.id))})),
         vendors:db.prepare('SELECT id,name,owner,username FROM vendor_preview_shops').all().map(row=>({id:row.id,name:row.name,owner:row.owner,username:row.username||'',
           listings:catalogue.byVendor(row.id).length,links:links.get(row.owner,'vendor'),
@@ -523,6 +644,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       };
     }
   };
+  shopApi.accounts=accounts;
   shopApi.close=()=>db.close();
   return shopApi;
 }

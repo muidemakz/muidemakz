@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
-// Shop checkout through Monnify's hosted payment page (card, bank transfer). It works like the Paystack
+// Shop checkout through Monnify's hosted payment page (card, bank transfer). It works like the old Paystack
 // checkout it replaces: the server starts the payment, the buyer pays on Monnify's page, and the order is
 // only placed after Monnify itself says the payment is PAID for exactly the order total.
 // Sandbox only: test keys start with MK_TEST_ and every call goes to sandbox.monnify.com.
@@ -104,7 +104,7 @@ export function createMonnifyCheckout(db,orders,{apiKey,secretKey,contractCode,o
           const paidAt=Date.parse(String(payment.paidOn||'').replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(payment.paidOn||'')?'':'+01:00'));
           // Monnify keeps its fee from what it settles; Kamso records that as its own cost.
           const settled=Math.round(Number(payment.settlementAmount)*100);
-          const receipt=orders.place(JSON.parse(row.request),false,'',{amountKobo:row.amount,feeKobo:0,method:'Monnify',
+          const receipt=orders.place(JSON.parse(row.request),false,'',{amountKobo:row.amount,feeKobo:0,method:'Monnify',reference:row.reference,
             providerFeeKobo:Number.isSafeInteger(settled)&&settled>0&&settled<row.amount?row.amount-settled:0,
             paidAt:Number.isFinite(paidAt)&&paidAt<=clock()?paidAt:undefined});
           db.prepare("UPDATE monnify_checkouts SET state='paid',receipt=? WHERE attempt=? AND state IN ('pending','review')")

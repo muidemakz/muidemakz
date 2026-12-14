@@ -31,8 +31,29 @@ export const markupPrice=(offer,percent)=>Math.max(minShopPrice(offer),Math.ceil
 export const validMarkup=percent=>Number.isInteger(percent)&&percent>=MIN_MARKUP_PERCENT&&percent<=500;
 export const markupMessage=offer=>'Your markup starts from '+MIN_MARKUP_PERCENT+'%. For this product that’s at least '+currency(minShopPrice(offer)/100)+'.';
 
-export const CAMPAIGN_FEE=25;
-export const MAX_CAMPAIGN_CREDITS=15;
+// Kamso's fees: "no sale, no fee". Each order carries two fees on two different amounts.
+// The vendor pays a share of the vendor's price (the goods, not delivery); the reseller pays a share of what they earn
+// (their markup, or their Smart Earn share). Both are earned only when the money is released, and every order saves
+// the rates it was sold under. The rates can be changed with KAMSO_VENDOR_FEE_PERCENT and KAMSO_RESELLER_FEE_PERCENT.
+export const FEE_RATES=Object.freeze({vendorPercent:5,resellerPercent:15,resellerFloorPercent:10,vendorFloorPercent:3});
+const ratePercent=(value,fallback)=>{const n=Number(value);return value!==undefined&&value!==''&&Number.isFinite(n)&&n>=0&&n<=50?n:fallback;};
+export function feeRates(env={}){
+  const resellerPercent=ratePercent(env.KAMSO_RESELLER_FEE_PERCENT,FEE_RATES.resellerPercent);
+  const vendorPercent=ratePercent(env.KAMSO_VENDOR_FEE_PERCENT,FEE_RATES.vendorPercent);
+  return {vendorPercent,resellerPercent,
+    resellerFloorPercent:Math.min(resellerPercent,FEE_RATES.resellerFloorPercent),vendorFloorPercent:Math.min(vendorPercent,FEE_RATES.vendorFloorPercent)};
+}
+export const feeKobo=(amountKobo,percent)=>Math.max(0,Math.round(amountKobo*percent/100));
+// The reseller fee for a campaign: credits take one point each off the reseller rate, down to the floor.
+export const creditedResellerPercent=(rates,credits=0)=>Math.max(rates.resellerFloorPercent,rates.resellerPercent-credits);
+// A vendor listing's fee for 7 days: the same one point per credit, down to the vendor floor.
+export const creditedVendorPercent=(rates,credits=0)=>Math.max(rates.vendorFloorPercent,rates.vendorPercent-credits);
+export const MAX_LISTING_CREDITS=FEE_RATES.vendorPercent-FEE_RATES.vendorFloorPercent;
+export const LISTING_CREDIT_DAYS=7;
+
+// The reseller fee rate on Smart Earn campaigns (kept under its old name for the screens that import it).
+export const CAMPAIGN_FEE=FEE_RATES.resellerPercent;
+export const MAX_CAMPAIGN_CREDITS=FEE_RATES.resellerPercent-FEE_RATES.resellerFloorPercent;
 export function campaignSplit(terms,quantity,previousUnits=0,feePercent=CAMPAIGN_FEE) {
   const baseUnits=terms.threshold ? Math.min(quantity,Math.max(0,terms.threshold-previousUnits)) : quantity;
   const upperUnits=quantity-baseUnits;

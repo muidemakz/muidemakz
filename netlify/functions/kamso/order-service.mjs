@@ -2,7 +2,7 @@ import {customerSummaries} from './customer-summary.mjs';
 import {regionsByState} from './delivery-regions.mjs';
 import {checkoutGroups,deliveryLocations,quoteDelivery,readDeliveryLocation} from './delivery-quote.mjs';
 import {randomUUID} from 'node:crypto';
-import {offerById, validShopPrice, minShopPrice, hasProfitSharing, campaignSplit, CAMPAIGN_FEE, MAX_CAMPAIGN_CREDITS} from './shop-pricing.mjs';
+import {offerById, validShopPrice, minShopPrice, hasProfitSharing, campaignSplit, MAX_CAMPAIGN_CREDITS, feeRates, feeKobo, creditedResellerPercent, creditedVendorPercent, MAX_LISTING_CREDITS, LISTING_CREDIT_DAYS} from './shop-pricing.mjs';
 import {fulfillmentChoices,orderStatus,returnLabels,supportIssueLabels,supportTransitions} from './order-status.mjs';
 
 import {buyerVendorNumbers,privateBuyerReceipt} from './buyer-privacy.mjs';
@@ -19,7 +19,10 @@ const receipt = order => ({
 });
 const shortText=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 
-export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerById, consumeStock=()=>true, orderLinks, hooks={}) {
+export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=offerById, consumeStock=()=>true, orderLinks, hooks={}) {
+  const lookup=findOffer;
+  // The fee rates in force now; each order saves its own copy.
+  const rates=()=>hooks.feeRates?.()||feeRates();
   // Orders paid by a real payment are announced after they are saved, once per checkout.
   let paidOrders=[];
   db.exec(`CREATE TABLE IF NOT EXISTS campaigns (
@@ -31,6 +34,11 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       order_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, paid INTEGER NOT NULL, type TEXT NOT NULL, shop_id TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS buyer_account_orders_by_account ON buyer_account_orders (account_id, paid DESC);
     CREATE TABLE IF NOT EXISTS earn_credits (owner TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, welcomed INTEGER NOT NULL DEFAULT 0, last_day TEXT NOT NULL DEFAULT '');`);
+  // A vendor's credits lower one listing's fee for 7 days. One row per listing; a new spend replaces an ended one.
+  db.exec('CREATE TABLE IF NOT EXISTS listing_fee_credits (product TEXT PRIMARY KEY, owner TEXT NOT NULL, credits INTEGER NOT NULL, percent INTEGER NOT NULL, started INTEGER NOT NULL, ends INTEGER NOT NULL)');
+  // Welcome credits are for Studio only: they never lower a fee.
+  if(!db.prepare('PRAGMA table_info(earn_credits)').all().some(column=>column.name==='studio_only'))
+    db.exec('ALTER TABLE earn_credits ADD COLUMN studio_only INTEGER NOT NULL DEFAULT 0');
   const campaignColumns=new Set(db.prepare('PRAGMA table_info(campaigns)').all().map(column=>column.name));
   for(const [column,definition] of [['fee_percent','INTEGER NOT NULL DEFAULT 25'],['status',"TEXT NOT NULL DEFAULT 'active'"],['extended','INTEGER NOT NULL DEFAULT 0'],['offer_version',"TEXT NOT NULL DEFAULT ''"]]){
     if(!campaignColumns.has(column))db.exec('ALTER TABLE campaigns ADD COLUMN '+column+' '+definition);
@@ -42,7 +50,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     return shop?db.prepare("SELECT * FROM campaigns WHERE shop=? AND ends>? AND status IN ('active','paused') ORDER BY started DESC LIMIT 1").get(shop.id,at):null;
   }
   function start(owner,product,credits=0) {
-    if(!Number.isInteger(credits)||credits<0||credits>MAX_CAMPAIGN_CREDITS)invalid('Use up to 15 credits per campaign.');
+    if(!Number.isInteger(credits)||credits<0||credits>MAX_CAMPAIGN_CREDITS)invalid('Use up to '+MAX_CAMPAIGN_CREDITS+' credits per campaign.');
     db.exec('BEGIN IMMEDIATE');
     try{
       const shop=ownerShop(owner);
@@ -52,14 +60,31 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       const current=active(owner,now);
       if (current && current.product !== product) invalid('Your existing campaign is still active.');
       if(current){db.exec('COMMIT');return current;}
-      if(credits&&!db.prepare('UPDATE earn_credits SET balance=balance-? WHERE owner=? AND balance>=?').run(credits,owner,credits).changes){
+      if(credits&&!db.prepare('UPDATE earn_credits SET balance=balance-? WHERE owner=? AND balance-studio_only>=?').run(credits,owner,credits).changes){
         invalid('You do not have enough credits.');
       }
       const id=randomUUID();
       db.prepare('INSERT INTO campaigns(id,shop,product,started,ends,fee_percent,offer_version) VALUES(?,?,?,?,?,?,?)')
-        .run(id,shop.id,product,now,now+7*day,CAMPAIGN_FEE-credits,offer.version||'');
+        .run(id,shop.id,product,now,now+7*day,creditedResellerPercent(rates(),credits),offer.version||'');
       db.exec('COMMIT');
       return campaign(id);
+    }catch(error){db.exec('ROLLBACK');throw error;}
+  }
+  const listingCredit=(product,at=clock())=>db.prepare('SELECT * FROM listing_fee_credits WHERE product=? AND ends>?').get(product||'',at)||null;
+  // The caller has checked that owner is the listing's verified vendor.
+  function creditListing(owner,product,credits){
+    if(!Number.isInteger(credits)||credits<1||credits>MAX_LISTING_CREDITS)invalid('Use 1 to '+MAX_LISTING_CREDITS+' credits on a listing.');
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const now=clock(),current=listingCredit(product,now);
+      if(current)invalid('This listing already has a lower fee until '+new Date(current.ends).toISOString().slice(0,10)+'.');
+      if(!db.prepare('UPDATE earn_credits SET balance=balance-? WHERE owner=? AND balance-studio_only>=?').run(credits,owner,credits).changes)
+        invalid('You do not have enough credits.');
+      const percent=creditedVendorPercent(rates(),credits);
+      db.prepare('INSERT INTO listing_fee_credits VALUES(?,?,?,?,?,?) ON CONFLICT(product) DO UPDATE SET owner=excluded.owner,credits=excluded.credits,percent=excluded.percent,started=excluded.started,ends=excluded.ends')
+        .run(product,owner,credits,percent,now,now+LISTING_CREDIT_DAYS*day);
+      db.exec('COMMIT');
+      return listingCredit(product,now);
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
   function campaignOverview(owner) {
@@ -113,6 +138,9 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     return result;
   }
   function placeOrder(input, nested=false, accountId='', payment=null, quoteOnly=false) {
+    // An account-number order was priced, and its stock held, when the account was opened (order-accounts.mjs).
+    const locked=payment?.locked||null;
+    const lookup=locked?id=>locked.offers[id]:findOffer;
     if (!input || !/^[a-f0-9-]{36}$/i.test(input.attempt || '') ||
         !['reseller','vendor','campaign'].includes(input.type) || typeof input.id!=='string' ||
         !input.cart || Array.isArray(input.cart) || typeof input.cart!=='object') invalid('Review your order and try again.');
@@ -130,7 +158,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     const paymentFingerprint=deliveryLocation?JSON.stringify([fingerprint,deliveryLocation,input.deliveryQuote]):fingerprint;
     const finish=()=>{if(!nested)db.exec(quoteOnly?'ROLLBACK':'COMMIT');};
     const requirePaidAmount=amount=>{
-      if(!nested&&payment&&amount!==payment.amountKobo)invalid('The checkout total changed after payment.','cart_changed');
+      if(!nested&&payment&&!quoteOnly&&amount!==payment.amountKobo)invalid('The checkout total changed after payment.','cart_changed');
     };
     const linkAccount=paid=>{
       if(!nested&&accountId)db.prepare('INSERT INTO buyer_account_orders VALUES(?,?,?,?,?)').run(paid.id,accountId,paid.paid,input.type,input.id);
@@ -155,10 +183,10 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
         if(!orderLinks)invalid('This order link is unavailable.');
         orderLinks.check(input);
       }
-      const shop=input.type==='campaign' ? campaignShop(input.id) : getShop(input.type,input.id);
+      const shop=locked?locked.shop:input.type==='campaign' ? campaignShop(input.id) : getShop(input.type,input.id);
       const promo=shop?.promotion;
       const includesPromo=promo&&lines.some(line=>line.id===promo.product);
-      const c=input.type==='campaign'?campaign(input.id):includesPromo?promo:null;
+      const c=input.type==='campaign'?campaign(input.id):includesPromo?(locked&&campaign(promo.id)||promo):null;
       if (!shop || lines.some(l=>!shop.items.includes(l.id))) invalid('An item or campaign is no longer available. Review your cart.','cart_changed');
       if(!nested&&lines.length>1){
         const selected=lines.map(line=>lookup(line.id));
@@ -182,7 +210,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
           requirePaidAmount(Math.round(combined.total*100));
           db.prepare('INSERT INTO checkout_payments VALUES(?,?,?)').run(input.attempt,paymentFingerprint,JSON.stringify(combined));
           linkAccount(combined);
-          if(input.orderLink)orderLinks.pay(input.orderLink,combined.paid);
+          if(input.orderLink)orderLinks.pay(input.orderLink,combined.paid,input.attempt);
           finish();
           return combined;
         }
@@ -226,31 +254,55 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
       const order={id:randomUUID(),channel:c?'campaign':input.type,sourceId:c?.id||input.id,vendor:first.vendorName||(shop.vendorAccount?shop.name:demoVendor[1].name),lines,paid,returnUntil:digital?null:paid+2*day,
         ...(digital?{digitalProduct:lines[0].id,digitalVersion:first.version||''}:{}),deliveryKobo,totalKobo:subtotal+deliveryKobo,split:null,feePolicy:'Direct vendor demo sale',
         buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140),...(!digital&&location?{deliveryLocation:[location.region,location.state].filter(Boolean).join(', ')}: {})},
-        paymentMethod:payment?(payment.method||'Paystack'):'Demo payment',trackingKey:randomUUID(),vendorAccount:first.vendorId||shop.vendorAccount||null,
+        paymentMethod:payment?(payment.method||'Monnify'):'Demo payment',trackingKey:randomUUID(),vendorAccount:first.vendorId||shop.vendorAccount||null,
         ...(!nested&&payment?.feeKobo?{paymentFeeKobo:payment.feeKobo}:{}),
         fulfillment:digital?{status:'delivered',events:[{status:'delivered',at:paid,source:'Kamso'}]}:{status:'awaiting-dispatch',events:[]}};
       const reseller=c?getShop('reseller',c.shop):input.type==='reseller'?shop:null;
       if(reseller)order.reseller={name:reseller.name};
+      // Kamso's fees, saved with the order: the vendor pays on the vendor's price (goods, not delivery) and the
+      // reseller pays on what they earn. Both are taken only when the money is released.
+      const rate=rates();
       if (input.type==='reseller') {
         const grossKobo=lines.reduce((sum,line)=>sum+(line.unitKobo-line.supplyKobo)*line.quantity,0);
-        order.feePolicy='Ordinary shop markup. Fees are pending.';
-        order.split={grossKobo,resellerNetKobo:grossKobo,vendorKobo:order.totalKobo-grossKobo};
+        const cutKobo=feeKobo(grossKobo,rate.resellerPercent);
+        order.feePolicy='Markup sale: '+rate.vendorPercent+'% of the vendor price, '+rate.resellerPercent+'% of the reseller markup';
+        order.split={grossKobo,cutKobo,resellerNetKobo:grossKobo-cutKobo,vendorKobo:order.totalKobo-grossKobo};
+        order.fees={type:'markup',vendorPriceKobo:subtotal-grossKobo,resellerEarningsKobo:grossKobo,vendorPercent:rate.vendorPercent,resellerPercent:rate.resellerPercent};
       }
       if (c) {
         const quantity=lines[0].quantity;
-        const split=campaignSplit(first.smartEarn,quantity,c.units,c.fee_percent);
-        order.feePolicy='Preview: '+c.fee_percent+'% of commission';
+        // Campaigns started under the old 25% fee move to the reseller rate; credits never lift a fee above it.
+        const percent=Math.min(c.fee_percent,rate.resellerPercent);
+        const split=campaignSplit(first.smartEarn,quantity,c.units,percent);
+        order.feePolicy='Smart Earn sale: '+rate.vendorPercent+'% of the vendor price, '+percent+'% of the reseller share';
         order.split={...split,vendorKobo:order.totalKobo-split.grossKobo};
+        order.fees={type:'smart_earn',vendorPriceKobo:subtotal,resellerEarningsKobo:split.grossKobo,vendorPercent:rate.vendorPercent,resellerPercent:percent};
         db.prepare('UPDATE campaigns SET units=units+? WHERE id=?').run(quantity,c.id);
       }
+      if(!order.fees){
+        order.feePolicy='Vendor sale: '+rate.vendorPercent+'% of the vendor price';
+        order.fees={type:'vendor',vendorPriceKobo:subtotal,resellerEarningsKobo:0,vendorPercent:rate.vendorPercent,resellerPercent:0};
+      }
+      // The vendor fee is worked out per line, so a listing with credits pays its lower rate. Markup sales pay on the
+      // supply price; vendor and campaign sales on the price the buyer paid for the goods.
+      const linePercent=line=>Math.min(rate.vendorPercent,listingCredit(line.id,paid)?.percent??rate.vendorPercent);
+      const lineBase=line=>(order.fees.type==='markup'?line.supplyKobo:line.unitKobo)*line.quantity;
+      order.fees.vendorFeeKobo=lines.reduce((sum,line)=>sum+feeKobo(lineBase(line),linePercent(line)),0);
+      const percents=[...new Set(lines.map(linePercent))];
+      if(percents.length===1&&percents[0]<rate.vendorPercent){order.fees.vendorPercent=percents[0];order.fees.vendorCredit=true;}
+      order.fees.resellerFeeKobo=order.split?.cutKobo||0;
+      if(order.split)order.split.vendorFeeKobo=order.fees.vendorFeeKobo;
+      if(payment?.orderAccount)order.orderAccount=payment.orderAccount;
+      if(input.orderLink)order.orderLink=input.orderLink;
+      if(payment?.reference)order.paymentReference=String(payment.reference).slice(0,80);
       for(const line of lines){
-        if(Number.isInteger(cartOffers.get(line.id).stock)&&!consumeStock(line.id,line.quantity))
+        if(!locked&&Number.isInteger(cartOffers.get(line.id).stock)&&!consumeStock(line.id,line.quantity))
           invalid('Stock changed. Review the available quantities.','cart_changed');
       }
       db.prepare('INSERT INTO orders VALUES(?,?,?,?,?,?)').run(order.id,input.attempt,paymentFingerprint,c?.shop || (input.type==='reseller'?shop.id:null),vendorId,JSON.stringify(order));
       if(payment&&!quoteOnly)paidOrders.push({order,resellerShopId:c?.shop||(input.type==='reseller'?shop.id:null)});
       linkAccount(order);
-      if(!nested&&input.orderLink)orderLinks.pay(input.orderLink,order.paid);
+      if(!nested&&input.orderLink)orderLinks.pay(input.orderLink,order.paid,input.attempt);
       finish();
       return receipt(order);
     } catch (e) {if(!nested)db.exec('ROLLBACK');throw e;}
@@ -310,20 +362,24 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     }
     return [...new Set(orders.map(order=>groupedByPart.get(order.id)||order))];
   }
-  function updateFulfillment(vendorAccount,input) {
+  // The vendor who supplies the order and the reseller who sold it can both move it along; each update says who made it.
+  function updateFulfillment(vendorAccount,input,resellerOwner='') {
     const id=shortText(input?.id,36),status=shortText(input?.status,24);
-    const row=db.prepare("SELECT record FROM orders WHERE id=? AND json_extract(record,'$.vendorAccount')=?").get(id,vendorAccount);
+    const row=resellerOwner?db.prepare('SELECT record FROM orders WHERE id=? AND shop=?').get(id,ownerShop(resellerOwner)?.id||''):
+      db.prepare("SELECT record FROM orders WHERE id=? AND json_extract(record,'$.vendorAccount')=?").get(id,vendorAccount);
     if(!row)invalid('Order unavailable.');
     const order=JSON.parse(row.record);
     const current=orderStatus(order);
     if(current===status)return;
     if(!fulfillmentChoices[current]?.includes(status))invalid('This status cannot follow the current delivery status.');
     const location=shortText(input.location,80);
-    const event={status,at:clock(),source:'Vendor',...(location?{location}:{})};
+    const event={status,at:clock(),source:resellerOwner?'Reseller':'Vendor',...(location?{location}:{})};
     order.fulfillment={status,location,events:[...(order.fulfillment?.events||[]),event]};
     if(status==='delivered')order.returnUntil=event.at+2*day;
     const updated=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),id,row.record);
     if(!updated.changes)invalid('This order changed. Refresh before saving another update.');
+    // Delivery starts the 48-hour hold; a cancelled order gives every share and fee back.
+    hooks.onFulfillment?.(id,status,event.at,order);
   }
   function acknowledgeReturn(vendorAccount,input) {return updateReturn(vendorAccount,input,false);}
   function decideReturn(vendorAccount,input) {return updateReturn(vendorAccount,input,true);}
@@ -356,6 +412,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     }
     const updated=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),id,row.record);
     if(!updated.changes)invalid('The order changed. Refresh and try again.');
+    if(deciding&&request.decision?.kind==='refund')hooks.onRefund?.(id,'Return refunded');
     return vendorReturn(order);
   }
   function buyerOrder(input) {
@@ -445,8 +502,27 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
   }
   function tracking(input) {
     const {paid,fulfillment,returnUntil,returnRequest,supportTicket,vendorAccount,digitalProduct,receivedAt,paymentMethod}=JSON.parse(buyerOrder(input).record);
+    for(const event of fulfillment?.events||[])if(event.source==='Reseller')event.source='Seller';
     return {paid,fulfillment,returnUntil,returnRequest,supportTicket,digital:Boolean(digitalProduct),returnsEnabled:Boolean(vendorAccount&&!digitalProduct),
       ...(receivedAt?{receivedAt}:{}),canConfirm:paymentMethod!=='Demo payment'&&!receivedAt&&!returnRequest&&orderStatus({fulfillment})!=='cancelled'};
+  }
+  // Anyone with an order ID can see what a receipt shows: items, prices and where the order is. The buyer's details and
+  // the key that confirms, returns or downloads stay out of it. The app shortens IDs to 12 characters, so those work too.
+  const publicReceipt=record=>{const {buyer,trackingKey,returnRequest,paymentMethod,fulfillment,...shown}=receipt(record);return {...shown,fulfillment:{status:orderStatus(record)}};};
+  function publicOrder(input){
+    const id=shortText(input?.id,36).replace(/^#/,'').toLowerCase();
+    if(!/^[a-f0-9-]{12,36}$/.test(id))invalid('Enter the full order ID from your receipt.');
+    const pattern=id+'%';
+    const found=[...db.prepare('SELECT record FROM orders WHERE id LIKE ? LIMIT 2').all(pattern).map(row=>publicReceipt(JSON.parse(row.record))),
+      ...db.prepare("SELECT receipt FROM checkout_payments WHERE json_type(receipt,'$.orders')='array' AND json_extract(receipt,'$.id') LIKE ? LIMIT 2").all(pattern).map(row=>{
+        const {buyer,trackingKey,paymentMethod,orders,...shown}=JSON.parse(row.receipt);
+        return {...shown,orders:orders.map(part=>{
+          const current=db.prepare('SELECT record FROM orders WHERE id=?').get(part.id);
+          return {...(part.vendor?{vendor:part.vendor}:{}),...(part.vendorNumber?{vendorNumber:part.vendorNumber}:{}),...publicReceipt(current?JSON.parse(current.record):part)};
+        })};
+      })];
+    if(found.length!==1)invalid('I can’t find an order with that ID. Check it and try again.');
+    return privateBuyerReceipt(found[0]);
   }
   function digitalDownload(input){
     const order=JSON.parse(buyerOrder(input).record);
@@ -483,5 +559,24 @@ export function orderStore(db, vendors, getShop, clock = Date.now, lookup=offerB
     hooks.onBuyerReceived?.(row.id);
     return {receivedAt:order.receivedAt};
   }
-  return {place,quote:input=>place(input,false,'',null,true),start,active,campaignOverview,manageCampaign,campaignShop,list,bought,customers,updateFulfillment,tracking,digitalDownload,requestReturn,confirmReceived,requestSupport,supportCases,updateSupportCase,sellerSupport,acknowledgeReturn,decideReturn};
+  // What the reseller keeps from a cart after Kamso's fee, worked out per order the same way as at payment.
+  function sellerEarnings(shop,items,supplierOf){
+    const promo=shop.promotion,rate=rates(),quantity=new Map(items);
+    const offers=items.map(([id])=>lookup(id)||invalid('A product is no longer available.'));
+    return checkoutGroups(offers,promo?.product,supplierOf).reduce((sum,group)=>{
+      const [first]=group;
+      if(promo&&first.id===promo.product)
+        return sum+campaignSplit(first.smartEarn,quantity.get(first.id),promo.units,Math.min(promo.fee_percent,rate.resellerPercent)).resellerNetKobo;
+      const grossKobo=group.reduce((total,offer)=>total+(Math.max(shop.prices?.[offer.id]??0,minShopPrice(offer))-offer.supplyKobo)*quantity.get(offer.id),0);
+      return sum+grossKobo-feeKobo(grossKobo,rate.resellerPercent);
+    },0);
+  }
+  // The buyer's receipt for a payment attempt, whether it became one order or several.
+  function receiptFor(attempt){
+    const checkout=db.prepare('SELECT receipt FROM checkout_payments WHERE attempt=?').get(attempt);
+    if(checkout)return privateBuyerReceipt(JSON.parse(checkout.receipt));
+    const order=db.prepare('SELECT record FROM orders WHERE attempt=?').get(attempt);
+    return order?receipt(JSON.parse(order.record)):null;
+  }
+  return {place,receiptFor,sellerEarnings,publicOrder,quote:(input,held=null)=>place(input,false,'',held,true),start,creditListing,listingCredit,active,campaignOverview,manageCampaign,campaignShop,list,bought,customers,updateFulfillment,tracking,digitalDownload,requestReturn,confirmReceived,requestSupport,supportCases,updateSupportCase,sellerSupport,acknowledgeReturn,decideReturn};
 }

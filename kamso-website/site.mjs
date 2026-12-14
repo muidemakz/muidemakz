@@ -1,5 +1,4 @@
 import {icon} from './kamso.mjs';
-const choice=localStorage.getItem('kamso-colours');if(choice)document.documentElement.dataset.colours=choice;
 const photo=(id,more='')=>`https://images.unsplash.com/photo-${id}?w=480&h=360&fit=crop&auto=format&q=72${more}`;
 const sides=[
   ['index.html#start','<img src="assets/flask.jpg" alt="">','Resellers','Sell products you don’t stock'],
@@ -7,12 +6,15 @@ const sides=[
   ['buying.html',`<img src="${photo('1607687441809-dd332b5b9c18')}" alt="">`,'Buyers','What happens after you pay'],
   ['index.html#wallet','<span class="sum">Kamso wallet<b>₦20,000</b></span>','Your wallet','Spend what you earn']
 ];
-document.body.insertAdjacentHTML('afterbegin',`<header class="top"><a class="wordmark" href="index.html"><span class="mark">${icon('Activity')}</span>Kamso</a>
-<nav aria-label="Main"><button class="link" data-drop aria-expanded="false" aria-controls="drop">Who it’s for${icon('ChevronDown')}</button><a class="link" href="catalogue.html">Catalogue</a><a class="link" href="index.html#price">How it works</a><a class="link" href="index.html#chat">Questions</a></nav>
-<a class="link signin" href="https://muidemakz.com/kamso/" target="_top">Sign in</a><a class="btn btn-main btn-small" href="index.html?join#chat" data-join>Get early access</a><button class="menu-btn" data-drop aria-expanded="false" aria-controls="drop" aria-label="Menu">${icon('Menu')}</button>
+// On Dev the website only offers early access: testers use the app's own sign-in address. Sign in shows everywhere else.
+const onDev=location.hostname.endsWith('.up.railway.app'),signIn=cls=>onDev?'':`<a${cls?` class="${cls}"`:''} href="https://muidemakz.com/kamso/" target="_top">Sign in</a>`;
+document.body.insertAdjacentHTML('afterbegin',`<header class="top"><a class="wordmark" href="index.html"><img src="assets/kamso-logo.svg" width="125" height="32" alt="Kamso home"></a>
+<nav aria-label="Main"><button class="link" data-drop aria-expanded="false" aria-controls="drop">Who it’s for${icon('ChevronDown')}</button><a class="link" href="catalogue.html">Catalogue</a><a class="link" href="about.html">About us</a><a class="link" href="help.html">Help</a></nav>
+${signIn('link signin')}<a class="btn btn-main btn-small" href="index.html?join#chat" data-join>Get early access</a><button class="menu-btn" data-drop aria-expanded="false" aria-controls="drop" aria-label="Menu">${icon('Menu')}</button>
 <div class="drop" id="drop"><ul>${sides.map(([href,pic,name,text],i)=>`<li><a href="${href}"><span class="shot${i===3?' c-money pat pat-waves':''}">${pic}</span><span><b>${name}</b><small>${text}</small></span></a></li>`).join('')}</ul>
-<div class="phone-only"><a href="catalogue.html">Catalogue</a><a href="index.html#fees">Fees</a><a href="index.html#chat">Questions</a><a href="https://muidemakz.com/kamso/" target="_top">Sign in</a></div></div></header>`);
-document.querySelector('[data-footer]').innerHTML=`<a class="wordmark" href="index.html"><span class="mark">${icon('Activity')}</span>Kamso</a><small>© 2026 Kamso</small><nav aria-label="Footer"><a href="catalogue.html">Catalogue</a><a href="index.html#start">Resellers</a><a href="vendors.html">Vendors</a><a href="buying.html">Buyers</a><a href="index.html#fees">Fees</a><a href="index.html#chat">Questions</a></nav>`;
+<div class="phone-only"><a href="catalogue.html">Catalogue</a><a href="about.html">About us</a><a href="help.html">Help</a><a href="contact.html">Contact us</a><a href="index.html#fees">Fees</a>${signIn()}</div></div></header>`);
+document.querySelector('[data-footer]').innerHTML=`<div class="foot-top"><div class="foot-say"><a class="wordmark" href="index.html"><img src="assets/kamso-logo.svg" width="125" height="32" alt="Kamso home"></a><p>Sell more without buying more stock.</p><a class="btn btn-main" href="index.html?join#chat" data-join>Get early access</a></div>
+<nav aria-label="Footer">${[['Who it’s for',[['index.html#start','Resellers'],['vendors.html','Vendors'],['buying.html','Buyers']]],['Explore',[['catalogue.html','Catalogue'],['index.html#fees','Fees'],['index.html#wallet','Your wallet']]],['Kamso',[['about.html','About us'],['careers.html','Careers'],['contact.html','Contact us'],['help.html','Help']]]].map(([name,links])=>`<div><h2>${name}</h2><ul>${links.map(([href,text])=>`<li><a href="${href}">${text}</a></li>`).join('')}</ul></div>`).join('')}</nav></div><div class="foot-end"><small>© 2026 Kamso</small><ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refunds.html">Returns and refunds</a></li></ul></div>`;
 document.body.insertAdjacentHTML('beforeend','<div class="note" role="status"></div>');
 const top=document.querySelector('.top'),drop=document.getElementById('drop'),openers=[...document.querySelectorAll('[data-drop]')];
 function open(on){drop.classList.toggle('is-open',on);top.classList.toggle('is-open',on);openers.forEach(b=>b.setAttribute('aria-expanded',on));}
@@ -24,6 +26,9 @@ document.addEventListener('click',e=>{if(isOpen()&&(!e.target.closest('.top')||e
 top.addEventListener('focusout',e=>{if(isOpen()&&e.relatedTarget&&!top.contains(e.relatedTarget))open(false);});
 let last=scrollY;function lift(){const y=scrollY;top.classList.toggle('is-lifted',y>24);if(Math.abs(y-last)>6){top.classList.toggle('is-away',y>last&&y>140&&!isOpen());last=y;}}
 addEventListener('scroll',lift,{passive:true});lift();
+// A button that opens another page shows it's working if that page takes a moment. Coming back clears it.
+document.addEventListener('click',e=>{const b=e.target.closest('a.btn');if(!b||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||b.pathname===location.pathname)return;b.t=setTimeout(()=>{b.setAttribute('aria-busy','true');b.insertAdjacentHTML('beforeend','<span class="spin" aria-hidden="true"></span>');},250);});
+addEventListener('pageshow',()=>document.querySelectorAll('a.btn').forEach(b=>{clearTimeout(b.t);b.removeAttribute('aria-busy');b.querySelector('.spin')?.remove();}));
 // Runs once, when something comes into view.
 export const onView=(el,run)=>{const o=new IntersectionObserver(([e])=>{if(e.isIntersecting){o.disconnect();run();}},{threshold:.35});o.observe(el);};
 // One vendor's bag, offered by three sellers at their own prices.

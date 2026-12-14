@@ -1,3 +1,6 @@
+// Sellers (resellers) moving delivery along is built but switched off: marking an order delivered starts the 48 hours
+// to their own payout, so it waits until delivery can be proven. Vendors update delivery; sellers follow it.
+export const sellerStatusUpdates=false;
 export const returnLabels={
   'not-received':'Order not received',
   damaged:'Damaged item',

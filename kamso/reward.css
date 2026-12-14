@@ -6,7 +6,6 @@
 .home-prompt{display:block}.home-question .greet{display:inline-flex;align-items:center;margin-bottom:14px}
 .home-hero .mini-balance{position:relative;isolation:isolate}
 @keyframes reward-shimmer{from{opacity:0;transform:translateX(-8px)}35%{opacity:1}to{opacity:0;transform:translateX(8px)}}
-.reward-popup{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;text-align:center}.reward-popup>p{margin:0}.reward-popup>p:empty{display:none}.reward-gift{display:grid;place-items:center;width:68px;height:68px;border-radius:22px;background:var(--tint);color:var(--action)}.reward-gift svg{width:34px;height:34px}
 .reward-sound{display:flex;align-items:center;gap:8px;min-height:44px;background:transparent;color:var(--muted);font-size:12px;border:0}.reward-sound svg{width:16px;height:16px}.reward-sound[aria-pressed=false]{opacity:.7}
 .reward-notice{font-size:11px;line-height:1.5;color:var(--success);text-align:center;padding:0 12px}.reward-notice:empty{display:none}.reward-notice>strong,.reward-notice>span{display:block}
 @media(max-height:720px){.reward-hint{font-size:10px;margin:0 0 10px}.home-question{font-size:20px}.home-question .name-tag{font-size:23px}}
@@ -15,34 +14,8 @@
 .reward-name-wrap{transition:--reward-progress 220ms ease-out}
 .reward-glow{transform:scale(calc(1 + var(--reward-progress)*.1))}
 @media(prefers-reduced-motion:reduce){.reward-name-wrap{transition:none}}
-/* Returning reward state. Reuses sheet, button, icon and existing theme tokens. */
-:root{--reward-return-number-size:36px;--reward-return-amount-size:24px;--reward-return-panel:var(--tint);--reward-return-ink:var(--ink);--reward-return-radius:var(--radius)}
 .overlay>.sheet.sheet-still{animation:none}
-.reward-return{display:flex;flex-direction:column;align-items:stretch;gap:var(--s4);padding:var(--s1) 0}
-.reward-return-summary{display:flex;align-items:center;justify-content:center;gap:var(--s3)}
-.reward-gift--compact{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:var(--reward-return-panel);color:var(--action)}
-.reward-gift--compact svg{width:24px;height:24px}
-.reward-return-summary p{font-size:12px;line-height:1.5;margin:0;color:var(--muted)}
-.reward-return-summary strong{display:block;font-size:var(--reward-return-amount-size);line-height:1.4;letter-spacing:-.6px;color:var(--reward-return-ink)}
-.reward-countdown-panel{padding:var(--s5) var(--s4);border:1px solid var(--line);border-radius:var(--reward-return-radius);background:var(--reward-return-panel);text-align:center}
-.reward-countdown-panel>p{font-size:12px;line-height:1.5;margin:0 0 var(--s3);color:var(--muted)}
-.reward-countdown{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:var(--s2);align-items:start;color:var(--reward-return-ink);font-variant-numeric:tabular-nums}
-.reward-time-unit{min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--s1)}
-.reward-time-unit strong{font-size:var(--reward-return-number-size);line-height:1.15;font-weight:750;letter-spacing:-1px}
-.reward-time-unit>span{font-size:12px;line-height:1.5;color:var(--muted)}
-.reward-time-colon{font-size:24px;line-height:1.5;color:var(--muted)}
-.reward-reset-time{display:flex;align-items:center;justify-content:center;gap:var(--s2);margin-top:var(--s4);font-size:12px;line-height:1.5;color:var(--muted)}
-.reward-reset-time svg{width:14px;height:14px;flex-shrink:0}
-.reward-return-copy{font-size:16px;line-height:1.5;text-align:center;margin:0 auto;max-width:27ch;color:var(--muted)}
-.reward-reminder-feedback{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s4);border-radius:var(--reward-return-radius);color:var(--success);background:var(--success-bg);animation:reward-reminder-in var(--motion-feedback) var(--ease-out) both}
-.reward-reminder-feedback>span{display:flex;padding-top:2px}.reward-reminder-feedback svg{width:20px;height:20px;flex-shrink:0}
-.reward-reminder-feedback strong{display:block;font-size:16px;line-height:1.5;font-weight:700}.reward-reminder-feedback p{font-size:16px;line-height:1.5;margin:var(--s1) 0 0}
-.reward-ready-note{display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:var(--s5);text-align:center;border-radius:var(--reward-return-radius);background:var(--success-bg);color:var(--success)}
-.reward-ready-note>span svg{width:28px;height:28px}.reward-ready-note strong{font-size:20px;line-height:1.4}.reward-ready-note p{font-size:16px;line-height:1.5;margin:0}
 .notification-button{position:relative}.notification-count{position:absolute;right:-1px;top:-1px;display:grid;place-items:center;min-width:16px;height:16px;border-radius:99px;padding:0 3px;background:var(--action);color:var(--on-action);font-size:10px;font-weight:700;border:1px solid var(--surface)}
-@keyframes reward-reminder-in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:359px){.reward-return{--reward-return-number-size:32px}.reward-countdown-panel{padding:var(--s4) var(--s3)}}
-@media(prefers-reduced-motion:reduce){.reward-reminder-feedback{animation:none}}
 .home-question:has(.reward-discovery){padding-top:92px}
 /* While the pointer is up, it carries the progress message; the percentage stays for screen readers. */
 .home-question:has(.reward-discovery) .reward-hint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
@@ -50,6 +23,13 @@
 .reward-discovery{position:absolute;right:max(-89px,calc((100% + 36px - 100vw)/2 + 8px));bottom:calc(100% + 6px);display:flex;flex-direction:column;align-items:flex-start;font-family:Caveat,cursive;font-size:21px;font-weight:700;line-height:1;color:var(--ink);pointer-events:none;animation:reward-discover 15s ease-in-out infinite}
 .reward-discovery.is-active{animation:none}
 .reward-discovery-text{display:flex;flex-direction:column;align-items:center;margin-left:18px;white-space:nowrap}
+/* How far along the tapping is, beside the words. Only while tapping. */
+.reward-percent{position:absolute;right:calc(100% - 4px);top:20px;transform-origin:100% 60%;transform:translateY(-50%) rotate(-6deg) scale(.5);opacity:0;font-size:44px;font-weight:700;line-height:1;letter-spacing:-1px;white-space:nowrap;color:var(--action);transition:opacity .16s ease-out,transform .22s var(--motion-spring)}
+.reward-discovery.is-active .reward-percent{opacity:1;transform:translateY(-50%) rotate(-6deg) scale(calc(.85 + var(--reward-progress)*.5))}
+.reward-percent b{display:inline-block;font-weight:inherit}
+.reward-spark{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:2px;background:var(--c);pointer-events:none}
+.reward-spark:nth-child(odd){border-radius:50%}
+@media(prefers-reduced-motion:reduce){.reward-percent{transition:none}}
 .reward-arrow{width:34px;height:34px;margin:2px 0 0 4px;fill:none;stroke:var(--action);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;animation:reward-point .85s ease-in-out infinite alternate}
 @keyframes reward-point{from{transform:translate(5px,-5px)}to{transform:translate(-4px,4px)}}
 @media(max-width:359px){.reward-discovery{font-size:19px}}
@@ -58,5 +38,46 @@
 @media(prefers-reduced-motion:reduce){.reward-discovery{animation-name:reward-discover-still}}
 @keyframes reward-discover-still{0%,19%{opacity:1}20%,99%{opacity:0}100%{opacity:1}}
 @font-face{font-family:Caveat;src:url('./assets/Caveat.ttf') format('truetype');font-weight:400 700;font-display:swap}
-/* Daily credit pop-up: sized to its content, not to a full-height celebration. */
-.overlay .sheet:has(.reward-popup){min-height:0}.overlay .sheet:has(.reward-popup) .sheet-body{justify-content:flex-start}.reward-popup{padding:8px 0 4px}
+/* Daily credits sheet: one panel, the week, one quiet line. */
+.overlay .sheet:has(.reward-sheet){min-height:0}
+.reward-sheet{display:grid;gap:var(--s5)}
+.reward-sheet h3,.reward-sheet p{margin:0}
+.reward-hero{position:relative;overflow:hidden;display:grid;justify-items:center;gap:var(--s1);padding:var(--s5) var(--s4) var(--s6);border-radius:20px;background:radial-gradient(70% 80% at 50% 0%,color-mix(in srgb,#a78bfa 26%,transparent),transparent 75%),var(--tint);text-align:center}
+.reward-hero>:not(.confetti){position:relative;z-index:1}
+.reward-hero .i3d{margin-bottom:var(--s1)}
+.reward-hero h3{font-size:26px;line-height:1.2;font-weight:750;letter-spacing:-.8px;color:var(--ink);font-variant-numeric:tabular-nums}
+.reward-hero p{max-width:30ch;font-size:14px;line-height:1.5;color:var(--muted)}
+.reward-week header{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:26px;margin-bottom:var(--s3)}
+.reward-week h3{font-size:16px;line-height:1.4;font-weight:700;letter-spacing:-.2px}
+.reward-streak{padding:3px 10px;border-radius:99px;background:var(--tint);color:var(--action);font-size:12px;line-height:1.6;font-weight:650;font-variant-numeric:tabular-nums}
+.reward-week ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:0;padding:0;list-style:none}
+.reward-week li{display:grid;justify-items:center;gap:6px;padding:6px 0 7px;border-radius:14px}
+.reward-week li[aria-current]{background:var(--tint)}
+.reward-day-name{font-size:12px;line-height:1.4;color:var(--muted)}
+.reward-week li[aria-current] .reward-day-name{font-weight:700;color:var(--action)}
+.reward-day-art{display:grid;place-items:center;width:min(34px,100%);aspect-ratio:1;border-radius:50%;background:var(--soft);color:var(--muted)}
+.reward-day-art b{font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+.reward-day-art svg{width:16px;height:16px}
+[data-status=claimed]>.reward-day-art{background:none}
+[data-status=claimed]>.reward-day-art svg{width:100%;height:100%;stroke:none}
+[data-status=waiting]>.reward-day-art{background:var(--action);color:var(--on-action)}
+[data-status=today]>.reward-day-art{background:var(--surface);color:var(--action);box-shadow:inset 0 0 0 1.5px var(--action)}
+[data-status=missed]>.reward-day-art{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+[data-status=none]>.reward-day-art{background:none;opacity:.6}
+.reward-week-summary{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+.reward-sheet .reward-week-summary{margin-top:var(--s3)}
+.reward-week-summary span{display:inline-flex;align-items:center;gap:6px}
+.reward-week-summary span::before{content:'';width:8px;height:8px;border-radius:50%;background:#f0a91b}
+.reward-week-summary [data-status=waiting]::before{background:var(--action)}
+.reward-week-summary [data-status=missed]::before{background:none;box-shadow:inset 0 0 0 1.5px var(--field-border)}
+.reward-note{display:flex;align-items:flex-start;gap:var(--s2);font-size:13px;line-height:1.5;color:var(--muted)}
+.reward-note svg{width:16px;height:16px;margin-top:2px}
+.reward-note strong{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.reward-sheet .field-error:empty{display:none}
+/* Claiming redraws the sheet in place: the coins drop in and each claimed day turns over, in order. */
+.overlay-still .reward-hero.is-claimed .i3d .a{animation:var(--a) .7s cubic-bezier(.2,.8,.25,1.15) var(--d,0s) both}
+.reward-hero.is-claimed h3{animation:reward-count .45s cubic-bezier(.2,.8,.25,1.15) .2s both}
+.reward-week .is-new .reward-day-art{animation:reward-turn .5s cubic-bezier(.2,.8,.25,1.15) calc(.3s + var(--i)*.12s) both}
+@keyframes reward-count{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes reward-turn{from{opacity:0;transform:rotateY(-110deg) scale(.7)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.overlay-still .reward-hero.is-claimed .i3d .a,.reward-hero.is-claimed h3,.reward-week .is-new .reward-day-art{animation:none}}

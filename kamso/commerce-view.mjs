@@ -1,6 +1,7 @@
 import {deliveryCoverage} from './delivery-quote.mjs';
 import {escapeHTML as esc} from './ui-components.mjs';
 import {currency} from './shop-pricing.mjs';
+import {standIn} from './stand-ins.mjs';
 
 export const walletViews = ['wallet','shop','orders','transactions'];
 
@@ -36,7 +37,7 @@ export function walletDock(current, Icon, showHint=false) {
   return `<div class="wallet-dock"><nav class="wallet-destinations" aria-label="Wallet navigation">${tabs}</nav>${showHint?walletGestureTooltip():''}<button type="button" class="kamso-dock-button conversation-cta" data-action="wallet-voice" aria-label="Start voice with Kamso" aria-keyshortcuts="ArrowUp" ${showHint?'aria-describedby="wallet-gesture-hint"':''} title="Tap for voice. Swipe up or press Up Arrow for Chat Home." aria-haspopup="dialog">${Icon('Activity')}</button></div>`;
 }
 
-export const offerArt=(offer,size=640)=>offer.photo?`<img src="${esc(offer.photo)}" alt="" width="${size}" height="${size}" loading="lazy">`:offer.version?`<span class="offer-file-art" aria-hidden="true"><span>${esc(offer.format||'Product')}</span></span>`:`<img src="./assets/products/${esc(offer.id)}.jpg" alt="" width="${size}" height="${size}" loading="lazy">`;
+export const offerArt=(offer,size=640)=>offer.photo?`<img src="${esc(offer.photo)}" alt="" width="${size}" height="${size}" loading="lazy">`:offer.version?standIn(offer,size):`<img src="./assets/products/${esc(offer.id)}.jpg" alt="" width="${size}" height="${size}" loading="lazy">`;
 
 export function productTile(offer, {priceKobo, originalPriceKobo, priceLabel='', action, actionLabel, profitSharing=false, purchaseControls=null,detailsAction=null}) {
   const discount=originalPriceKobo>priceKobo?Math.floor(100*(originalPriceKobo-priceKobo)/originalPriceKobo):0;

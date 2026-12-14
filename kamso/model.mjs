@@ -1,5 +1,7 @@
 import {recipientNamesDiffer} from './scan-transfer.mjs';
 import {demoContacts} from './recipient-data.mjs';
+import {orderIdIn} from './order-chat-model.mjs';
+import {closestHelp} from './chat-suggestions.mjs';
 import {dataPlans,electricityLookup,sampleElectricityId} from './bills-catalogue.mjs';
 
 // All account data, prices and minimums in this module are prototype fixtures.
@@ -144,7 +146,7 @@ export function syncEditedOrderLink(state,id,products,selected){
     for(const message of chat.messages){
       const link=message.orderLink;
       if(link?.created?.id===id){
-        link.items=products.map(({id,title,priceKobo})=>({id,title,priceKobo}));
+        link.items=products.map(({id,title,priceKobo,kind})=>({id,title,priceKobo,kind}));
         link.selected=selected;
       }
     }
@@ -211,7 +213,7 @@ export function reply(state,text,contacts=demoContacts,focusedId){const s=copy(s
    if(/\b(?:add|verify|confirm|change|update|set\s*up)\b[^.!?]{0,40}\bemail\b|\bemail\b[^.!?]{0,40}\b(?:add|verify|confirm|change|update|set\s*up)\b/i.test(q))return addEmailRequest(s);
   const chosenPlan=active?.status==='draft'&&CATALOG[active.kind]?.find(plan=>(plan.provider||'MTN')===active.provider&&q===(plan.name+' · ₦'+money(plan.amount*100)).toLowerCase());
   if(chosenPlan){const next=updateTask(s,active.id,{bundle:chosenPlan.id});message(next,'assistant','text',chosenPlan.name+' selected. Check the details before reviewing.',{taskId:active.id});addTaskMessage(next,findTask(next,active.id));return next;}
-  if(/^(?:#)?(?:sample\d{3}|[a-f0-9-]{8,36})$/i.test(q)&&c.messages.some(m=>m.kind==='order-picker')||/\b(?:view|find|open|track|show)\s+(?:me\s+)?(?:my\s+|the\s+|an?\s+|this\s+)?order(?!s i (?:bought|placed)\b|\s+links?\b)\b/i.test(q)){
+  if(orderIdIn(q)||/\bwhere(?:['’]?s| is)\b.*\border\b|\border status\b|\b(?:status of|check(?: on)?)\s+(?:my\s+|the\s+|an?\s+|this\s+)?order\b(?!\s+links?\b)/.test(q)||/^(?:#)?(?:sample\d{3}|[a-f0-9-]{8,36})$/i.test(q)&&c.messages.some(m=>m.kind==='order-picker')||/\b(?:view|find|open|track|show)\s+(?:me\s+)?(?:my\s+|the\s+|an?\s+|this\s+)?order(?!s i (?:bought|placed)\b|\s+links?\b)\b/i.test(q)){
     const reference=q.match(/(?:^|[\s#])(sample\d{3}|[a-f0-9-]{8,36})(?![a-z0-9-])/i)?.[1];
     message(s,'assistant','order-picker',reference?'I’ll look up that order.':'Which order would you like to see? Enter its order ID or choose from your orders.',{reference});return s;
   }
@@ -242,10 +244,12 @@ export function reply(state,text,contacts=demoContacts,focusedId){const s=copy(s
   if(/\b(?:get help (?:with|for) (?:my |this )?order|download (?:my |this )?(?:purchase|order))\b/i.test(q)){
     message(s,'assistant','buyer-purchases','Choose a purchase to see its available support and download options.',{purchaseIntent:/\bhelp\b/.test(q)?'support':'download'});return s;
   }
+  const joining=q.match(/\b(?:become|be|join as|sign up as|register as)\b.*\b(reseller|vendor)\b/);
+  if(joining){message(s,'assistant','role-entry','',{role:joining[1]});return s;}
   const sellerAction=
     /\b(?:add|create|start|make)\b.*\b(?:listing|(?:physical|digital) product)\b/.test(q)?'listing':
     /\b(?:share|copy|get)\b.*\b(?:store(?:front)? link|shop link|my shop|my store)\b/.test(q)?'share':
-    /\b(?:manage|show|open|view|find|check|track|share|copy)\b.*\b(?:order|payment) links?\b/.test(q)?'links':
+    /\b(?:manage|show|open|view|find|check|track|share|copy)\b.*\b(?:(?:order|payment) links?|created orders?)\b/.test(q)?'links':
     /\bswitch\b.*\b(?:role|reseller|vendor)\b/.test(q)?'role':
     /\b(?:start|create|set up|run)\b.*\bsmart\s*earn\b/.test(q)?'smart-start':
     /\bsmart\s*earn\b/.test(q)&&/\b(?:manage|show|open|view|check|pause|resume|cancel|share|campaign)\b/.test(q)?'smart':
@@ -253,7 +257,7 @@ export function reply(state,text,contacts=demoContacts,focusedId){const s=copy(s
   if(sellerAction){
     message(s,'assistant','seller-action','Use the action in chat to continue.',{action:sellerAction});return s;
   }
-  if(/\b(?:show|find|browse|open)\b.*\b(?:catalogue|products? (?:i can resell|with profit sharing)|profit sharing products?)\b/i.test(q)){
+  if(/\b(?:show|find|browse|open)\b.*\b(?:catalog(?:ue)?|products? (?:i can resell|with profit sharing)|profit sharing products?)\b/i.test(q)){
     const destination=/\bprofit sharing\b/i.test(q)?'profit':'catalogue';
     message(s,'assistant','shop-navigation',destination==='profit'?'Open Catalogue to see current profit sharing offers.':'Open Catalogue to search and review available offers.',{destination});return s;
   }
@@ -336,7 +340,10 @@ export function reply(state,text,contacts=demoContacts,focusedId){const s=copy(s
     }
     if(Object.keys(fields).length){const next=updateTask(s,active.id,fields);Object.assign(active,findTask(next,active.id));message(s,'assistant','text','Updated. You can edit the remaining fields in the purchase card, then review the total.');addTaskMessage(s,active);return s;}
   }
-  message(s,'assistant','text',/^(hi|hello|hey)/.test(q)?'Hello. What would you like help with?':/thank/.test(q)?'You’re welcome. Anything else you need?':'This prototype uses scripted replies. I can help with demo purchases, balances and statements.');return s;
+  if(/^(?:hi|hello|hey)\b/.test(q)){message(s,'assistant','text','Hello. What would you like help with?');return s;}
+  if(/\bthank/.test(q)){message(s,'assistant','text','You’re welcome. Anything else you need?');return s;}
+  const closest=closestHelp(text);
+  message(s,'assistant','service-alternatives',closest.text,{alternatives:closest.alternatives,...(closest.lockedText?{lockedText:closest.lockedText}:{}),...(closest.offerRole?{offerRole:true}:{})});return s;
 }
 export function updateTask(state,id,fields){const s=copy(state),task=findTask(s,id);if(!task||['processing','uncertain','paid','skipped','failed','cancelled'].includes(task.status))return s;Object.assign(task,fields,{status:'draft',quote:null,errors:{}});if(fields.bank!==undefined||fields.accountNumber!==undefined||fields.scannedName!==undefined){task.scanMismatchDismissed=false;task.accountStatus='unverified';task.accountName='';task.accountError='';}if(fields.phone!==undefined){if(fields.recipientName===undefined)task.recipientName='';task.forWho=fields.forWho||(task.kind==='request'||task.forWho==='other'?'other':fields.phone===RULES.phone?'me':'other');task.phoneStatus='unverified';task.phoneName='';task.phoneError='';}if(fields.meter!==undefined||fields.electricityType!==undefined||(task.kind==='electricity'&&fields.provider!==undefined)){task.meterStatus='unverified';task.meterName='';task.meterError='';}if(fields.forWho==='me')task.phone=RULES.phone;if(!task.provider&&(fields.phone!==undefined||fields.forWho==='me'))task.provider=suggestedMobileNetwork(task.kind,task.phone);if(fields.forWho==='other'&&!fields.phone)task.phone='';if(CATALOG[task.kind]&&fields.provider!==undefined&&fields.bundle===undefined&&task.bundle&&(CATALOG[task.kind].find(b=>b.id===task.bundle)?.provider||'MTN')!==task.provider){task.bundle='';task.amount='';}if(fields.bundle){const b=CATALOG[task.kind]?.find(b=>b.id===fields.bundle);if(b){task.amount=String(b.amount);task.provider=b.provider||'MTN';}}return s;}
 export function validate(s,task){const errors={},amount=Number(task.amount),min=RULES.minimum[task.kind];

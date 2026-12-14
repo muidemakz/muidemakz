@@ -4,12 +4,14 @@ import {escapeHTML as esc,pageHeader,pillTabs,resultCount,emptyState,commerceSea
 import {earnPeriodStart,vendorActivityPeriods} from './earn.mjs?v=chat-activity-1';
 import {day} from './model.mjs';
 import {currency} from './shop-pricing.mjs';
+import {standIn} from './stand-ins.mjs';
+import {listingBadges,listingChecks} from './vendor-model.mjs';
 import {orderStatusBadge,orderTime} from './order-view.mjs';
 import {orderStatus,returnLabels,vendorProceeds} from './order-status.mjs';
 
 export const vendorInventoryTypes=[['all','All types'],['physical','Physical'],['digital','Digital']];
 export const vendorProductTabs=[['listings','Your listings'],['resold','Resold products']];
-export const vendorShopTabs=[['inventory','Inventory'],['combined','My Shop'],['sales','Sales'],['smart','Smart Earn'],['links','Order links'],['customers','Customers'],['returns','Returns']];
+export const vendorShopTabs=[['inventory','Inventory'],['combined','My Shop'],['sales','Sales'],['smart','Smart Earn'],['links','Created orders'],['customers','Customers'],['returns','Returns']];
 
 export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,orders,status,draft,roleControl,profileControl='',resellerOffers=null,productTab='listings',query='',type='all',dates={period:'all',start:'',end:''},canConnect=false,linksContent='',customerContent=''},{Icon,IB,Button}){
   const title=pageHeader({title:'Shop',primary:true,className:'commerce-heading',
@@ -58,7 +60,7 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
     const own=listings.filter(item=>item.publication&&matches(item.title,item.variant));
     const resale=(resellerOffers||[]).filter(item=>matches(item.title,item.variant,item.category));
     const combinedSection=(title,items,row)=>`<section class="vendor-shop-section"><header><h2>${title}</h2><p>${resultCount(items.length,'product')}</p></header>${items.length?`<div class="vendor-shop-list">${items.map(row).join('')}</div>`:empty(search?'No matching products':'No products yet',search?'Try another search.':title==='Your listings'?'Published products appear here.':'Products added from Catalogue appear here.','ShoppingBag')}</section>`;
-    const combinedRow=(item,action,price,photo)=>`<button type="button" class="vendor-shop-row" data-action="${action}:${esc(item.id)}"><span class="seller-photo-thumb">${photo?`<img src="${esc(photo)}" alt="">`:Icon(item.kind==='digital'?'FileText':'Image')}</span><span class="vendor-shop-row-copy"><strong>${esc(item.title)}</strong><small>${esc(item.variant||item.category||'')}</small></span><span class="vendor-shop-row-value">${currency(price)}</span>${Icon('ChevronRight')}</button>`;
+    const combinedRow=(item,action,price,photo)=>`<button type="button" class="vendor-shop-row" data-action="${action}:${esc(item.id)}"><span class="seller-photo-thumb">${photo?`<img src="${esc(photo)}" alt="">`:standIn(item,46)}</span><span class="vendor-shop-row-copy"><strong>${esc(item.title)}</strong><small>${esc(item.variant||item.category||'')}</small></span><span class="vendor-shop-row-value">${currency(price)}</span>${Icon('ChevronRight')}</button>`;
     content=productTab==='resold'
       ?combinedSection('Resold products',resale,item=>combinedRow(item,'earn-item',item.shopPrice,item.photo))
       :combinedSection('Your listings',own,item=>combinedRow(item,'vendor-shop-listing',Number(item.price),item.photo));
@@ -67,13 +69,13 @@ export function vendorShopPage({unverified=false,setupBanner='',vendor,tab,order
       <header><div><h2>Listings</h2><p>${resultCount(filterListings.length,'listing')}</p></div>
         ${Button('Add listing','earn-vendor-listing','primary','Plus')}</header>
       ${filterListings.length?`<div class="vendor-shop-list">${filterListings.map(item=>`<button type="button" class="vendor-shop-row" data-action="vendor-shop-listing:${esc(item.id)}">
-        <span class="seller-photo-thumb">${item.photo?`<img src="${esc(item.photo)}" alt="">`:Icon(item.kind==='digital'?'FileText':'Image')}</span>
+        <span class="seller-photo-thumb">${item.photo?`<img src="${esc(item.photo)}" alt="">`:standIn(item,46)}</span>
         <span class="vendor-shop-row-copy"><strong>${esc(item.title)}</strong><small>${esc(item.variant)} · ${item.kind==='digital'?'Digital download':item.stock===''?'Stock not tracked':resultCount(Number(item.stock)||0,'unit')+' in stock'}</small>
-        <span class="order-state" data-status="${item.publication?'delivered':'unpublished'}">${item.publication?'Published':'Unpublished'}</span>
+        ${listingBadges(item).map(([label,status])=>`<span class="order-state" data-status="${status}">${label}</span>`).join(' ')}
         ${item.profitSharing==='on'?'<span class="order-state">Smart Earn enabled</span>':''}</span>
         <span class="vendor-shop-row-value">${currency(Number(item.price))}</span>${Icon('ChevronRight')}
       </button>`).join('')}</div>`:listings.length?empty('No matching listings','Try another search or product type.','Search'):empty('No listings yet','Add your first physical or digital product.','ShoppingBag','shopfront')}
-      <p class="small muted">Publish saved listings to make them available to resellers in Catalogue.</p>
+      <p class="small muted">${listingChecks.on?'Send a saved listing for review. Once it’s approved, resellers see it in Catalogue.':'Publish saved listings to make them available to resellers in Catalogue.'}</p>
     </section>`;
   }else if(status!=='ready'){
     content=status==='error'?empty('Could not load shop activity','Try refreshing your orders.','CircleAlert')+Button('Retry','vendor-shop-refresh','quiet'):

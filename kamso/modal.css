@@ -62,7 +62,7 @@
 .sheet[data-sheet-surface="inset"] .receipt-summary .sheet-product{font-size:32px;line-height:1.2;letter-spacing:-1px;margin:0}
 .sheet[data-sheet-surface="inset"] .receipt-summary>p{font-size:15px;margin:0}
 [data-theme="dark"] .sheet[data-sheet-surface="inset"]{box-shadow:0 24px 64px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
-.document-share-preview{display:flex;justify-content:center;align-items:center;padding:12px 0 0;min-height:190px}.document-share-preview>svg{display:block;width:190px;height:auto;max-height:300px;max-width:100%;filter:drop-shadow(0 8px 14px rgba(32,16,55,.12))}.document-share-caption{text-align:center;color:var(--muted);font-size:12px}.share-apps-note{text-align:center;font-size:11px;line-height:1.5}.share-file-loading,.share-feedback{font-size:12px;text-align:center;color:var(--muted);line-height:1.5}.share-feedback{color:var(--success)}
+.document-share-preview{display:flex;justify-content:center;align-items:center;padding:12px 0 0;min-height:190px}.document-share-preview>svg{display:block;width:190px;height:auto;max-height:300px;max-width:100%;filter:drop-shadow(0 8px 14px rgba(11,4,20,.12))}.document-share-caption{text-align:center;color:var(--muted);font-size:12px}.share-apps-note{text-align:center;font-size:11px;line-height:1.5}.share-file-loading,.share-feedback{font-size:12px;text-align:center;color:var(--muted);line-height:1.5}.share-feedback{color:var(--success)}
 .sheet .share-format-options,.sheet .attach-options{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 /* Inset sheets enter from below the viewport, not from a short offset. */
 @keyframes kamso-sheet-enter{from{transform:translateY(calc(100% + 32px));opacity:.7}to{transform:translateY(0);opacity:1}}

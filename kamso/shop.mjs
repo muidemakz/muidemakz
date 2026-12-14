@@ -13,6 +13,7 @@ import {offers, currency,setPublishedOffers} from './shop-pricing.mjs';
 import {commerceFilter,commerceSearch,optionRows,quantityStepper,resultCount,emptyState,payCard,escapeHTML as esc} from './ui-components.mjs';
 import {productTile,offerArt} from './commerce-view.mjs';
 import {renderIcon} from './icon-view.mjs';
+import {paidOrderUpdate} from './order-chat-model.mjs';
 import {buyerOrderDetails,buyerPaidTotal,orderTime,trackingTimeline} from './order-view.mjs';
 import {returnLabels} from './order-status.mjs';
 import {applyStorefrontTheme,storefrontName} from './storefront-brand.mjs';
@@ -42,20 +43,15 @@ const digitalOnly=items=>items.length>0&&items.every(item=>item.kind==='digital'
 const bag=renderIcon('ShoppingBag');
 const button = (label,action,primary=false) => '<button class="button ' + (primary?'neutral':'quiet') + '" data-action="' + action + '">' + esc(label) + '</button>';
 const fact = (label,value) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
-// Paystack takes its percentage from the amount charged, including the fee it passes to the buyer.
-function checkoutFee(amount){
-  if(shop.paymentMode!=='paystack-test')return 0;
-  const kobo=Math.round(amount*100),fixedFee=kobo>=250000?10000:0;
-  return Math.min(200000,Math.ceil((kobo*15+fixedFee*1000)/985))/100;
-}
+// Buyers pay no fee on top: Monnify's fee is Kamso's cost.
+const checkoutFee=()=>0;
 function orderPayCard(subtotal,delivery,count,digital){
   const goods=subtotal,carriage=digital?0:delivery,fee=checkoutFee(goods+carriage);
   return payCard({total:currency(goods+carriage+fee),rows:[['Order amount ('+count+(count===1?' item)':' items)'),currency(goods)],
     ...(digital?[]:[['Delivery',currency(carriage)]]),['Fees',currency(fee)]]});
 }
-const paymentFeeNote='Paystack confirms the final amount before you pay. Test mode, so no real money moves.';
 const monnifyNote='You’ll pay by card or bank transfer on Monnify’s secure page. Test mode, so no real money moves.';
-const hostedCheckout=()=>['paystack-test','monnify-test'].includes(shop.paymentMode);
+const hostedCheckout=()=>shop.paymentMode==='monnify-test';
 const cartLimit=99;
 let saved = {};
 try { saved = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
@@ -239,9 +235,9 @@ function finishHostedPayment(result){
   for(const name of ['payment','reference','trxref'])query.delete(name);
   history.replaceState(null,'','?'+query);
 }
-function openPaystack(url){
+function openHostedCheckout(url){
   const destination=new URL(url);
-  if(!['https://checkout.paystack.com','https://sandbox.sdk.monnify.com'].includes(destination.origin)||destination.username||destination.password)throw Error();
+  if(destination.origin!=='https://sandbox.sdk.monnify.com'||destination.username||destination.password)throw Error();
   location.assign(destination.href);
 }
 async function checkHostedPayment(){
@@ -388,6 +384,12 @@ async function fetchBuyerTracking(order){
     body:JSON.stringify({action:'track',id:order.id,key:order.trackingKey})});
   if(!response.ok)throw Error('Status unavailable');
   return response.json();
+}
+// Where the order is now, in words, for the chat.
+async function orderUpdate(order){
+  try{
+    return paidOrderUpdate(await Promise.all((order.orders||[order]).map(async part=>({...part,...await fetchBuyerTracking(part)}))));
+  }catch{return 'I couldn’t check your order just now. Try again in a moment.';}
 }
 const digitalParts=order=>(order.orders||[order]).filter(part=>part.digital);
 function digitalDeliveryContent(order){
@@ -568,9 +570,10 @@ async function shareBuyerReceipt(control){
   }
 }
 const joinBanner='<aside class="buyer-join"><span class="order-status-icon">'+renderIcon('ReceiptText')+'</span><div><strong>Track this order on Kamso</strong><p>Keep your receipt, follow this order and shop again faster next time.</p><a class="button quiet" href="./index.html">Get started</a></div></aside>';
+let linkedUpdate='';
 function paymentFollowup(){
-  const thankYou=paymentFollowupStage>=1?'<div class="message assistant"><div class="bubble"><p>Thank you for your order.</p>'+
-    (shopUnavailable?'':'<div class="buyer-order-actions">'+button('Continue shopping','catalogue')+'</div>')+'</div></div>':'';
+  const thankYou=paymentFollowupStage>=1?'<div class="message assistant"><div class="bubble"><p>'+esc(linkedUpdate||'Thank you for your order.')+'</p>'+
+    (linkedUpdate?'<div class="buyer-order-actions">'+button('Track order','tracking',true)+'</div>':shopUnavailable?'':'<div class="buyer-order-actions">'+button('Continue shopping','catalogue')+'</div>')+'</div></div>':'';
   return thankYou+(paymentFollowupStage>=3?'<div class="message assistant">'+joinBanner+'</div>':buyerReplyPending?'':chatTyping());
 }
 function stagePaymentFollowup(orderId){
@@ -684,8 +687,10 @@ root.addEventListener('submit',event=>{
   }else if(paid&&/\b(help|support|problem|issue|return|refund)\b/i.test(question)){
     reply={answer:paid.orders?'Choose the delivery group you need help with.':'I can open support for this order.',
       action:paid.orders?'tracking':'buyer-order-support',label:paid.orders?'Track order':'Get order help'};
-  }else if(paid&&/\b(track|delivery|shipping|return|download)\b/i.test(question)){
-    reply={answer:'Track your order for payment, delivery and support updates.',action:'tracking',label:'Track order'};
+  }else if(paid&&/\bdownload\b/i.test(question)&&digitalParts(paid).length){
+    reply={answer:'Your download is with your order details.',action:'buyer-receipt',label:'View order'};
+  }else if(paid&&/\b(where|when|status|track\w*|deliver\w*|shipping|shipped|sent|arriv\w*|return|download)\b/i.test(question)){
+    reply={update:orderUpdate(paid),action:'tracking',label:'Track order'};
   }else if(/\b(deliver\w*|shipping|address|location)\b/i.test(question)){
     reply=!items.length?{answer:emptyCartMessage}:digitalOnly(items)?
       {answer:'These products are delivered digitally. You can track delivery after checkout.',action:'buyer-chat-cart',label:'Review cart'}:
@@ -705,7 +710,8 @@ root.addEventListener('submit',event=>{
   const message={question,photo:buyerPhoto};
   buyerMessages.push(message);showResumedCart=false;
   buyerDraft='';buyerPhoto='';buyerReplyPending=true;render();
-  setTimeout(()=>{
+  setTimeout(async ()=>{
+    if(reply.update){const {update,...rest}=reply;reply={...rest,answer:await update};}
     Object.assign(message,reply);buyerReplyPending=false;persist();render();
     if(voiceState.active&&voiceState.mode==='conversation')buyerVoice.reply(reply.answer);
     else if(chatSearch===null)root.querySelector('#message')?.focus({preventScroll:true});
@@ -914,7 +920,7 @@ function render({scroll=true}={}) {
       (building?button('Create link','create-order-link',true):refreshing?button('Refresh prices','refresh-prices',true):button('Checkout','buyer-checkout',true)):'<div class="cart-empty">'+icon3d('cart',{size:'md'})+'<p>Your cart is empty.</p></div>')+button('Continue shopping','catalogue');
   } else if(screen==='address'){
     body=(digital?'<h2>Contact details</h2>':'<h2>Delivery details</h2>')+'<label>Full name (optional)<input maxlength="80" id="buyer-name" value="'+esc(buyerName)+'" placeholder="e.g. Ada Okafor"></label>'+
-      '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>'+ (shop.paymentMode==='paystack-test'||items.some(item=>item.kind==='digital')?'Email address':'Email (optional)') +'<input type="email" '+(shop.paymentMode==='paystack-test'||items.some(item=>item.kind==='digital')?'required ':'')+' autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label>'+
+      '<label>Phone number<input type="tel" autocomplete="tel" maxlength="24" id="buyer-phone" '+checkoutFieldState('buyer-phone')+' value="'+esc(buyerPhone)+'">'+checkoutFieldError('buyer-phone')+'</label><label>'+ (hostedCheckout()||items.some(item=>item.kind==='digital')?'Email address':'Email (optional)') +'<input type="email" '+(hostedCheckout()||items.some(item=>item.kind==='digital')?'required ':'')+' autocomplete="email" maxlength="120" id="buyer-email" '+checkoutFieldState('buyer-email')+' value="'+esc(buyerEmail)+'">'+checkoutFieldError('buyer-email')+'</label>'+
       (digital?'':'<div class="store-delivery-field"><span>Delivery location</span>'+locationTrigger(deliveryLocation?[deliveryArea,deliveryState].filter(Boolean).join(', '):'Choose delivery location')+'</div>'+checkoutFieldError('delivery-location'))+
       (digital?'':'<label>Delivery address<input maxlength="140" id="address" autocomplete="street-address" '+checkoutFieldState('address')+' value="'+esc(address)+'" placeholder="Street address">'+checkoutFieldError('address')+'</label>')+
       (unavailable.length?'<section class="store-return"><h3>Can’t deliver these items</h3><p>Choose another location or remove these items.</p>'+unavailable.map(item=>'<div class="store-delivery-conflict"><strong>'+esc(item.title)+'</strong>'+button('Remove item','remove-undeliverable:'+item.id)+'</div>').join('')+'</section>':'')+
@@ -944,7 +950,7 @@ function render({scroll=true}={}) {
       screen==='address'||screen==='review'?pendingChatAction('Checkout · Continue','buyer-resume',renderIcon):
       screen==='linked'&&cartUnits()?pendingChatAction('Cart · Review cart','buyer-chat-cart',renderIcon):'';
     const header=conversationHeader(iconButton('Back to shop','catalogue','ArrowLeft'),'<strong>Kamso</strong>',iconButton('Search this conversation','buyer-search','Search')+iconButton('Conversation history','buyer-history','Clock'),searchBar+pending);
-    const chips=(paidChat?['Show my receipt','What’s in my order?']:['What’s in my order?','How does delivery work?','How do I pay?']).map(question=>
+    const chips=(paidChat?['Where is my order?','Show my receipt','What’s in my order?']:['What’s in my order?','How does delivery work?','How do I pay?']).map(question=>
       '<button type="button" class="suggestion-chip" data-buyer-question="'+esc(question)+'">'+esc(question)+'</button>').join('');
     const formReply=screen==='address'?'<div class="message assistant"><div class="bubble"><p>'+
       (digital?'Where should I send the order details?':'Where should we deliver your order? Fill in your details below.')+
@@ -979,7 +985,7 @@ function render({scroll=true}={}) {
       const summary=orderPayCard(subtotal,delivery,units,digital)+
         (digital?'':block('Deliver to',[address,deliveryArea,deliveryState].filter(Boolean).join(', ')))+block('Contact',contact)+
         (separateSuppliers&&!digital?'<p class="small muted">Vendors deliver separately. You can track each delivery after payment.</p>':'')+
-        '<p class="small muted">'+(attempt?'Check the same payment before trying again.':shop.paymentMode==='paystack-test'?paymentFeeNote:shop.paymentMode==='monnify-test'?monnifyNote:shop.paymentMode==='unavailable'?'Checkout is temporarily unavailable.':'This checkout simulates payment.')+'</p>'+
+        '<p class="small muted">'+(attempt?'Check the same payment before trying again.':shop.paymentMode==='monnify-test'?monnifyNote:shop.paymentMode==='unavailable'?'Checkout is temporarily unavailable.':'This checkout simulates payment.')+'</p>'+
         (error?'<p role="alert">'+esc(error)+'</p>':'');
       const actions=(attempt?'':button('Edit details','address'))+'<button type="button" class="button primary" data-action="pay">'+
         (attempt?'Check payment':'Continue to payment')+'</button>';
@@ -1279,7 +1285,7 @@ document.addEventListener('click',async e=>{
     finally{paying=false;}
   }
   else if(action==='link-payment-continue'&&orderLink&&linkPayment?.checkoutUrl){
-    try{openPaystack(linkPayment.checkoutUrl);return;}catch{error='Could not open the payment page. Refresh and try again.';}
+    try{openHostedCheckout(linkPayment.checkoutUrl);return;}catch{error='Could not open the payment page. Refresh and try again.';}
   }
   else if(action==='link-payment-restart'&&orderLink){
     paying=true;
@@ -1294,7 +1300,7 @@ document.addEventListener('click',async e=>{
     finally{paying=false;}
   }
   else if(action==='payment-provider'&&hostedPayment&&hostedCheckoutUrl){
-    openPaystack(hostedCheckoutUrl);return;
+    openHostedCheckout(hostedCheckoutUrl);return;
   }
   else if (action==='pay' && screen==='review') {
     const items=checkoutItems();
@@ -1351,7 +1357,7 @@ document.addEventListener('click',async e=>{
           rememberHostedPayment();
           if(result.paymentStatus==='pending'&&result.checkoutUrl&&!checkingPayment){
             persist();
-            openPaystack(result.checkoutUrl);return;
+            openHostedCheckout(result.checkoutUrl);return;
           }
           finishHostedPayment(result);
         }else{
@@ -1392,6 +1398,7 @@ async function load() {
       persist();render();return;
     }
     if(requestedReceipt){
+      if(query.get('update')==='1')linkedUpdate='Hi '+(receipt.buyer?.name||'').split(/\s+/)[0]+'. '+await orderUpdate(receipt);
       screen='receipt';render();openLinkedOrder();return;
     }
     if(closedOrderLink){

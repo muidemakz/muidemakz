@@ -48,7 +48,7 @@
 @media(max-height:650px){.sign-in{padding-top:20px}.sign-in-keypad{padding-top:10px;gap:2px}.sign-in-keypad button{min-height:52px}.pin-dots{margin-top:16px}}
 
 :root{--motion-entry:650ms;--motion-colour:400ms}
-.home-question .dashboard-name{font:inherit;background:var(--badge-color);color:#fff;cursor:pointer;box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color) 55%,transparent);transition:background-color var(--motion-colour) ease-in-out,box-shadow var(--motion-colour) ease-in-out}
+.home-question .dashboard-name{font:inherit;background:var(--badge-color);color:var(--badge-ink,#fff);cursor:pointer;box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color) 55%,transparent);transition:background-color var(--motion-colour) ease-in-out,box-shadow var(--motion-colour) ease-in-out}
 .dashboard-arrival[data-view=home] .header,.dashboard-arrival[data-view=home] .home-hero,.dashboard-arrival[data-view=home] .home-question,.dashboard-arrival[data-view=home] .resume-carousel,.dashboard-arrival[data-view=home] .compose-area{animation:dashboard-welcome var(--motion-entry) var(--ease-pull) both}
 .dashboard-arrival[data-view=home] .home-hero{animation-delay:50ms}.dashboard-arrival[data-view=home] .home-question{animation-delay:100ms}.dashboard-arrival[data-view=home] .resume-carousel{animation-delay:150ms}.dashboard-arrival[data-view=home] .compose-area{animation-delay:200ms}
 @keyframes dashboard-welcome{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -175,7 +175,7 @@
 .offer-hero{position:relative;width:150px;height:100px;margin:0 auto 2px}
 .offer-hero-ring{position:absolute;inset:12px 30px;display:grid;place-items:center;border-radius:30px;background:var(--tint);color:var(--ink)}
 .offer-hero-ring svg{width:44px;height:44px}
-.offer-hero-chip{position:absolute;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--surface);box-shadow:0 8px 18px rgba(20,27,94,.16);color:var(--action)}
+.offer-hero-chip{position:absolute;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--surface);box-shadow:0 8px 18px rgba(22,8,46,.16);color:var(--action)}
 .offer-hero-chip svg{width:17px;height:17px}
 .offer-hero-chip-a{left:4px;top:8px}
 .offer-hero-chip-b{right:4px;bottom:6px}
@@ -291,9 +291,9 @@
 .recipient-type-choices [aria-pressed='true'] .recipient-type-radio{border:6px solid var(--action);background:var(--surface)}
 
 .tour-layer{position:fixed;inset:0;z-index:80}
-.tour-layer.tour-unanchored{background:rgba(12,15,46,.62)}
-.tour-hole{position:fixed;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(12,15,46,.62);outline:2px solid rgba(255,255,255,.62);outline-offset:0;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
-.tour-callout{position:fixed;top:0;left:0;width:min(360px,calc(100vw - 28px));display:grid;gap:9px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(12,15,46,.32);transition:transform .18s ease}
+.tour-layer.tour-unanchored{background:rgba(9,4,20,.62)}
+.tour-hole{position:fixed;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(9,4,20,.62);outline:2px solid rgba(255,255,255,.62);outline-offset:0;transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease}
+.tour-callout{position:fixed;top:0;left:0;width:min(360px,calc(100vw - 28px));display:grid;gap:9px;padding:16px 18px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(9,4,20,.32);transition:transform .18s ease}
 .tour-callout:focus{outline:none}
 .tour-callout-head{display:flex;align-items:center;gap:9px}
 .tour-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--tint);color:var(--action)}
@@ -410,20 +410,20 @@
 #signup-username-hint{font-size:12px;line-height:1.4}
 
 /* Fund wallet pop-up: brand purple card for the wallet and the activation offer. */
-.fund-hero{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 18px 20px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#2e1065,#5b21b6)}
+.fund-hero{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 18px 20px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#23052f,#2b1150)}
 .fund-hero h3{margin:2px 0 0;font-size:21px;letter-spacing:-.4px;color:#fff}
 .fund-hero p{margin:0;font-size:13px;line-height:1.5;color:#ddd6fe;max-width:30ch}
 .fund-hero .offer-hero-ring{background:rgba(255,255,255,.16);color:#fff}
-.fund-hero .offer-hero-chip{background:#fff;color:#5b21b6}
+.fund-hero .offer-hero-chip{background:#fff;color:#2b1150}
 .fund-hero+.offer-benefits{margin-top:16px}
-.sheet .fund-account-card{border:0;color:#fff;padding:20px;border-radius:22px;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#2e1065,#5b21b6)}
+.sheet .fund-account-card{border:0;color:#fff;padding:20px;border-radius:22px;background:radial-gradient(120% 90% at 100% 0%,#8b5cf6 0%,transparent 60%),linear-gradient(145deg,#23052f,#2b1150)}
 .sheet .fund-account-card .fund-account-heading strong{color:#fff}
 .sheet .fund-account-card .fund-account-heading small,.sheet .fund-account-card .fund-account-details small{color:#ddd6fe}
 .sheet .fund-account-card .wallet-mark{background:rgba(255,255,255,.16);color:#fff}
 .sheet .fund-account-card .fund-account-details{border-top-color:rgba(255,255,255,.2)}
 .sheet .fund-account-card .fund-account-details strong{color:#fff;font-size:26px;letter-spacing:1px}
 .sheet .fund-account-card .fund-account-details .icon-button{background:rgba(255,255,255,.16);color:#fff}
-.sheet .fund-account-card .fund-account-details .button{background:#fff;color:#3b0f8c}
+.sheet .fund-account-card .fund-account-details .button{background:#fff;color:#360c4a}
 
 /* Payment PIN fields in the payment pop-up line up like the sign in passcode. */
 #pin-setup-form{display:grid;gap:12px;width:100%;margin:0;text-align:left}
@@ -432,7 +432,7 @@
 .entry-switch-account .entry-text-action{width:auto;margin:0;min-height:42px;padding:0}
 .entry-returning .sign-in-intro{margin-top:44px}
 /* The username sits in the same pill as "Hi <name>" on the chat home, as a fixed label. */
-.entry-welcome-name{font:inherit;padding:2px 12px 5px;border-radius:14px;background:var(--badge-color,#141b5e);color:#fff;box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color,#141b5e) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color,#141b5e) 55%,transparent)}
+.entry-welcome-name{font:inherit;padding:2px 12px 5px;border-radius:14px;background:var(--badge-color,#ffb31f);color:var(--badge-ink,#16082e);box-shadow:4px 6px 0 color-mix(in srgb,var(--badge-color,#ffb31f) 30%,transparent),0 14px 26px -14px color-mix(in srgb,var(--badge-color,#ffb31f) 55%,transparent)}
 
 /* What brings you to Kamso: tiles that toggle, more than one allowed. */
 .purpose-options{display:grid;gap:10px;margin-top:8px}
@@ -469,3 +469,10 @@
 .terms-consent{display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;color:var(--text);font-size:13px;line-height:1.45;text-align:left}
 .terms-consent input{flex:none;width:20px;height:20px;min-height:0;margin:1px 0 0;accent-color:var(--action)}
 .entry-terms .terms-tabs{margin-bottom:14px}
+
+/* The logo replaces the old icon and name on the opening and welcome screens. */
+.entry-wordmark .brand-logo{font-size:30px;height:.806em}
+.entry-splash .brand-logo{font-size:58px;height:.806em}
+.entry-splash{background:var(--brand-night);color:#fff}
+.welcome-app{background:var(--brand-night)}
+.welcome-app .brand-symbol{width:22px;height:auto}

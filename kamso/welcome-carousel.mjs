@@ -1,32 +1,39 @@
+import {brandSymbol} from './brand.mjs';
 // The welcome screen's carousel: one highlight per slide, a photo in a white frame and small
 // Kamso widgets that pop out over the frame when the slide comes to the front.
 // Photos are free Unsplash images (unsplash.com/license) loaded from Unsplash's servers.
 const photo=(id,crop='faces',position='center')=>({src:`https://images.unsplash.com/photo-${id}?w=640&h=900&fit=crop&crop=${crop}&auto=format&q=70`,position});
 
 export const welcomeSlides=[
+ {key:'stock',lead:'Sell',promise:'without stock',body:'Pick products from vendors. They keep the stock and deliver.',
+  photo:photo('1744880034743-7d75853080ea'),alt:'A woman smiling at her phone',
+  widgets:[
+   {kind:'chip welcome-brand',at:'top:30px;right:-38px',from:'-38px,0',delay:.3,icon:'Check',html:'Added to your shop'},
+   {kind:'chip',at:'bottom:112px;right:-40px',from:'-40px,0',delay:.8,icon:'Warehouse',html:'Vendor delivers'},
+   {kind:'card',at:'bottom:22px;left:-46px',from:'44px,-10px',delay:.55,html:'<div class="welcome-row"><small>Vacuum flask</small><span class="welcome-paid">In stock</span></div><b>₦5,000</b><small>Vendor price</small>'}]},
+ {key:'earn',lead:'Earn on',promise:'every sale',body:'Add your markup to each product and earn when it sells.',
+  photo:photo('1670930775415-8c4c5bd0add1'),alt:'A man smiling at his phone',
+  widgets:[
+   {kind:'notice',at:'top:8px;left:-30px',from:'0,40px',delay:.3,html:'<span class="welcome-app">'+brandSymbol()+'</span><div><strong>You earned ₦1,250</strong><small>Vacuum flask sold through your shop</small></div><span class="welcome-when">now</span>'},
+   {kind:'chip welcome-brand',at:'top:180px;left:-38px',from:'38px,0',delay:.6,icon:'Check',html:'+₦850 · Earbuds'},
+   {kind:'chip',at:'bottom:30px;right:-36px',from:'-36px,0',delay:.85,icon:'TrendingUp',html:'₦32,400 this week'}]},
+ {key:'sell',lead:'Sell from',promise:'any chat',body:'Create an order, send it to your customer wherever you chat, and get paid.',
+  photo:photo('1687293233269-c6df38c3662f'),alt:'A shop owner checking an order on her phone',
+  widgets:[
+   {kind:'chip welcome-brand',at:'top:34px;left:-40px',from:'40px,0',delay:.3,icon:'ShoppingBag',html:'Order created'},
+   {kind:'chip',at:'top:160px;left:-36px',from:'36px,0',delay:.8,icon:'Send',html:'Sent to customer'},
+   {kind:'card',at:'bottom:24px;right:-48px',from:'-46px,-8px',delay:.55,html:'<div class="welcome-row"><small>New order</small><span class="welcome-paid">{Check}Paid</span></div><b>₦12,000</b><small>2 items · Delivery to Ikeja</small>'}]},
  {key:'pay',lead:'Pay anyone,',promise:'in seconds',body:'Send money, pay bills and buy airtime. Just type what you need.',
   photo:{...photo('1592890288564-76628a30a657','entropy'),src:'https://images.unsplash.com/photo-1592890288564-76628a30a657?w=900&auto=format&q=70',position:'64% center'},alt:'Hands holding a phone',
   widgets:[
    {kind:'bubble',at:'top:30px;right:-44px',from:'-40px,10px',delay:.3,html:'Send ₦5,000 to Tunde'},
    {kind:'chip',at:'top:176px;right:-40px',from:'-40px,0',delay:.8,icon:'Zap',html:'Electricity paid'},
    {kind:'card',at:'bottom:26px;left:-46px',from:'44px,-10px',delay:.55,html:'<div class="welcome-row"><small>Transfer sent</small><span class="welcome-paid">{Check}Paid</span></div><b>₦5,000</b><small>Tunde Bello · GTBank ••6789</small>'}]},
- {key:'earn',lead:'Earn on',promise:'every sale',body:'Pick products from vendors, add your markup and earn when they sell. No stock needed.',
-  photo:photo('1670930775415-8c4c5bd0add1'),alt:'A man smiling at his phone',
-  widgets:[
-   {kind:'notice',at:'top:8px;left:-30px',from:'0,40px',delay:.3,html:'<span class="welcome-app">{Activity}</span><div><strong>You earned ₦1,250</strong><small>Vacuum flask sold through your shop</small></div><span class="welcome-when">now</span>'},
-   {kind:'chip welcome-brand',at:'top:180px;left:-38px',from:'38px,0',delay:.6,icon:'Check',html:'+₦850 · Earbuds'},
-   {kind:'chip',at:'bottom:30px;right:-36px',from:'-36px,0',delay:.85,icon:'TrendingUp',html:'₦32,400 this week'}]},
- {key:'sell',lead:'Sell with',promise:'one link',body:'List your products, share an order link and get paid when buyers check out.',
-  photo:photo('1687293233269-c6df38c3662f'),alt:'A shop owner checking an order on her phone',
-  widgets:[
-   {kind:'chip welcome-brand',at:'top:34px;left:-40px',from:'40px,0',delay:.3,icon:'Link',html:'Order link shared'},
-   {kind:'chip',at:'top:160px;left:-36px',from:'36px,0',delay:.8,icon:'Eye',html:'3 buyers viewing'},
-   {kind:'card',at:'bottom:24px;right:-48px',from:'-46px,-8px',delay:.55,html:'<div class="welcome-row"><small>New order</small><span class="welcome-paid">{Check}Paid</span></div><b>₦12,000</b><small>2 items · Delivery to Ikeja</small>'}]},
  {key:'manage',lead:'Your money,',promise:'in one place',body:'Track your wallet, orders and receipts, all from one app.',
   photo:photo('1768244016593-8ca75b15bc92'),alt:'A happy woman smiling',
   widgets:[
    {kind:'chip welcome-brand',at:'top:30px;right:-38px',from:'-38px,0',delay:.55,icon:'ReceiptText',html:'Statement ready'},
-   {kind:'chip',at:'top:150px;right:-42px',from:'-42px,0',delay:.8,icon:'Wallet',html:'Rent savings · 64%'},
+   {kind:'chip',at:'top:150px;right:-42px',from:'-42px,0',delay:.8,icon:'Phone',html:'Airtime bought'},
    {kind:'card welcome-balance',at:'bottom:20px;left:-48px',from:'46px,-10px',delay:.3,html:'<small>Wallet balance</small><b>₦73,910.68</b><p class="welcome-mini">{Send}<span>Transfer</span><span>−₦5,000</span></p><p class="welcome-mini">{ShoppingBag}<span>Order delivered</span><span>₦12,000</span></p>'}]}
 ];
 

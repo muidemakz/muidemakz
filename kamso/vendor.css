@@ -142,7 +142,7 @@
 .seller-photo-actions .icon-button{width:44px;height:44px}
 #seller-photo-error:empty{display:none}
 .seller-preview-photo{aspect-ratio:1;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--soft)}
-.seller-preview-photo.empty-photo{aspect-ratio:auto;min-height:88px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px}
+.seller-preview-photo>.button{position:absolute;left:50%;bottom:14px;transform:translateX(-50%)}
 @media(max-width:359px){
   .seller-business-card{grid-template-columns:1fr;gap:8px}
 }
@@ -192,7 +192,7 @@
   min-height:54px;
   color:var(--ink);
   background:rgba(255,255,255,.6);
-  border:1px solid rgba(38,22,64,.3);
+  border:1px solid rgba(14,6,24,.3);
   border-radius:14px;
   padding:10px 12px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
@@ -222,3 +222,12 @@
 .seller-delivery-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
 .seller-delivery-toggle::-webkit-details-marker{display:none}
 .verification-steps-header .page-header-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* What Kamso said about a listing, at the top of its page. */
+.listing-review-note{display:flex;gap:12px;padding:16px;border-radius:16px;color:#234d8e;background:#e3edff}
+.listing-review-note[data-status=changes],.listing-review-note[data-status=rejected],.listing-review-note[data-status=removed]{color:var(--warning);background:var(--warning-bg)}
+.listing-review-note>svg{flex:none;width:22px;height:22px;margin-top:1px}
+.listing-review-note h2{margin:0;font-size:16px;line-height:1.35}.listing-review-note p{margin:4px 0 0;color:var(--ink);overflow-wrap:anywhere}
+[data-theme=dark] .listing-review-note[data-status=pending]{color:#bad4ff;background:#203555}
+/* A drawing needs less room than a photo, so the details stay closer. */
+.seller-preview-photo:has(.stand-in){aspect-ratio:5/4}

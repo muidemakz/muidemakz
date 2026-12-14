@@ -18,6 +18,8 @@ export const TERMS={version:'1.0',major:1,updated:'1 December 2026',effective:'1
    ['Mail','Your choices','You can ask us to delete your account from Profile › Legal.']
   ]
  }};
+// The reseller and vendor agreements (earn-enrollment.mjs). Raise this when their wording changes, so sellers accept again.
+export const SELLER_AGREEMENT=5;
 // Consent to check a BVN and selfie with Kamso's verification partner.
 export const DATA_CHECK={version:'1.0'};
 export const AGREEMENT_DOCS={terms:TERMS.version,'data-check':DATA_CHECK.version};

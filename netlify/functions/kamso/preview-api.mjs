@@ -37,7 +37,7 @@ export function createPreviewAPI(store){
       for(let attempt=0;attempt<4;attempt++){
         const entry=await store.getWithMetadata(key,{type:'arrayBuffer'});
         if(entry)await writeFile(file,Buffer.from(entry.data));
-        const handler=createShopService(entry||writing?file:':memory:',{origin,cookiePath:base.slice(0,-1)});
+        const handler=createShopService(entry||writing?file:':memory:',{listingReview:false,origin,cookiePath:base.slice(0,-1)});
         let status,headers,payload;
         try{
           await handler(req,{writeHead(code,fields){status=code;headers=fields;},end(data){payload=data;}},url);

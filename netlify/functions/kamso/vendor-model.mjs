@@ -19,12 +19,36 @@ export const digitalFormats=[['pdf','PDF document'],['zip','ZIP archive']];
 export const hasHigherShare=listing=>listing.higherShare==='on'||(!listing.higherShare&&Boolean(listing.threshold||listing.upperPercent));
 const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,digitalUrl:2048,name:80, entity:80, category:32, categoryOther:32, title:100, variant:80, price:12, stock:6, coverage:1200, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
 const listingFields=['category','categoryOther','higherShare','kind','licence','support','digitalFileId','fileName','digitalUrl','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
+const listingId=/^[a-f0-9-]{36}$/i;
+// Where Kamso's check stands. 'pending' may sit beside a live listing: the old version stays up meanwhile.
+const cleanReview=review=>['pending','approved','changes','rejected','removed'].includes(review?.status)&&typeof review.id==='string'&&listingId.test(review.id)
+  ?{id:review.id,status:review.status,reason:typeof review.reason==='string'?review.reason.slice(0,500):'',at:Number(review.at)||0}:null;
+export const listingPending=listing=>listing?.review?.status==='pending';
+// Live, or on its way: either way the vendor can take it back, with this id.
+export const listingSent=listing=>listing?.publication||(listingPending(listing)?listing.review.id:'');
+// Off on a server that lets test listings go live at once.
+export const listingChecks={on:true};
+export function listingBadges(listing){
+  const review=listing.review?.status;
+  if(listing.publication)return [['Published','delivered'],...(review==='pending'?[['Update in review','in-transit']]:review==='changes'?[['Update needs changes','delivery-issue']]:review==='rejected'?[['Update not accepted','delivery-issue']]:[])];
+  return [review==='pending'?['Waiting for review','in-transit']:review==='changes'?['Needs changes','delivery-issue']:review==='rejected'?['Not accepted','delivery-issue']:review==='removed'?['Taken down','delivery-issue']:['Unpublished','unpublished']];
+}
+// The note on a listing's page: what is happening, and what the team asked for.
+export function listingReviewNote(listing){
+  const {status,reason}=listing.review||{},live=Boolean(listing.publication);
+  if(status==='pending')return {icon:'Clock',title:live?'Your update is being checked':'Waiting for review',text:live?'The version resellers see now stays up until the update is approved.':'We check each new listing before it goes live. We’ll let you know here.'};
+  if(status==='changes')return {icon:'CircleAlert',title:live?'Your update needs changes':'This listing needs changes',text:reason,next:'Edit it, then send it again.'};
+  if(status==='rejected')return {icon:'CircleAlert',title:live?'Your update wasn’t accepted':'This listing wasn’t accepted',text:reason,next:live?'The earlier version is still live.':'You can change it and send it again.'};
+  if(status==='removed'&&!live)return {icon:'CircleAlert',title:'Kamso took this listing down',text:reason,next:'Fix this, then send it for review.'};
+  return null;
+}
 const cleanListing=listing=>({
   ...Object.fromEntries(listingFields.map(key=>[key,clean(key,listing?.[key])])),
   ...(typeof listing?.sku==='string'&&listing.sku.trim()?{sku:listing.sku.trim().slice(0,80)}:{}),
   kind:listing?.kind==='digital'?'digital':'',
   higherShare:['on','off'].includes(listing?.higherShare)?listing.higherShare:'',
   publication:typeof listing?.publication==='string'&&/^[a-f0-9-]{36}$/i.test(listing.publication)?listing.publication:'',
+  review:cleanReview(listing?.review),
   photo:typeof listing?.photo==='string'&&listing.photo.length<=150000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(listing.photo)?listing.photo:''
 });
 export const emptyListing=(kind='')=>cleanListing({kind});

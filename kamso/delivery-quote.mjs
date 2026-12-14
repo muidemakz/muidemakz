@@ -45,6 +45,13 @@ export function deliveryCoverage(item) {
   return [...states].map(([state,{regions,whole}])=>whole?state+' (statewide)':state+' ('+[...regions].join(', ')+')').join(' · ');
 }
 
+// Where an item is delivered and what each place costs, for the seller and for Admin.
+export function deliveryFees(item) {
+  if (item.kind === 'digital') return [];
+  if (!Array.isArray(item.deliveryRates)) return [{place:deliveryCoverage(item) === 'Confirm at checkout' ? 'Anywhere' : deliveryCoverage(item),feeKobo:item.deliveryKobo ?? 50000}];
+  return item.deliveryRates.map(({state,regions,feeKobo}) => ({place:state+(regions.length ? ' ('+regions.join(', ')+')' : ' (statewide)'),feeKobo}));
+}
+
 export function checkoutGroups(items, promotion, vendorFor) {
   return [...Map.groupBy(items,item=>item.kind==='digital'||item.id===promotion
     ? 'item:'+item.id : 'vendor:'+vendorFor(item)).values()];

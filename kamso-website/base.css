@@ -20,9 +20,9 @@ img,svg{display:block}button,input{font:inherit;color:inherit}button{cursor:poin
 a{color:inherit}
 :focus-visible{outline:3px solid #7c3aed;outline-offset:3px;border-radius:8px}
 .icon{display:inline-block;width:22px;height:22px;flex:none}.icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:26px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;border:1px solid transparent;transition:background var(--fast) var(--ease),border-color var(--fast) var(--ease)}
-.btn-main{background:var(--action);color:var(--on-action)}.btn-main:hover{background:var(--action-hover)}
-.btn-second{background:var(--white);color:var(--text);border-color:var(--field-border)}.btn-second:hover{border-color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:26px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;border:1px solid transparent;transition:background var(--fast) var(--ease),border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease),transform var(--fast) var(--ease)}.btn:active{transform:scale(.97)}
+.btn-main{background:var(--action);color:var(--on-action)}
+.btn-second{background:var(--white);color:var(--text);border-color:var(--field-border)}
 .btn-small{min-height:44px;padding:0 18px;font-size:15px}
 .btns{display:flex;flex-wrap:wrap;gap:12px}
 .nav{display:flex;align-items:center;gap:32px;min-height:76px;padding:0 var(--gutter)}

@@ -14,7 +14,7 @@ const standardShortcuts=[
 export function chatShortcutOptions(role,hasShop){
  const seller=role?[
   ...(hasShop?[
-    ['link',role==='vendor'?'Create order link':'Create payment link','Link','order-links-new'],
+    ['link','Create order','ShoppingBag','order-links-new'],
     ['share','Share store link','Share2',role==='vendor'?'vendor-preview-link':'earn-share']
   ]:[]),
   role==='vendor'?['listing','Add listing','Plus','earn-vendor-listing']:['catalogue','Catalogue','ShoppingBag','earn-open-catalogue'],
@@ -35,7 +35,7 @@ const shortcutTile=(label,icon,action,Icon,attrs='',remove=false)=>'<button type
 
 const chatPrompts={
  send:'Send money',bills:'Pay bills',airtime:'Buy airtime',data:'Buy data',
- fund:'How do I fund my wallet?',link:'Create payment link',share:'Share store link',
+ fund:'How do I fund my wallet?',link:'Create order',share:'Share store link',
  listing:'Add a listing',catalogue:'Browse catalogue',smart:'Start Smart Earn',
  statement:'Get statement'
 };
@@ -44,7 +44,7 @@ export function chatShortcutPills(role,hasShop,selection,Icon){
  const selected=selection.flatMap(id=>options.filter(option=>option[0]===id));
  return selected.map(([id,label,icon,action])=>{
    const prompt=chatPrompts[id];
-   const target=prompt?'data-prompt="'+esc(role==='vendor'&&id==='link'?'Create order link':prompt)+'"':'data-action="'+action+'"';
+   const target=prompt?'data-prompt="'+esc(prompt)+'"':'data-action="'+action+'"';
    return '<button type="button" class="suggestion-chip" '+target+'>'+Icon(icon)+esc(label)+'</button>';
  }).join('');
 }

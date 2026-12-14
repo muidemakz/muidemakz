@@ -1,6 +1,8 @@
+import {currentMode} from './usage-client.mjs';
+
 // Integration Dev wallet: the server ledger and provider sandboxes, never sample results.
 async function call(path,body){
- const response=await fetch('/api/money/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+ const response=await fetch('/api/money/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Kamso-Mode':currentMode()},body:JSON.stringify(body)}:{cache:'no-store'});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(data.error||'The provider could not be reached. Try again.'),{status:response.status});
  return data;
