@@ -1,0 +1,73 @@
+@font-face{font-family:AksJakarta;src:url(../images/aksistant/PlusJakartaSans.ttf) format("truetype");font-weight:200 800;font-display:swap}
+.aks-pair,.aks-tiles,.aks-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:32px 0}
+.aks-pair>div,.aks-mark,.aks-type{display:grid;place-items:center;background:white;position:relative;padding:clamp(60px,9vw,120px) 0}
+.aks-pair>div+div,.aks-poster{background:#16082e;color:white}
+.aks-pair small{position:absolute;bottom:14px;left:18px;font:12px 'JetBrains Mono',monospace}
+.aks-old{display:flex;align-items:center;gap:10px;color:#5b21b6;font:800 24px AksJakarta,sans-serif;letter-spacing:-.05em;transform:scale(1)}
+.aks-pair img{width:54%;max-width:285px}
+.aks-type,.aks-poster,.aks-tiles,.aks-palette{font:700 clamp(15px,2vw,22px)/1.25 AksJakarta,sans-serif}
+.aks-type,.aks-mark,.aks-sheet,.aks-poster{margin:28px 0}
+.aks-type{gap:32px;color:#2b1150;background:#f4f3f6}
+.aks-type img{width:68%}
+.aks-sheet,.aks-sheet img{display:block;width:100%}
+.aks-mark img{width:30%;max-width:210px}
+.aks-palette{grid-template-columns:repeat(3,1fr);font-size:14px}
+.aks-palette span,.aks-tiles span{padding:24px 12px;background:#2b1150;color:white;text-align:center}
+.aks-palette span:nth-child(2){background:#ffb31f;color:#16082e}
+.aks-palette span:last-child{background:#f4f3f6;color:#2b1150}
+.aks-poster{padding:8%}
+.aks-poster img{width:32%;min-width:105px}
+.aks-poster p{font:800 clamp(23px,4vw,56px)/1.12 AksJakarta,sans-serif;letter-spacing:-.045em;margin:15% 0 4%;color:white}
+.aks-poster strong{color:#ffb31f}
+.aks-tiles{gap:4px}
+.aks-tiles span{padding:0 0 12px;font-size:14px}
+.aks-tiles span:before{content:"";display:block;height:clamp(128px,16vw,220px);background:var(--tile) center/128px;margin-bottom:12px}
+.aks-tiles span:nth-child(1){--tile:url(../images/aksistant/sell-on-gold.svg)}
+.aks-tiles span:nth-child(2){--tile:url(../images/aksistant/deliver-on-night.svg)}
+.aks-tiles span:nth-child(3){--tile:url(../images/aksistant/ask-on-paper.svg)}
+.aks-tiles span:nth-child(4){--tile:url(../images/aksistant/pay-on-gold.svg)}
+@media(min-width:950px){.aks-old{transform:scale(1.55)}}
+@media(max-width:620px){.aks-pair{grid-template-columns:1fr}.aks-pair img{width:62%}}
+
+@media(max-width:360px){.case-study-preview .case-hero .case-title{font-size:clamp(30px,10vw,36px)}.aks-poster p{font-size:20px}.aks-palette span{padding-inline:4px}}
+.aks-palette span:nth-child(3){background:#f4f3f6;color:#2b1150}
+.aks-palette span:nth-child(4){background:#16082e}
+.aks-palette span:nth-child(5){background:#ffdc94;color:#16082e}
+.aks-palette span:nth-child(6){background:white;color:#16082e}
+.aks-gallery,.aks-logos,.aks-phones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.aks-gallery a:only-child{grid-column:1/-1}
+.aks-logos img{width:100%;box-sizing:border-box;padding:20% 12%;background:#ffb31f}
+.aks-logos img:nth-child(even){background:#16082e}
+.aks-logos img:nth-child(3){background:white}
+.aks-gallery+.case-copy,.aks-logos+.case-copy{margin-top:28px}
+.aks-gallery,.aks-phones{margin-top:22px}
+.aks-gallery+.aks-gallery{margin-top:12px}
+.aks-zoom,.aks-zoom img{display:block;width:100%;cursor:zoom-in}
+.aks-zoom:focus-visible{outline:3px solid #7c4dff;outline-offset:3px}
+.aks-phones{max-width:664px;margin:28px auto}
+.aks-phones figure{margin:0}
+.aks-phones figcaption{font:500 clamp(11px,1.4vw,15px) Outfit,sans-serif;margin-bottom:10px}
+#aks-view{position:fixed;background:transparent;color:white;margin:auto;padding:0;border:none;max-width:96vw;max-height:96dvh;text-align:center}
+#aks-view::backdrop{background:#0d0d0df5}
+#aks-view img{display:block;max-width:95vw;max-height:80dvh;margin:auto;cursor:zoom-out}
+#aks-view p{margin:12px auto 0;font:500 15px/1.4 Outfit,sans-serif}
+#aks-view button{position:fixed;right:14px;top:14px;border:1px solid white;background:#16082e;color:white;width:46px;height:46px;border-radius:50%;font-size:28px;cursor:pointer}
+html:has(#aks-view[open]){overflow:hidden}
+@media(max-width:680px){.aks-gallery{grid-template-columns:1fr}.aks-phones{gap:6px}.aks-palette span{padding-inline:2px;font-size:12px}}
+.aks-pair,.aks-phones{position:relative}
+.aks-pair small,.aks-phones figcaption strong{font:700 12px/1.3 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+.aks-pair small{top:16px;bottom:auto}
+.aks-pair>div+div small{color:#ffb31f}
+.aks-phones figcaption{display:flex;flex-direction:column;gap:4px;margin:0;padding:12px clamp(8px,2vw,18px);font:600 clamp(16px,2vw,22px)/1.2 Outfit,sans-serif;background:#efe9fb;color:#4a1a96}
+.aks-phones figure+figure figcaption{background:#16082e;color:#fff}
+.aks-phones figure+figure strong{color:#ffb31f}
+.aks-pair:after,.aks-phones:after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);background:#ffb31f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316082e' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M4 12h16M13 5l7 7-7 7'/%3E%3C/svg%3E") center/58% no-repeat}
+.aks-phones:after{top:35px;width:30px;height:30px}
+@media(max-width:620px){.aks-pair:after{transform:translate(-50%,-50%) rotate(90deg)}.aks-phones:after{width:24px;height:24px}.aks-phones figure+figure figcaption{padding-left:16px}}
+
+/* Rounded like the other case studies; the white panel keeps dark text in dark mode */
+.aks-pair,.aks-mark,.aks-type,.aks-sheet,.aks-poster,.aks-palette,.aks-tiles{border-radius:20px;overflow:hidden}
+.aks-pair>div:first-child,.aks-type,.aks-mark{color:#16082e}
+.aks-logos img,.aks-zoom img,.aks-phones figcaption{border-radius:14px}
+.aks-zoom,.aks-zoom img{height:auto}
+.aks-sheet img,.aks-gallery img,.aks-phones img{height:auto}
