@@ -162,7 +162,7 @@ const PROJECTS = [
   // Unfinished entries now link to an explicitly noindex preview.
   // Keep draft files and their unreviewed content out of the public preview.
   // Only add preview.role/summary/scope from owner-confirmed material.
-  { name: "Venda by Fortnoto", year: 2026, categories: ["Branding", "Creative Design"], image: "images/venda/social.webp", brand: "Venda", caption: "A Creator Product That Needed Its Own Face", confirmed: true, status: "shipped", link: "venda.html" },
+  { name: "Venda by Fortnoto", year: 2025, categories: ["Branding", "Creative Design"], image: "images/venda/social.webp", brand: "Venda", caption: "A Creator Product That Needed Its Own Face", confirmed: true, status: "shipped", link: "venda.html" },
   { name: "OmniBiz Retailer App", year: 2025, categories: ["UI Design", "UX Design"], image: null, brand: "OmniBiz", confirmed: true, status: "coming-soon", slug: "omnibiz-retailer-app" },
   { name: "AlphaBuzz", year: 2024, categories: ["UI Design", "UX Design"], image: null, brand: "AlphaBuzz", confirmed: true, status: "coming-soon", slug: "alphabuzz" },
   { name: "Playhour", year: 2024, categories: ["UI Design", "Animation"], image: null, brand: "Playhour", confirmed: true, status: "coming-soon", slug: "playhour" },
