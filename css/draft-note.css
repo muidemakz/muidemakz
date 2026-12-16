@@ -1,0 +1,2 @@
+/* Visible "to confirm" notes on draft case studies. Remove the notes (and this file) before publishing. */
+.case-main mark.draft-note{display:block;margin:16px 0;padding:14px 16px;border:1px dashed #b8860b;border-radius:14px;background:#fff4cc;color:#3d2e00;font:500 15px/1.5 Outfit,sans-serif}

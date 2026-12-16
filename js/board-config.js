@@ -42,7 +42,7 @@ window.BOARD_CONFIG = {
       'fundall': { label: 'Read Fundall', href: 'fundall.html', open: true },
       'moniepoint': { label: 'Read Moniepoint', href: 'moniepoint-verification.html', open: true },
       'nsimbi': { label: 'Read Nsimbi', href: 'nsimbi-three-purchases.html', open: true },
-      'valideity': { label: 'Read Valideity', href: 'valideity.html', open: true },
+      'valideity': { label: 'Read Valideity', href: 'valideity-journey.html', open: true },
       'teesas': { label: 'Read Teesas', href: 'teesaslms.html', open: true },
       'sun-king': { label: 'Read Sun King', href: 'sun-king.html', open: true },
       'about': { label: 'About me', href: 'about.html', open: true },

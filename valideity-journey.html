@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SMFSR34FZG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    if (window.top === window.self && /[?&]standalone=1/.test(location.search)) gtag("config", "G-SMFSR34FZG"); /* the shell counts the view otherwise */
+  </script>
+  <meta charset="UTF-8">
+  <script src="js/to-shell.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Building Valideity: The Research Tool I Couldn't Get · Excellent Makanju</title>
+  <meta name="description" content="How Valideity started as a designer's research problem: why it was worth solving, the decisions that shaped it, what went wrong, and what is still unproven.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Building Valideity · Excellent Makanju">
+  <meta property="og:description" content="From a designer who couldn't get evidence to a research tool that shows its own work.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/case-study.css">
+  <link rel="stylesheet" href="css/project-motion.css">
+<link rel="stylesheet" href="css/case-study-preview.css?v=20261107-5">
+  <link rel="stylesheet" href="css/draft-note.css">
+</head>
+<body class="type-outfit case-study-preview">
+<div id="site-header-root"></div>
+<script src="js/header.js"></script>
+<main class="case-main">
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="my-work.html" class="case-back">&larr; Back</a>
+      <div class="case-hero-top"><p class="case-kicker">Valideity &middot; Founder and product designer &middot; Closed beta &middot; 2026</p></div>
+      <h1 class="case-title">Building the research tool I couldn&rsquo;t get</h1>
+      <p class="case-lede">For years I shipped products where research was skipped because testing was slow, costly or hard to recruit for. In August 2026 I started building Valideity: test a design with AI-simulated users first, then with real people, and see how close the two results were.</p>
+      <p class="case-lede">This is the story of it: the problem, how I checked it was real, the decisions that shaped the product, what went wrong, and what is still unproven.</p>
+      <ul class="case-tags"><li>Product design</li><li>Solo founder</li><li>AI-assisted build</li><li>Started August 2026</li></ul>
+    </div>
+    <div class="case-hero-cover">
+      <div class="case-hero-media" role="img" aria-label="Cinematic rendering of the Valideity brand mark beside a product display in a graphite studio" style="background-image:url(images/valideity/banner-product-cinematic-small-logo.webp);background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#13171c;"></div>
+      <div class="case-visit-rail"><a class="case-visit-badge" href="https://valideity.com/" target="_blank" rel="noopener">Visit<br>Valideity</a></div>
+    </div>
+  </section>
+  <nav class="case-quicknav" aria-label="Section navigation"><div class="wrap"><a href="#problem">The problem</a><a href="#real">Was it real</a><a href="#bet">The bet</a><a href="#decisions">Decisions</a><a href="#wrong">What went wrong</a><a href="#trajectory">How it grew</a><a href="#itself">On itself</a><a href="#unproven">Unproven</a></div></nav>
+
+  <section class="case-section" id="problem"><div class="wrap">
+    <p class="case-label">The problem I lived</p>
+    <p class="case-copy">The questions I most wanted answered were the ones I could least afford to ask. Real research means recruiting people, scheduling them and waiting days or weeks. In Nigeria and across West Africa, local panels are thin, so teams lean on gut feel, WhatsApp feedback or fixes after launch.</p>
+    <p class="case-copy">The tools that exist are priced for teams elsewhere. In a review of eight competitors in September 2026, the cheapest real-panel tool started at about $75 a month plus roughly $1 a response, and the simulated-user tools started at $12,500 a year. None of the eight let a team run one study both with simulated users and with real people.</p>
+    <mark class="draft-note">To confirm: the moment this became personal. Which product or decision at work shipped without evidence, and what did it cost? One concrete example here will make this section land.</mark>
+  </div></section>
+
+  <section class="case-section" id="real"><div class="wrap">
+    <p class="case-label">Was it a real problem?</p>
+    <p class="case-copy">I could not test demand with paying customers on day one, so I set out to check what I could before building too much.</p>
+    <ul class="case-list"><li><strong>Who else was solving it.</strong> I compared eight tools on 22 September 2026. Real-panel tools and simulated-user tools are two separate markets today. None combines them in one study, which is the gap I chose to own.</li><li><strong>Whether it could be priced for Nigeria.</strong> I measured what a simulated session costs rather than assuming. It came to about 7 to 8 US cents once I settled the architecture, which made a ₦15,000 a month Pro plan workable.</li><li><strong>Whether people would use it.</strong> Five early testers from my Lagos design network have used it, and ten people have tried the free first read without signing up.</li></ul>
+    <div class="case-flag-box"><p class="case-flag-label">What I could not check yet</p><p class="case-flag-copy">There are no paying customers and no revenue. I have not yet published a result showing how closely the simulated score tracks what real people do. Both of those are still ahead, and I say so on this page rather than imply otherwise.</p></div>
+    <mark class="draft-note">To confirm: what the concierge test looked like. How many manual simulation reports did you hand to designers, and did any of them change a design decision because of it? Real conversations or messages from early testers would strengthen this section the most.</mark>
+  </div></section>
+
+  <section class="case-section" id="bet"><div class="wrap">
+    <p class="case-label">The bet</p>
+    <p class="case-copy">One study, two stages. A team builds a study from a Figma prototype or a live website. Simulated personas walk it in minutes and produce findings. The same study then goes to real people over a link, and the product shows the predicted score next to the measured one.</p>
+    <p class="case-copy">The rule underneath is that Predicted (simulated), Measured (real people) and Feedback (outside signals) are kept apart and never blended into one number. Every study that gets both passes adds one data point to how far the simulation can be trusted.</p>
+    <div class="case-figures">
+      <figure class="case-figure"><img src="images/valideity/story-landing.webp" alt="Valideity landing page: Prove it works before you build, with simulated personas and real responses shown side by side" width="1440" height="765" loading="lazy"><figcaption>The landing page: simulated personas and real people in one study</figcaption></figure>
+      <figure class="case-figure case-figure--grey"><div class="case-figure-inset case-figure-inset--pad"><img src="images/valideity/dashboard-current.webp" alt="Valideity dashboard" loading="lazy" style="max-width:760px;margin:0 auto;"></div><figcaption>The product dashboard</figcaption></figure>
+    </div>
+  </div></section>
+
+  <section class="case-section" id="decisions"><div class="wrap">
+    <p class="case-label">Five decisions that shaped it</p>
+    <div class="case-decision"><p class="case-decision-label">Code decides what counts as a finding. The model only words it.</p><p class="case-decision-copy">A model that writes its own report can invent evidence. So the product groups what every session saw, and only counts a problem if at least 2 sessions and 30% of sessions show it. The score is a fixed formula: completion 40%, ease 25%, confidence 15%, time 10%, friction 10%. The model may only write the title and description for a finding the code already found. The trade-off is plainer reports, and a rare problem that one session hits stays below the line. I chose trust over fluency.</p></div>
+    <div class="case-decision"><p class="case-decision-label">Choose the model by what it hides, not by what it costs.</p><p class="case-decision-copy">I ran the same study, with the same four personas and ten sessions, on a cheaper model and on a stronger one. The stronger model reported 13 friction findings and a predicted score of 88.0. The cheaper one reported 5 friction findings and a score of 94.4. It cost a fraction as much, and it made the product look better than it was. For a research tool that is the wrong kind of cheap. The cheaper model was still good at driving a real browser and reporting what happened, so I kept it for walking sessions and gave the writing of findings to the stronger one. In production, three runs against another model showed the stronger model catching a real finding the other missed and dropping a false one it kept.</p></div>
+    <div class="case-decision"><p class="case-decision-label">Kill my own idea when the test says so.</p><p class="case-decision-copy">I specified a free &ldquo;crowd preview&rdquo;: a panel of 16 simulated personas reacting to a page. I set the pass rule before running it, then scored it by hand against the objections real people had raised. It failed. A single plain prompt, with no panel, matched or beat it on both scored pages at about a twentieth of the cost. I closed the experiment on 25 September 2026 and turned the cheap result into the free AI first read instead: three likely objections for any page, labelled as a starting point, not evidence.</p></div>
+    <div class="case-decision"><p class="case-decision-label">Give Predicted and Measured their own visual language.</p><p class="case-decision-copy">The product&rsquo;s central distinction was carried by two badges and some words. Before redesigning any screen I audited the app and found 103 hard-coded colour values, many near-duplicates nobody had chosen on purpose (one text grey used 121 times, three near-identical darks used 80, 62 and 29 times). I asked for a token set first, with a semantic layer for Predicted and Measured, because redesigning screen by screen would have drifted.</p></div>
+    <mark class="draft-note">To confirm: what shipped from that redesign. A before and after of the Report screen, or the token set in Figma, would show the design work directly. Which screens changed?</mark>
+    <div class="case-decision"><p class="case-decision-label">Do not let the product guess.</p><p class="case-decision-copy">On a Figma prototype a simulated persona can only choose from the real, extracted interactive elements of the screen it sees. I deliberately did not build a mode where the AI infers interactions the designer never specified, because a finding about the product&rsquo;s own guess would look exactly like a finding about the design. The cost is that thinly specified prototypes test thinner.</p></div>
+  </div></section>
+
+  <section class="case-section" id="wrong"><div class="wrap">
+    <p class="case-label">What went wrong, and what I changed</p>
+    <div class="case-problem-grid">
+      <div class="case-problem"><p class="case-problem-label">Findings that were only a label</p><p class="case-problem-copy">On the cheaper model, one run returned 19 worded findings for 20 candidates. The gap fell back to a template and a report showed &ldquo;Acted with confidence on Home&rdquo; as a finding title. In October I changed it so a persona is asked what specifically made it pause, and a finding that is only a bare hesitation is held back.</p></div>
+      <div class="case-problem"><p class="case-problem-label">A cheap idea that failed its test</p><p class="case-problem-copy">The crowd preview missed a top objection in one run on both scored pages, and the assistant&rsquo;s draft brief needed four corrections every time. It was cut, and its findings became the first-read regression fixtures.</p></div>
+      <div class="case-problem"><p class="case-problem-label">A first read that is untested for Nigeria</p><p class="case-problem-copy">The free first read was checked on one Nigerian page and found 2 of the 5 real objections. I do not claim it reads Nigerian audiences well until it has been tested on more local pages.</p></div>
+    </div>
+  </div></section>
+
+  <section class="case-section" id="trajectory"><div class="wrap">
+    <p class="case-label">How it grew</p>
+    <ul class="case-list">
+      <li><strong>5 August 2026.</strong> First commit: the data model, sign-in and the app shell.</li>
+      <li><strong>Late August.</strong> Figma prototype ingestion, then in-place states such as dropdowns and toggles and real text entry, so personas could test more than screen-to-screen clicks. The report gets a headline and an averaged study score.</li>
+      <li><strong>September.</strong> I measure the real cost of a session and move the architecture to bring it down. A public pricing page and billing follow.</li>
+      <li><strong>22 and 25 September.</strong> The eight-tool competitor review, then the crowd preview test fails and becomes the free first read.</li>
+      <li><strong>26 to 29 September.</strong> Production goes live with billing, the first read and an admin portal. On the 27th I test the product on its own pricing flow (below).</li>
+      <li><strong>October.</strong> Quality of findings: no findings that are only hesitation, a human check that stops a session like a payment step does, and personas that carry real circumstances such as no email address or a shared phone. Benchmarking across study variants is built behind a switch.</li>
+      <li><strong>December.</strong> Closed beta: five early testers and sign-up by invitation while a waitlist builds.</li>
+    </ul>
+    <div class="case-figures"><figure class="case-figure"><img src="images/valideity/story-pricing.webp" alt="Valideity pricing page showing Free, Pro and Team plans in naira" width="1440" height="900" loading="lazy"><figcaption>Pricing in naira: Free, Pro ₦15,000 and Team ₦45,000 a month</figcaption></figure></div>
+  </div></section>
+
+  <section class="case-section" id="itself"><div class="wrap">
+    <p class="case-label">Using it on itself</p>
+    <p class="case-copy">On 27 September 2026 I ran Valideity on its own public page with one question: could a visitor find the Pro plan&rsquo;s monthly price before creating an account? Three simulated runs exposed a missing route, caught a fix that still sent visitors to login, and verified the working path.</p>
+    <div class="case-outcome-grid"><div class="case-outcome"><p class="case-outcome-label">Run 1 · Predicted</p><p class="case-outcome-value">53%</p><p class="case-outcome-copy">No pricing link. 0 of 5 sessions found the price.</p></div><div class="case-outcome"><p class="case-outcome-label">Run 2 · Predicted</p><p class="case-outcome-value">52%</p><p class="case-outcome-copy">Links existed but led to login. Still 0 of 5.</p></div><div class="case-outcome"><p class="case-outcome-label">Run 3 · Predicted</p><p class="case-outcome-value">94%</p><p class="case-outcome-copy">Public route worked. 5 of 5 found the price.</p></div></div>
+    <p class="case-copy">These are simulated results from one persona and five sessions per run on my own product. They show the loop working. They do not show prediction accuracy.</p>
+    <a class="case-cta" href="valideity.html">Read the full<br>pricing test</a>
+  </div></section>
+
+  <section class="case-section" id="unproven"><div class="wrap">
+    <p class="case-label">What is still unproven</p>
+    <p class="case-copy">The claim the whole product rests on is calibration: that a simulated score tracks what real people do. I have not published that result.</p>
+    <div class="case-flag-box"><p class="case-flag-label">Next: the first formal calibration study</p><p class="case-flag-copy">The same study, run three ways: with real people, with Valideity, and with a plain-prompt baseline. The point is to publish how close they were, including if the answer is not flattering. After that: turn early testers into paid studies, and recruit real respondents in West Africa, which is harder than building the simulation.</p></div>
+    <mark class="draft-note">To confirm: you noted a first calibration run with real people earlier, but where its data lives was not recorded. If you can find the sessions and the pass rate, it belongs here as a number. If not, this paragraph stays as written and nothing is claimed.</mark>
+  </div></section>
+
+  <section class="case-section" id="mypart"><div class="wrap">
+    <p class="case-label">My part</p>
+    <p class="case-copy">I own all of it: the problem, the product definition, the interaction and visual design, the evidence rules, the pricing, and the AI-assisted build. The tools wrote code and drafted findings. I decided what counted as evidence, what the product must never claim, and which of my own ideas to cut.</p>
+    <div class="case-visit-end"><a class="case-visit-badge" href="https://valideity.com/" target="_blank" rel="noopener">Visit<br>Valideity</a></div>
+  </div></section>
+  <section class="case-section case-other"><div class="wrap"><p class="case-label">Related work</p><div class="case-other-grid"><a class="case-other-card" href="valideity.html"><span class="case-other-name">Testing Valideity On Its Own Pricing Flow</span><span class="case-other-meta">Predicted evidence · Three runs</span></a><a class="case-other-card" href="sun-king.html"><span class="case-other-name">Sun King Smartphone Marketplace</span><span class="case-other-meta">UX Research · Redesign</span></a></div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-top"><p class="footer-label">Let's Connect</p></div>
+  <div class="wrap"><div class="footer-links">
+    <a href="https://www.linkedin.com/in/makanju-excellent-211b0a44/" class="footer-link" target="_blank" rel="noopener">LinkedIn &rarr;</a>
+    <a href="https://dribbble.com/muidemakz" class="footer-link" target="_blank" rel="noopener">Dribbble &rarr;</a>
+    <a href="https://www.behance.net/oemakanju" class="footer-link" target="_blank" rel="noopener">Behance &rarr;</a>
+    <a href="https://www.instagram.com/oluwaexcellent" class="footer-link" target="_blank" rel="noopener">Instagram &rarr;</a>
+  </div></div>
+  <div class="footer-legal-row"><p class="wrap footer-legal">Excellent Makanju, Senior Product Designer</p></div>
+</footer>
+<script src="js/case-layout-preview.js?v=1"></script>
+<script src="js/project-motion.js" defer></script>
+<script src="js/case-spine.js"></script>
+<script src="js/joined-corners.js" defer></script>
+</body>
+</html>
