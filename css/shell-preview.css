@@ -250,8 +250,6 @@ html.shell .tiles-set + .tiles-set { margin-top: var(--tile-gap); }
 html.shell .tile-col { gap: var(--tile-gap); }
 html.shell .tile, html.shell .tile--tall { height: var(--tile-h); aspect-ratio: auto; border-radius: 16px; }
 html.shell .tile-col:nth-child(2) { transform: translateY(calc(var(--tile-h) / 2 + var(--tile-gap) / 2)); }
-/* the second column sits half a tile lower, so the closing link clears it and leaves room at the end */
-html.shell .tiles-more { margin-top: calc(var(--tile-h) / 2 + var(--tile-gap) / 2); margin-bottom: 18px; }
 
 @media (max-width: 1180px) {
   html.shell { --rail-w: 280px; }
@@ -276,7 +274,6 @@ html.shell .tiles-more { margin-top: calc(var(--tile-h) / 2 + var(--tile-gap) / 
   html.shell .rail { display: none; }
   html.shell .tiles-set { grid-template-columns: 1fr; }
   html.shell .tile-col:nth-child(2) { transform: none; }
-  html.shell .tiles-more { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shell-header, .stage { animation: none; }
