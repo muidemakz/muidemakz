@@ -154,6 +154,7 @@ const PROJECTS = [
   { name: "Sun King Smartphone Marketplace", year: 2026, categories: ["UI Design", "UX Design"], image: "images/sun-king/after-detail.webp", caption: "Read The Page, Rebuild It, Fix It", status: "concept", confirmed: true, link: "sun-king.html" },
   { name: "Nsimbi Chat-First Payments", year: 2026, categories: ["UI Design", "UX Design"], image: "images/nsimbi/card-cover.webp", caption: "Small Design Touches, Original Against Update", status: "concept", confirmed: true, link: "nsimbi-three-purchases.html" },
   { name: "Cancel Flow For Valideity", year: 2026, categories: ["UX Design"], image: "images/cinema/cancel-flow-cover.webp", caption: "Letting People Leave Pro Without A Fight", status: "concept", confirmed: true, link: "cancel-flow.html" },
+  { name: "Logo studies", year: 2026, categories: ["Brand Identity", "Creative Design"], image: "images/logo-studies/revisited.webp", caption: "Eight Logos Across Print, Mobile And Merchandise", status: "concept", link: "logo-studies.html" },
   { name: "Kamso to Aksistant", year: 2026, categories: ["UI Design", "Brand Identity"], image: "images/aksistant/waterfront.webp", caption: "A New Name And A Mark That Asks And Answers", status: "shipped", confirmed: true, link: "kamso-assistant.html" },
   { name: "Cardtonic P2P Money Transfer", year: 2026, categories: ["UI Design", "UX Design"], image: "images/cinema/cardtonic-cover.svg", caption: "Sending Money To People, Not Accounts", status: "concept", confirmed: true, link: "cardtonic.html" },
   { name: "Coreloops Documents Filter", year: 2026, categories: ["UI Design", "UX Design"], image: "images/cinema/coreloops-cover.svg", caption: "Making Frequent Filters Easier To Reach", status: "concept", confirmed: true, link: "coreloops.html" },
@@ -162,7 +163,7 @@ const PROJECTS = [
   // Unfinished entries now link to an explicitly noindex preview.
   // Keep draft files and their unreviewed content out of the public preview.
   // Only add preview.role/summary/scope from owner-confirmed material.
-  { name: "Venda by Fortnoto", year: 2025, categories: ["Branding", "Creative Design"], image: "images/venda/tote.webp", brand: "Venda", caption: "A Creator Product That Needed Its Own Face", confirmed: true, status: "building", link: "venda.html" },
+  { name: "Venda by Fortnoto", year: 2025, categories: ["Brand Identity", "Creative Design"], image: "images/venda/tote.webp", brand: "Venda", caption: "A Creator Product That Needed Its Own Face", confirmed: true, status: "building", link: "venda.html" },
   { name: "OmniBiz Retailer App", year: 2025, categories: ["UI Design", "UX Design"], image: null, brand: "OmniBiz", confirmed: true, status: "coming-soon", slug: "omnibiz-retailer-app" },
   { name: "AlphaBuzz", year: 2024, categories: ["UI Design", "UX Design"], image: null, brand: "AlphaBuzz", confirmed: true, status: "coming-soon", slug: "alphabuzz" },
   { name: "Playhour", year: 2024, categories: ["UI Design", "Animation"], image: null, brand: "Playhour", confirmed: true, status: "coming-soon", slug: "playhour" },
