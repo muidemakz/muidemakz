@@ -14,9 +14,9 @@
     } catch (e) {}
   })();
   </script>
-  <!-- Google tag (gtag.js). The shell records one page view per screen (home, /work, /about, each case study);
+  <!-- Google tag (gtag.js), loaded a second after the page is ready so its 180 KB never competes with the first screen. Events queue in dataLayer until it arrives. The shell records one page view per screen (home, /work, /about, each case study);
        pages opened inside the container do not count themselves, so nothing is counted twice. -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SMFSR34FZG"></script>
+  <script>window.addEventListener("load",function(){setTimeout(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-SMFSR34FZG";document.head.appendChild(s)},1000)})</script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
@@ -38,6 +38,16 @@
   <meta name="twitter:title" content="Excellent Makanju &middot; Senior Product Designer">
   <meta name="twitter:description" content="Excellent Makanju, Senior Product Designer across fintech, payments and B2B commerce, increasingly designing and building AI-native products through Valideity.">
   <meta name="twitter:image" content="https://muidemakz.com/images/about/about-me.png">
+  <script>
+  /* Opening /work or /about directly: start fetching that page and its own files now, not after the shell scripts have run. */
+  (function () {
+    var p = location.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "");
+    if (p !== "work" && p !== "about") return;
+    var list = p === "work" ? [["style", "css/work-board-preview.css"], ["script", "js/data.js"], ["script", "js/work-board-preview.js"], ["script", "js/embed-preview.js"], ["script", "js/rail-preview.js"]] : [["script", "js/embed-preview.js"], ["script", "js/rail-preview.js"]];
+    try { fetch((p === "work" ? "my-work.html" : "about.html") + "?embed=1", { credentials: "same-origin" }).catch(function () {}); } catch (e) {}
+    list.forEach(function (x) { var l = document.createElement("link"); l.rel = "preload"; l.as = x[0]; l.href = x[1]; document.head.appendChild(l); });
+  })();
+  </script>
   <style id="bootCss">
     #boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#0c0c0e;color:#f4f1ea;transition:opacity .45s ease,visibility .45s}
     #boot.is-done{opacity:0;visibility:hidden;pointer-events:none}
@@ -50,9 +60,9 @@
     html.boot-lock{overflow:hidden}
     @media (prefers-reduced-motion:reduce){#boot,#boot .b-bar b{transition:none}}
   </style>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/home-rail-preview.css">
   <link rel="stylesheet" href="css/board.css">
   <link rel="stylesheet" href="css/shell-preview.css">
@@ -62,7 +72,7 @@
     <div id="boot" role="status" aria-live="polite" aria-label="Loading the portfolio"><div class="b-in"><div class="b-mark">M<i>M</i></div><div class="b-bar"><b id="bootBar"></b></div><div class="b-say" id="bootSay">Setting up the board</div></div></div>
   <script>
   /* Loading screen: stays up until the fonts and the first screen of Home images are ready, then lifts.
-     Never longer than 4 seconds, whatever the connection does. Fires "boot:done" so the intro can play after it. */
+     Never longer than 2.5 seconds, whatever the connection does. Fires "boot:done" so the intro can play after it. */
   (function () {
     var root = document.documentElement, el = document.getElementById('boot'), bar = document.getElementById('bootBar'), say = document.getElementById('bootSay');
     window.__bootPending = true;
@@ -85,13 +95,13 @@
       var imgs = [].slice.call(document.querySelectorAll('.tiles img')).filter(function (i) { return i.classList.contains('is-on') || i.classList.contains('cmp-before') || i.parentNode.querySelectorAll('img')[0] === i; });
       var onHome = location.pathname === '/' || location.pathname === '/index.html';
       var jobs = [];
-      jobs.push((document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function () {}) : Promise.resolve());
+      jobs.push((document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready.catch(function () {}), new Promise(function (r) { setTimeout(r, 1000); })]) : Promise.resolve()); /* fonts swap in when they arrive, so never hold the screen for them */
       if (onHome) imgs.forEach(function (i) { jobs.push(i.decode ? i.decode().catch(function () {}) : Promise.resolve()); });
       total = jobs.length;
       if (say && jobs.length > 1) say.textContent = 'Loading the work';
       jobs.forEach(function (p) { p.then(step); });
     }
-    setTimeout(finish, 4000);
+    setTimeout(finish, 2500);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   })();
   </script>

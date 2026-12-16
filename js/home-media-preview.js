@@ -30,15 +30,26 @@
   }
   function applyAll() { tiles.querySelectorAll('.tile-media video, .tile-media iframe').forEach(apply); }
 
+  /* Opening /work or /about directly: Home is behind the container, so its animations wait until Home is actually shown
+     (otherwise their pictures compete with the page being opened). */
+  function loadFrame(el) {
+    if (!document.documentElement.classList.contains('on-home')) { waiting.add(el); return; }
+    waiting.delete(el);
+    el.addEventListener('load', function () { apply(el); });
+    el.setAttribute('src', el.getAttribute('data-src'));
+  }
+  var waiting = new Set();
+  window.addEventListener('shell-route', function () {
+    if (!document.documentElement.classList.contains('on-home')) return;
+    waiting.forEach(function (el) { if (inView.has(el) && !el.getAttribute('src')) loadFrame(el); });
+  });
+
   var io = 'IntersectionObserver' in window
     ? new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           var el = e.target;
           if (e.isIntersecting) inView.add(el); else inView.delete(el);
-          if (el.tagName === 'IFRAME' && e.isIntersecting && !el.getAttribute('src')) {
-            el.addEventListener('load', function () { apply(el); });
-            el.setAttribute('src', el.getAttribute('data-src'));
-          }
+          if (el.tagName === 'IFRAME' && e.isIntersecting && !el.getAttribute('src')) loadFrame(el);
           apply(el);
         });
       }, { root: null, rootMargin: '240px 0px', threshold: 0.01 })
