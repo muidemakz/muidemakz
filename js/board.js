@@ -166,7 +166,7 @@
       var title = el('div', 'guide-title');
       title.appendChild(el('span', 'guide-badge', 'AI'));
       title.appendChild(el('b', null, 'Ask MM'));
-      var close = el('button', 'guide-close', '\u00d7');
+      var close = el('button', 'guide-close', 'Close \u00d7');
       close.type = 'button'; close.setAttribute('aria-label', 'Close the AI guide');
       head.append(title, close);
       var log = el('div', 'guide-log');
