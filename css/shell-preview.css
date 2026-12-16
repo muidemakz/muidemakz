@@ -235,7 +235,7 @@ html.shell[data-theme="light"] { --sk-a: rgba(20, 18, 20, .07); --sk-b: rgba(20,
 @keyframes sk-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 
 /* ---------- Home view: two columns of equal-height tiles, the second column offset ---------- */
-html.shell { --tile-h: clamp(340px, 58vh, 580px); --tile-gap: 16px; }
+html.shell { --tile-h: clamp(440px, 82vh, 780px); --tile-gap: 24px; }
 html.shell .stage .tiles {
   position: absolute;
   inset: 0;
