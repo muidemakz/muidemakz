@@ -39,6 +39,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 .bar span { margin: 0 auto; transform: translateX(-16px); min-width: 46%; padding: 2px 12px; border-radius: 6px; background: #fff; color: #5a5a63; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; }
 .page { position: relative; flex: 1; overflow: hidden; background: #fff; }
 
+/* Tall tile (the home feed): a desktop window would be squeezed into a narrow strip, so it is shown large and bleeds off the right edge instead */
+@media (max-aspect-ratio: 1/1) {
+  .window { left: 7%; right: auto; width: 150%; top: 15%; bottom: auto; height: 62%; }
+  .score { right: auto; left: 7%; bottom: 9%; width: max-content; }
+}
+
 /* ---------- labels ---------- */
 .pill { position: absolute; z-index: 6; left: 18px; top: 18px; padding: 6px 12px; border-radius: 999px; background: rgba(12, 12, 14, .88); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 6px 14px rgba(0, 0, 0, .22); }
 .score { position: absolute; z-index: 6; right: 6%; bottom: 8%; min-width: 128px; padding: 10px 14px 12px; border-radius: 14px; background: #fff; color: #14122e; box-shadow: 0 16px 30px rgba(6, 4, 24, .4); }

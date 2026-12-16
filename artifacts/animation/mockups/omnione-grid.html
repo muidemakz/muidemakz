@@ -14,6 +14,11 @@
   .card--dark { background: #222; }
   .card img { position: absolute; left: 50%; top: 50%; max-width: none; height: auto; will-change: transform, opacity; opacity: 0; }
   .card img.is-on { opacity: 1; }
+  /* Tall tile (the home feed): one wide panel on top, two side by side, one wide panel at the bottom, so every panel stays landscape and readable */
+  @media (max-aspect-ratio: 1/1) {
+    .grid { grid-template-rows: repeat(3, 1fr); }
+    .cell:nth-child(1), .cell:nth-child(4) { grid-column: 1 / -1; }
+  }
   .card img { transition: opacity .6s ease; }
 </style>
 </head>
@@ -29,10 +34,13 @@
     { dark: true,  views: [['variable-assets-defined-in-figma', 330, 37, 42], ['table-column-assets', 330, 38, 66]] },
     { dark: false, views: [['omnipay', 340, 73, 61], ['omnipay', 330, 47, 87]] }
   ];
+  var tall = window.matchMedia('(max-aspect-ratio: 1/1)').matches;
+  /* the wide panels are twice as wide, so the pictures in them are zoomed half as much to show the same part */
+  function zf(i) { return tall && (i === 0 || i === 3) ? .56 : 1; }
   var grid = document.getElementById('grid');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function place(img, v, push) {
-    var z = v[1] * (push ? 1.07 : 1);
+  function place(img, v, push, i) {
+    var z = v[1] * zf(i) * (push ? 1.07 : 1);
     img.style.width = z + '%';
     img.style.transform = 'translate(-' + v[2] + '%, -' + v[3] + '%)';
   }
@@ -47,7 +55,7 @@
       var img = document.createElement('img');
       img.alt = '';
       img.src = I + v[0] + '.webp';
-      place(img, v, false);
+      place(img, v, false, i);
       if (!k) img.className = 'is-on';
       card.appendChild(img);
       return img;
@@ -58,7 +66,7 @@
     card.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(0)' }], { duration: 4200 + i * 370, delay: -i * 600, iterations: Infinity, easing: 'ease-in-out' });
     var on = 0;
     function move(img, v) {
-      img.animate([{ width: v[1] + '%' }, { width: v[1] * 1.12 + '%' }], { duration: 3600, easing: 'ease-out', fill: 'forwards' });
+      img.animate([{ width: v[1] * zf(i) + '%' }, { width: v[1] * zf(i) * 1.12 + '%' }], { duration: 3600, easing: 'ease-out', fill: 'forwards' });
     }
     move(imgs[0], c.views[0]);
     setTimeout(function swap() {
