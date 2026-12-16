@@ -109,10 +109,9 @@ a { color: inherit; text-decoration: none; }
 .rail-links a:hover { color: var(--accent-text); }
 .rail-links a span { color: var(--ink-mute); font-size: 13px; }
 
-/* ---------- One-screen looping feed (desktop, script on) ----------
-   The window is exactly one viewport tall. Tiles scroll inside it and wrap
-   endlessly (js/home-loop-preview.js clones the set and re-seats the scroll
-   position). Phones keep a normal page scroll. */
+/* ---------- One-screen feed (desktop, script on) ----------
+   The window is exactly one viewport tall and the tiles scroll inside it
+   (js/home-loop-preview.js). Phones keep a normal page scroll. */
 @media (min-width: 861px) {
   html.loop, html.loop body { height: 100%; overflow: hidden; }
   html.loop .home { height: 100vh; }
@@ -138,6 +137,26 @@ a { color: inherit; text-decoration: none; }
 }
 .tiles-set + .tiles-set { margin-top: var(--tile-gap); }
 .tile-col { display: grid; gap: var(--tile-gap); }
+
+/* The last row: one link to everything else, so the list ends instead of repeating */
+.tiles-more {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 clamp(18px, 1.6vw, 22px)/1.2 "Outfit", sans-serif;
+  letter-spacing: -.01em;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.tiles-more span:last-child { font-size: 1.1em; transition: transform .2s ease; }
+.tiles-more:hover, .tiles-more:focus-visible { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tiles-more:hover span:last-child, .tiles-more:focus-visible span:last-child { transform: translate(3px, -3px); }
 
 .tile {
   position: relative;
