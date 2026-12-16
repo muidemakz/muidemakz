@@ -827,3 +827,11 @@
   100% { opacity: 0; transform: scale(1.5); }
 }
 @media (prefers-reduced-motion: reduce) { .sk-cursor { display: none; } }
+
+/* ---------- theme: panels follow the light / dark switch (were hard-coded white, so light text vanished in dark) ---------- */
+.case-study-preview .sk-compare,
+.case-study-preview .sk-compare-changes,
+.case-study-preview .sk-list,
+.case-study-preview .sk-persona { background: var(--cs-surface); color: var(--cs-ink); }
+.case-study-preview .sk-compare-stage { background: rgba(var(--cs-ink-rgb), .06); }
+.case-study-preview .sk-list li, .case-study-preview .sk-list dt, .case-study-preview .sk-list dd { color: var(--cs-ink); }
