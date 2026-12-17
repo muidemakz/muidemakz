@@ -122,3 +122,116 @@ input:focus,input:focus-visible,textarea:focus,textarea:focus-visible,select:foc
 .pull-indicator.ready{color:var(--action)}.pull-indicator.ready svg{transform:rotate(0deg)}
 .pull-indicator.busy{color:var(--action)}.pull-indicator.busy svg{transform:none;animation:spin .9s linear infinite}
 @media(prefers-reduced-motion:reduce){.pull-indicator svg{transition:none}.pull-indicator.busy svg{animation:none}}
+
+/* Display type: page titles, welcome screens, sheet titles and success messages use Bricolage Grotesque. Small labels and amounts stay in Plus Jakarta Sans. */
+h1,.sheet-header h2,.success-state h2,.empty h2,.history-drawer header h2{font-family:var(--display),sans-serif;font-weight:800;letter-spacing:-.04em}
+.entry-welcome h1{letter-spacing:-.05em}
+.sign-in h1,.entry-welcome h1{font-weight:800;line-height:1.1;letter-spacing:-.04em}
+.offer-copy h2,.earn-role-welcome h2,.earn-enrollment-success h2,.onboarding-info-banner h1,.onboarding-info-banner h2,.profile-verification-result h2,.reward-hero h3,.tour-card h3{font-family:var(--display),sans-serif;font-weight:800;letter-spacing:-.04em}
+.wallet-welcome strong{font-family:var(--display),sans-serif;font-weight:800;letter-spacing:-.035em}
+.page-header h1{font-weight:800}
+.home-question .home-prompt{font-family:var(--font),sans-serif;letter-spacing:-.03em}
+.event-card h2,.purchase-card h2{font-family:var(--display),sans-serif;font-weight:800;letter-spacing:-.04em}
+.earn-role-overview .verification-current-tier{padding:7px 13px;font-size:14px}
+.empty h2{font-family:var(--font),sans-serif;font-weight:700;letter-spacing:-.02em}
+
+/* Containers (brand direction): white cards, night pattern band on opening panels, quiet outlines for selected options.
+   Patterns only on coloured containers, never on the page. */
+:root .signup-username-welcome,:root .credit-explainer{background:linear-gradient(var(--brand-gold) 0 120px,transparent 120px),color-mix(in srgb,var(--brand-gold) 13%,var(--surface));border:0;border-radius:22px;padding:0 16px 18px;position:relative;overflow:hidden}
+:root .signup-username-welcome:before,:root .credit-explainer:before{content:'';position:absolute;inset:0 0 auto 0;height:120px;background-image:radial-gradient(rgba(43,17,80,.16) 1.4px,transparent 1.6px);background-size:14px 14px;pointer-events:none}
+:root .signup-username-welcome>.i3d,:root .credit-explainer>.i3d,:root .credit-explainer>.credit-emblem{position:relative;margin-top:14px;margin-bottom:15px;width:104px;height:91px}
+.signup-username-welcome h1,.signup-username-welcome h2,.credit-explainer h2{color:var(--ink)}
+:root .earn-banner,:root .studio-intro{background:var(--surface);border:1px solid var(--line)}
+.selection-option[aria-pressed=true],.selection-option[aria-checked=true]{background:var(--surface);border-color:var(--action);box-shadow:0 0 0 3px color-mix(in srgb,var(--action) 10%,transparent)}
+.earn-role-overview .verification-current-tier{background:var(--surface);border:1.5px solid var(--action);color:var(--action);padding:5px 11px;font-size:13px;font-weight:700}
+
+/* 3D icons keep their night-purple colours on the gold band. */
+
+/* Welcome: white text on the gold and coral screens (grey stays dark). A faint shadow keeps white readable on gold. */
+.entry-welcome.has-carousel{--tone-text:#fff}
+.entry-welcome.has-carousel[data-tone=grey]{--tone-text:var(--brand-night)}
+.welcome-panel+.welcome-copy h1,.welcome-panel+.welcome-copy h1 span{color:var(--tone-text);text-shadow:0 1px 3px rgba(22,8,46,.28)}
+.welcome-panel+.welcome-copy p{color:var(--tone-text);opacity:.96;text-shadow:0 1px 2px rgba(22,8,46,.28)}
+.entry-welcome.has-carousel[data-tone=grey] .welcome-copy h1,.entry-welcome.has-carousel[data-tone=grey] .welcome-copy p{text-shadow:none;opacity:1}
+
+/* Same family for the rest: tour step card, wallet-activation offer, offer icons, and button pairs hug each other. */
+.tour-icon{background:var(--brand-gold);color:var(--brand-main)}
+.tour-callout-actions{justify-content:flex-end}
+.tour-callout-actions .tour-advance{gap:8px;margin-left:0}
+.offer-hero-ring{background:var(--brand-gold);color:var(--brand-main)}
+.fund-hero{background-color:var(--brand-main);background-image:radial-gradient(rgba(255,255,255,.14) 1.4px,transparent 1.6px);background-size:14px 14px}
+.fund-hero .offer-hero-ring{background:var(--brand-gold);color:var(--brand-main)}
+.fund-hero p{color:#e9e0fb}
+
+/* Space between the band and the panel title; tour buttons are pills like every other button. */
+:root .signup-username-welcome>:is(h1,h2,h3),:root .credit-explainer>:is(h1,h2,h3){margin-top:18px;margin-bottom:0}
+.tour-callout-actions .button{border-radius:999px;min-height:46px;padding-inline:18px}
+
+/* Pastel yellow for illustration tiles and empty states; gold only for small status marks. */
+:root{--gold-soft:color-mix(in srgb,var(--brand-gold) 18%,var(--surface))}
+.offer-hero-ring:not(.fund-hero .offer-hero-ring){background:var(--gold-soft);color:var(--brand-main)}
+.tour-icon{background:var(--gold-soft);color:var(--brand-main)}
+:root .send-steps i.on{background:var(--brand-gold)}
+:root .system-empty{background:none;border:0;padding:22px 16px 24px}
+:root .system-empty>.i3d{margin:0 auto 4px}
+
+/* Fund wallet: pastel, no dark panels. */
+:root .fund-hero{background:none;color:var(--ink);padding:6px 0 0}
+:root .fund-hero h3{color:var(--ink)}
+:root .fund-hero p{color:var(--muted)}
+:root .fund-hero .offer-hero-ring{background:var(--gold-soft);color:var(--brand-main)}
+:root .fund-hero .offer-hero-chip{background:#fff;color:var(--brand-main);box-shadow:0 2px 8px rgba(43,17,80,.12)}
+:root .sheet .fund-account-card{background:color-mix(in srgb,var(--brand-gold) 16%,var(--surface));color:var(--ink);border:0}
+:root .sheet .fund-account-card .fund-account-heading strong,:root .sheet .fund-account-card .fund-account-rows dd,:root .sheet .fund-account-card .fund-account-details strong{color:var(--ink)}
+:root .sheet .fund-account-card .fund-account-heading small,:root .sheet .fund-account-card .fund-account-details small,:root .sheet .fund-account-card .fund-account-rows dt{color:var(--muted)}
+:root .sheet .fund-account-card .wallet-mark,:root .sheet .fund-account-card .fund-account-details .icon-button{background:#fff;color:var(--brand-main)}
+:root .sheet .fund-account-card .fund-account-details{border-top-color:color-mix(in srgb,var(--brand-main) 14%,transparent)}
+:root .smart-feature,:root .catalogue-profit-filter{background:color-mix(in srgb,var(--brand-gold) 13%,var(--surface));border:0}
+:root .smart-feature .earn-banner-mark{background:#fff;color:var(--brand-main)}
+
+/* The chat button wears the answer bubble's face: two night eyes, a slow blink, a glance toward the message box, a small bounce when pressed. Still for reduced motion. */
+.conversation-cta .mascot-face{width:34px;height:34px;display:block;overflow:visible}
+.conversation-cta .mascot-eye{fill:var(--brand-night);transform-box:fill-box;transform-origin:center;animation:mascot-blink 5.2s ease-in-out infinite}
+.conversation-cta .mascot-eyes{transition:transform .25s ease-out}
+.compose-area:focus-within .conversation-cta .mascot-eyes{transform:translate(-2.5px,0)}
+.composer #composer-cta.conversation-cta:active .mascot-face,.wallet-dock .kamso-dock-button:active .mascot-face{animation:mascot-bounce .35s ease-out}
+@keyframes mascot-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes mascot-bounce{40%{transform:translateY(-3px) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.conversation-cta .mascot-eye,.composer #composer-cta.conversation-cta:active .mascot-face,.wallet-dock .kamso-dock-button:active .mascot-face{animation:none}.conversation-cta .mascot-eyes{transition:none}}
+
+/* Every so often the answer bubble does something: checks the time (about every 30s), then waves (offset by 15s). Arms are hidden the rest of the time. */
+.conversation-cta .mascot-arm{opacity:0;transform-box:view-box;transform-origin:36px 28px}
+.conversation-cta .arm-time{animation:mascot-arm 30s 5s infinite}
+.conversation-cta .arm-wave{animation:mascot-arm 30s 20s infinite}
+.conversation-cta .arm-wave circle,.conversation-cta .arm-wave path{animation:mascot-wiggle 30s 20s infinite}
+.conversation-cta .mascot-look{animation:mascot-look 30s 5s infinite}
+.conversation-cta .mascot-look2{animation:mascot-look 30s 20s infinite}
+@keyframes mascot-arm{0%,5%{opacity:0;transform:rotate(35deg) scale(.5)}9%,20%{opacity:1;transform:none}24%,100%{opacity:0;transform:rotate(35deg) scale(.5)}}
+@keyframes mascot-wiggle{0%,11%{transform:rotate(0)}13%{transform:rotate(-14deg)}15%{transform:rotate(12deg)}17%{transform:rotate(-12deg)}19%,100%{transform:rotate(0)}}
+@keyframes mascot-look{0%,6%{transform:translate(0,0)}9%,20%{transform:translate(2px,-1.5px)}24%,100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.conversation-cta .mascot-arm,.conversation-cta .arm-wave circle,.conversation-cta .arm-wave path,.conversation-cta .mascot-look,.conversation-cta .mascot-look2{animation:none}}
+
+/* Splash: a big gold mascot pops in and blinks, settles into the A, then the rest of the name is revealed to its right. About 2.6s. Reduced motion skips the splash. */
+.entry-splash>div{animation:none}
+.entry-splash .splash-logo{height:.792em;width:auto;display:block;overflow:visible}
+.splash-a,.splash-word{fill:#fff}
+.splash-mascot path{fill:#ffb31f}
+.splash-eye{fill:#16082e;transform-box:fill-box;transform-origin:center}
+.splash-a{animation:splash-fade .35s ease-out 1.05s both}
+.splash-word{animation:splash-reveal .75s cubic-bezier(.3,.7,.2,1) 1.5s both}
+.splash-mascot{animation:splash-pop .5s cubic-bezier(.34,1.56,.64,1) both,splash-settle .65s cubic-bezier(.6,0,.25,1) 1.05s forwards}
+.splash-eyes{animation:splash-eyes-out .25s ease-out 1.2s forwards}
+.splash-eye{animation:splash-blink .3s ease-in-out .7s both}
+@keyframes splash-pop{from{opacity:0;transform:translate(1766px,88px) scale(2.8)}to{opacity:1;transform:translate(1766px,88px) scale(9)}}
+@keyframes splash-settle{from{transform:translate(1766px,88px) scale(9)}to{transform:translate(0,0) scale(1)}}
+@keyframes splash-eyes-out{to{opacity:0}}
+@keyframes splash-blink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
+@keyframes splash-fade{from{opacity:0}to{opacity:1}}
+@keyframes splash-reveal{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateX(-60px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:none}}
+@media(prefers-reduced-motion:reduce){.splash-a,.splash-word,.splash-mascot,.splash-eyes,.splash-eye{animation:none}.splash-mascot{transform:none}}
+/* The chat button is the answer bubble's body: round with one softened square corner at the bottom right, never rotated. */
+.composer #composer-cta.conversation-cta,.wallet-dock .kamso-dock-button.conversation-cta{border-radius:50% 50% 14% 50%}
+.conversation-cta::before{display:none}
+.conversation-cta::after{border-radius:50% 50% 14% 50%}
+/* The message bar's bottom-right corner follows the chat button's corner, so the two curves sit together. */
+.compose-area .composer.composer{border-radius:99px 99px 13px 99px}

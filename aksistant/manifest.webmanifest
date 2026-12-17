@@ -1,7 +1,7 @@
 {
   "id": "/kamso/",
   "name": "Aksistant",
-  "short_name": "Aksistant demo",
+  "short_name": "Aksistant",
   "description": "Wallet, shops and payments. Simulated purchases in this preview.",
   "start_url": "./",
   "scope": "./",

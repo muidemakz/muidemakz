@@ -1,5 +1,7 @@
-/* Shared by the three direction previews. Values come from the Kamso app (apps/mobile/styles.css). */
+/* Shared by the three direction previews. Values come from the Aksistant app (apps/mobile/styles.css). */
 @font-face{font-family:PlusJakartaSans;src:url('assets/PlusJakartaSans.ttf') format('truetype');font-weight:200 800;font-display:swap}
+/* Headlines: Bricolage Grotesque (variable, weight 200-800). Amounts, buttons and body text stay in Plus Jakarta Sans. */
+@font-face{font-family:Bricolage;src:url('assets/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-stretch:75% 100%;font-display:swap}
 :root{
   /* raw values */
   --purple-700:#5b21b6;--purple-800:#4a1a96;--purple-300:#c4b5fd;--purple-100:#efe9fb;--purple-50:#f7f5fb;
@@ -15,7 +17,8 @@
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--text);font:400 17px/1.55 PlusJakartaSans,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}ul{list-style:none}
-h1,h2{font-weight:700;letter-spacing:-.045em;line-height:1;text-wrap:balance}
+h1,h2,h3{font-family:Bricolage,PlusJakartaSans,sans-serif}
+h1,h2{font-weight:800;letter-spacing:-.047em;line-height:1;text-wrap:balance}
 img,svg{display:block}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
 a{color:inherit}
 :focus-visible{outline:3px solid #7c3aed;outline-offset:3px;border-radius:8px}

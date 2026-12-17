@@ -20,7 +20,7 @@ export const hasHigherShare=listing=>listing.higherShare==='on'||(!listing.highe
 const limits = {higherShare:3,kind:8,licence:600,support:120,digitalFileId:36,fileName:160,digitalUrl:2048,name:80, entity:80, category:32, categoryOther:32, title:100, variant:80, price:12, stock:6, coverage:1200, delivery:12,deliveryState:32,profitSharing:2,sharedMargin:12,basePercent:5,threshold:6,upperPercent:5};
 const listingFields=['category','categoryOther','higherShare','kind','licence','support','digitalFileId','fileName','digitalUrl','title','variant','price','stock','coverage','delivery','deliveryState','profitSharing','sharedMargin','basePercent','threshold','upperPercent'];
 const listingId=/^[a-f0-9-]{36}$/i;
-// Where Kamso's check stands. 'pending' may sit beside a live listing: the old version stays up meanwhile.
+// Where Aksistant's check stands. 'pending' may sit beside a live listing: the old version stays up meanwhile.
 const cleanReview=review=>['pending','approved','changes','rejected','removed'].includes(review?.status)&&typeof review.id==='string'&&listingId.test(review.id)
   ?{id:review.id,status:review.status,reason:typeof review.reason==='string'?review.reason.slice(0,500):'',at:Number(review.at)||0}:null;
 export const listingPending=listing=>listing?.review?.status==='pending';
@@ -39,7 +39,7 @@ export function listingReviewNote(listing){
   if(status==='pending')return {icon:'Clock',title:live?'Your update is being checked':'Waiting for review',text:live?'The version resellers see now stays up until the update is approved.':'We check each new listing before it goes live. We’ll let you know here.'};
   if(status==='changes')return {icon:'CircleAlert',title:live?'Your update needs changes':'This listing needs changes',text:reason,next:'Edit it, then send it again.'};
   if(status==='rejected')return {icon:'CircleAlert',title:live?'Your update wasn’t accepted':'This listing wasn’t accepted',text:reason,next:live?'The earlier version is still live.':'You can change it and send it again.'};
-  if(status==='removed'&&!live)return {icon:'CircleAlert',title:'Kamso took this listing down',text:reason,next:'Fix this, then send it for review.'};
+  if(status==='removed'&&!live)return {icon:'CircleAlert',title:'Aksistant took this listing down',text:reason,next:'Fix this, then send it for review.'};
   return null;
 }
 const cleanListing=listing=>({

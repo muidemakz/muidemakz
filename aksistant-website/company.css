@@ -18,7 +18,7 @@
 .story-chat p{width:fit-content;max-width:88%;border-radius:24px;font-size:clamp(19px,1.7vw,24px);font-weight:600;line-height:1.3}.msg-in{width:min(310px,88%)!important;padding:8px;background:#fff;border-bottom-left-radius:6px!important}.msg-in img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:18px}.msg-in span{display:block;padding:10px 10px 6px}.msg-out{align-self:flex-end;padding:13px 20px;border-bottom-right-radius:6px!important}.is-no{background:#fff;color:var(--text-soft);text-decoration:line-through;text-decoration-thickness:2px}.is-yes{background:var(--leaf);color:#fff}
 .story-say h2{margin:0 0 24px}.story-say p{font-size:clamp(18px,1.45vw,21px);line-height:1.5}.story-say p+p{margin-top:14px}.story-say .story-end{margin-top:26px;font-size:clamp(25px,2.3vw,34px);font-weight:750;letter-spacing:-.035em;line-height:1.15}
 .waits :is(.is-no,.is-yes,.two-yes){opacity:0}.waits .is-no{text-decoration-color:transparent}.plays .is-no{animation:pop 320ms .5s var(--spring) forwards,strike 1ms 1.7s forwards}.plays .is-yes{animation:pop 380ms 1.9s var(--spring) forwards}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}@keyframes strike{to{text-decoration-color:currentColor}}
-/* What changes with Kamso: one question each, both answers in view */
+/* What changes with Aksistant: one question each, both answers in view */
 .two{padding:0 var(--inset)}.two>h2{margin-bottom:clamp(28px,3.5vw,48px)}.two-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two-cards>li{display:flex;flex-direction:column;border-radius:40px;overflow:hidden;padding:clamp(22px,2vw,30px) clamp(14px,1.3vw,20px) clamp(14px,1.3vw,20px)}
 .two-who{display:flex;justify-content:space-between;gap:8px;min-height:164px;padding-left:clamp(6px,.8vw,12px)}.two-who h3{font-size:17px;font-weight:600;letter-spacing:-.01em}.two-who p{margin-top:6px;font-size:clamp(22px,1.85vw,27px);font-weight:750;letter-spacing:-.035em;line-height:1.15}.two-who>span{flex:none;align-self:flex-end;width:clamp(116px,10.5vw,150px)}.two-who svg{display:block;width:100%;height:auto}
 .two-cards dl{display:grid;gap:8px;margin:0;flex:1;grid-template-rows:auto 1fr}.two-cards dl>div{padding:16px 18px;border-radius:24px}.two-cards dt{font-size:15px;font-weight:600}.two-cards dd{margin:6px 0 0;font-size:17px;line-height:1.35}.two-cards dd b{display:block;font-weight:750;letter-spacing:-.045em;line-height:1.1;margin-bottom:4px}
@@ -82,3 +82,10 @@
 /* 3D people. Their heads reach the top of the crop, so they need less overlap than the flat drawings. */
 .team-face .is-3d{width:auto;height:94%;max-width:100%}.two-who>span:has(.is-3d){width:clamp(128px,12vw,172px);margin-top:-8px}
 @media(max-width:900px){.two-who>span:has(.is-3d){width:132px}.team-thumb .is-3d{width:92px;margin:0 -8px -18px}}
+
+/* Join page: the consent line, the thank-you buttons and the way back. */
+.agree{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.45;cursor:pointer}.agree input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--action)}.agree a{font-weight:650;text-underline-offset:4px}.agree+.err{margin-top:-8px}.picks+.err{margin-top:12px}
+.is-done .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.is-done .btns .btn{width:auto;flex:1 1 180px}.is-done .back{display:block;margin-top:18px;color:var(--on-night-soft);font-weight:650;text-underline-offset:4px}
+.picks-s{gap:6px}.picks-s span{min-height:36px;padding:0 13px;border-radius:18px;font-size:14.5px}
+.join-pic path[fill="#ffb31f"]{fill:var(--coral)}.join-pic path[fill="#e6990b"]{fill:#d9492d}
+.join-pic rect[x="84"][y="318"]{display:none}

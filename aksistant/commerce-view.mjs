@@ -1,5 +1,5 @@
 import {deliveryCoverage} from './delivery-quote.mjs';
-import {escapeHTML as esc} from './ui-components.mjs';
+import {escapeHTML as esc,mascotFace} from './ui-components.mjs';
 import {currency} from './shop-pricing.mjs';
 import {standIn} from './stand-ins.mjs';
 
@@ -34,7 +34,7 @@ export function walletDock(current, Icon, showHint=false) {
   ];
   const tabs = destinations.map(([id,label,icon,accessible]) =>
     `<button type="button" data-action="dock:${id}" ${accessible?`aria-label="${accessible}"`:''} ${current===id?'aria-current="page"':''}>${Icon(icon)}<span>${label}</span></button>`).join('');
-  return `<div class="wallet-dock"><nav class="wallet-destinations" aria-label="Wallet navigation">${tabs}</nav>${showHint?walletGestureTooltip():''}<button type="button" class="kamso-dock-button conversation-cta" data-action="wallet-voice" aria-label="Start voice with Aksistant" aria-keyshortcuts="ArrowUp" ${showHint?'aria-describedby="wallet-gesture-hint"':''} title="Tap for voice. Swipe up or press Up Arrow for Chat Home." aria-haspopup="dialog">${Icon('Activity')}</button></div>`;
+  return `<div class="wallet-dock"><nav class="wallet-destinations" aria-label="Wallet navigation">${tabs}</nav>${showHint?walletGestureTooltip():''}<button type="button" class="kamso-dock-button conversation-cta" data-action="wallet-voice" aria-label="Start voice with Aksistant" aria-keyshortcuts="ArrowUp" ${showHint?'aria-describedby="wallet-gesture-hint"':''} title="Tap for voice. Swipe up or press Up Arrow for Chat Home." aria-haspopup="dialog">${mascotFace()}</button></div>`;
 }
 
 export const offerArt=(offer,size=640)=>offer.photo?`<img src="${esc(offer.photo)}" alt="" width="${size}" height="${size}" loading="lazy">`:offer.version?standIn(offer,size):`<img src="./assets/products/${esc(offer.id)}.jpg" alt="" width="${size}" height="${size}" loading="lazy">`;

@@ -223,7 +223,7 @@
 .seller-delivery-toggle::-webkit-details-marker{display:none}
 .verification-steps-header .page-header-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* What Kamso said about a listing, at the top of its page. */
+/* What Aksistant said about a listing, at the top of its page. */
 .listing-review-note{display:flex;gap:12px;padding:16px;border-radius:16px;color:#234d8e;background:#e3edff}
 .listing-review-note[data-status=changes],.listing-review-note[data-status=rejected],.listing-review-note[data-status=removed]{color:var(--warning);background:var(--warning-bg)}
 .listing-review-note>svg{flex:none;width:22px;height:22px;margin-top:1px}

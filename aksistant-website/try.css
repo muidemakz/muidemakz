@@ -1,4 +1,4 @@
-/* Try selling first. Sheet, alert and success styles follow the Kamso app (apps/mobile/modal.css, styles.css), sized up for the website. */
+/* Try selling first. Sheet, alert and success styles follow the Aksistant app (apps/mobile/modal.css, styles.css), sized up for the website. */
 .is-trying{overflow:hidden}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sheet{--frame:5px;--gut:28px;width:min(540px,calc(100vw - 32px));max-width:none;max-height:min(820px,calc(100dvh - 40px));margin:auto;padding:var(--frame);border:1px solid #d6cfe4;border-radius:36px;background:#e9e3f4;color:var(--text);box-shadow:0 30px 80px rgba(16,8,40,.38),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden}
 .sheet[open]{display:flex;flex-direction:column;animation:sheet-up 320ms var(--ease)}.sheet::backdrop{background:rgba(22,8,46,.6);animation:dim 240ms ease-out}
@@ -127,3 +127,18 @@ html:has(.bar){scroll-padding-bottom:96px}.chat{z-index:1}
 .found{scroll-margin-top:calc(var(--top) + 20px)}.found:focus{outline:0}
 .pages{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:clamp(40px,5vw,64px)}.pages[hidden]{display:none}.pages a,.pages span.pages-step{display:grid;place-items:center;min-width:48px;height:48px;border-radius:24px;font-weight:650;font-size:17px;font-variant-numeric:tabular-nums}.pages a:hover{background:rgba(25,28,32,.08)}.pages a{text-decoration:none}.pages a[aria-current]{background:var(--action);color:#fff}.pages .pages-step{border:1px solid var(--field-border);background:#fff}.pages a.pages-step:hover{border-color:var(--text)}.pages span.pages-step{border-color:rgba(25,28,32,.14);color:#a3a7b1;background:none}.pages .icon{width:20px;height:20px}.pages i{width:20px;text-align:center;font-style:normal}
 @media(max-width:400px){.pages{gap:2px}.pages a,.pages span.pages-step{min-width:44px;height:44px}}
+
+/* Catalogue: where is your customer, loading and sold out, and the not-in-your-area-yet notes */
+.where-btn{flex:none}.where-btn.is-set{border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}.where-btn b{font-weight:650}
+.place-list{margin-top:14px;display:grid;gap:2px}.place-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border-radius:14px;font-weight:600;font-size:17px;text-align:left}.place-list button:hover{background:rgba(25,28,32,.06)}
+.place-list small{font-weight:500;font-size:15px;color:var(--text-soft);white-space:nowrap}.place-list .none-yet{color:#7a6a99}.place-none{padding:20px 14px;color:var(--text-soft)}
+.sheet .sheet-body>.find-box{margin-top:2px}.sheet-head .sheet-x:first-child:not(:last-child){margin-left:-8px}
+.goods .is-out img{opacity:.45;filter:grayscale(.6)}.goods .is-out button{cursor:default}.goods .is-out button:hover .shot{transform:none}.goods .is-out b,.goods .is-out small{color:var(--text-soft)}
+.goods .sold{position:absolute;left:10px;top:10px;padding:6px 12px;border-radius:17px;background:var(--ink-900);color:#fff;font-size:15px;font-weight:650;line-height:1.3}
+.goods .is-loading{pointer-events:none}.goods .is-loading .shot img{display:block;width:100%;aspect-ratio:4/5;border-radius:var(--radius-l);background:linear-gradient(105deg,#ded9e8,#f1eef6,#ded9e8);background-size:220% 100%;animation:shimmer 1.15s ease-in-out infinite}.goods .is-loading b,.goods .is-loading small{border-radius:8px;background:#e9e6ef;color:transparent}.goods .is-loading small{width:60%}
+.area-note{display:grid;gap:14px;max-width:640px;margin:0 0 28px;padding:clamp(22px,3vw,34px);border-radius:32px;background:#f4f1f9}.area-note[hidden]{display:none}.area-note h2{font-size:clamp(26px,3vw,34px);line-height:1.12;letter-spacing:-.035em}.area-note>p{color:var(--text-soft)}
+.area-note .try-label{margin:6px 0 0}.area-note .field{background:#fff;margin-top:8px}.area-note .btn{width:100%}.area-note .join-site{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.area-why{font-size:15px;line-height:1.5;color:var(--text-soft)}.area-done{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:#fff;font-weight:650;outline:0}.area-done .icon{color:var(--earn);margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--field-border);background:#fff;font-weight:650;font-size:16px}.chips button:hover{border-color:var(--text)}
+@media(max-width:800px){.where-btn{flex:1 1 100%;width:100%}.where-btn b{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}}
+.area-form{display:grid;gap:12px}.area-note .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px}.area-note .btn .icon{width:20px;height:20px}

@@ -1,4 +1,4 @@
-/* Kamso 3D icons (icon3d.mjs). Parts with class "a" play their --a keyframes once, after --d. */
+/* Aksistant 3D icons (icon3d.mjs). Parts with class "a" play their --a keyframes once, after --d. */
 .i3d{display:block;flex:none;line-height:0}
 .i3d svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:none;stroke-width:1}
 .i3d-lg{width:132px;height:116px;margin:0 auto}

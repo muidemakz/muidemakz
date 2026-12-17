@@ -32,7 +32,7 @@ export function filePicker({id,label,title,help,accept,name='',attrs='',icon='Fi
 }
 
 export const storefrontName=value=>{
-  const name=String(value??'').trim()||'Kamso';
+  const name=String(value??'').trim()||'Aksistant';
   return /\bstorefront$/i.test(name)?name:name+' Storefront';
 };
 

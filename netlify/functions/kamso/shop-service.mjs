@@ -53,6 +53,18 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
   function pendingItems({items,versions}){
     return items.filter(id=>{const version=lookup(id)?.version;return version&&versions[id]!==version;});
   }
+  // Reseller shops that sell any of these products. Which comes first changes every day, so no shop is always on top.
+  function shopsSelling(products,viewer){
+    const wanted=new Set(products),day=Math.floor(clock()/86400000);
+    const turn=id=>createHash('sha256').update(day+':'+id).digest('hex');
+    return db.prepare('SELECT id,owner FROM shops').all().filter(row=>row.owner!==viewer).sort((a,b)=>turn(a.id)<turn(b.id)?-1:1).reduce((found,row)=>{
+      if(found.length>=4)return found;
+      const shop=getShop('reseller',row.id);
+      const items=(shop?.items||[]).filter(id=>wanted.has(id)&&Number.isSafeInteger(shop.prices?.[id])&&lookup(id)&&lookup(id).stock!==0);
+      if(items.length)found.push({id:row.id,name:brandFor(row.owner)?.name||shop.name,count:items.length,title:lookup(items[0]).title,priceKobo:Math.min(...items.map(id=>shop.prices[id]))});
+      return found;
+    },[]);
+  }
   function getShop(type, id) {
     if (type === 'vendor' && Object.hasOwn(demoVendors,id)) return {type,id,...demoVendors[id]};
     if(type==='vendor'){
@@ -90,13 +102,13 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       catch(error){console.error('Tracking link failed for order link',id,error.message);}
     }
   },{
-    // Each paid order's shares go to the money service: who sold it, who supplied it, and Kamso's fee.
+    // Each paid order's shares go to the money service: who sold it, who supplied it, and Aksistant's fee.
     onPaid(saved,payment){
       if(!onSale)return;
       saved.forEach(({order,resellerShopId},index)=>{
         const resellerOwner=resellerShopId?db.prepare('SELECT owner FROM shops WHERE id=?').get(resellerShopId)?.owner:null;
         const vendorOwner=order.vendorAccount?db.prepare('SELECT owner FROM vendor_preview_shops WHERE id=?').get(order.vendorAccount)?.owner:null;
-        // Each share is whole; Kamso's fee on it is taken when it is released (see earnings.mjs).
+        // Each share is whole; Aksistant's fee on it is taken when it is released (see earnings.mjs).
         const split=order.split;
         const resellerKobo=split?split.grossKobo:0;
         const vendorKobo=split?split.vendorKobo:order.totalKobo;
@@ -216,6 +228,9 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       }
       if(url.pathname==='/api/shop'&&url.searchParams.get('view')==='order-accounts')
         return json(200,{enabled:accounts.enabled,simulated:accounts.simulated,accounts:accounts.list(cookie)});
+      if(url.pathname==='/api/catalogue'&&url.searchParams.get('view')==='shops')
+        return json(200,shopsSelling((url.searchParams.get('products')||'').split(',').slice(0,40),cookie));
+      if(url.pathname==='/api/catalogue'&&url.searchParams.get('view')==='selling')return json(200,orders.sellingFast());
       if(url.pathname==='/api/catalogue')return json(200,catalogue.live());
       if (url.pathname==='/api/smart-earn') return json(200,smartStatus(cookie));
       if (url.pathname==='/api/orders') {
@@ -404,7 +419,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         if(value?.action==='download'){
           const product=orders.digitalDownload(value);
           const sample=!product.version&&previewDownload(product.id);
-          const file=sample?{bytes:sample,mime:'application/pdf',name:'kamso-weekly-budget-planner.pdf'}:catalogue.fileFor(product.id,product.version);
+          const file=sample?{bytes:sample,mime:'application/pdf',name:'aksistant-weekly-budget-planner.pdf'}:catalogue.fileFor(product.id,product.version);
           if(!file)return json(404,{error:'Download unavailable.'});
           const encoded=encodeURIComponent(file.name).replaceAll("'",'%27');
           res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':"attachment; filename*=UTF-8''"+encoded,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -557,13 +572,13 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
     retryRefund:attempt=>monnifyPay?monnifyPay.admin.retryRefund(attempt):{ok:false,error:'Monnify checkout is not connected here.'},
     markRefunded:attempt=>monnifyPay?monnifyPay.admin.markRefunded(attempt):{ok:false,error:'Monnify checkout is not connected here.'},
     paymentsMode:monnifyPay?.enabled?'monnify-test':'simulated',
-    // Kamso Admin: a product's thumbnail, the same way the app picks one. The vendor's photo first, then Kamso's own
+    // Aksistant Admin: a product's thumbnail, the same way the app picks one. The vendor's photo first, then Aksistant's own
     // demo product art; '' when there is neither, so admin shows a placeholder.
     productPhoto:(id,version)=>{
       const offer=(version&&lookup(id,version))||lookup(id);
       return offer?.photo||(offer&&!offer.version?'/assets/products/'+encodeURIComponent(offer.id)+'.jpg':'');
     },
-    // Kamso Admin: the support queue, and moving a ticket on. The note is the update the buyer sees.
+    // Aksistant Admin: the support queue, and moving a ticket on. The note is the update the buyer sees.
     supportCases:params=>orders.supportCases(params),
     updateSupport:(orderId,status,note)=>{
       try{
@@ -571,7 +586,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
         return {ok:true,ticket:orders.updateSupportCase({order:orderId,status,note,revision:record?.supportTicket?.events?.length||0})};
       }catch(error){return {ok:false,error:error.message};}
     },
-    // Kamso Admin: listings waiting for staff, and what was decided.
+    // Aksistant Admin: listings waiting for staff, and what was decided.
     listingReviews:()=>{
       const shopsById=new Map(db.prepare('SELECT id,name,owner FROM vendor_preview_shops').all().map(row=>[row.id,row]));
       return catalogue.reviews().map(row=>({...row,vendorName:shopsById.get(row.vendor)?.name||'Vendor',vendorOwner:shopsById.get(row.vendor)?.owner||''}));
@@ -594,7 +609,7 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       try{return {ok:true,...catalogue.takeDown(id,staff,reason)};}
       catch(error){if(error instanceof RangeError)return {ok:false,error:error.message};throw error;}
     },
-    // Kamso Admin: everything for sale (Kamso's demo products, outside Dev, and every vendor's published listing),
+    // Aksistant Admin: everything for sale (Aksistant's demo products, outside Dev, and every vendor's published listing),
     // which reseller shops picked each one and at what price, and what it has sold. Read only.
     catalog:()=>{
       const vendorShops=new Map(db.prepare('SELECT id,name,owner FROM vendor_preview_shops').all().map(row=>[row.id,row]));
@@ -618,12 +633,12 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
           priceKobo:Number.isSafeInteger(shop.prices[offer.id])?shop.prices[offer.id]:minShopPrice(offer),...(sold.get(offer.id+'|'+shop.id)||{units:0,salesKobo:0})}));
         return {id:offer.id,version:offer.version||'',title:offer.title,category:offer.category||'',kind:offer.kind||'physical',supplyKobo:offer.supplyKobo||0,
           ...(Number.isInteger(offer.stock)?{stock:offer.stock}:{}),photo:shopApi.admin.productPhoto(offer.id,offer.version),delivery:deliveryFees(offer),
-          vendorShopId:offer.vendorId||'',vendorName:vendorShop?.name||offer.vendorName||(demo?demo[1].name:'Kamso'),vendorOwner:vendorShop?.owner||'',demo:!offer.version,
+          vendorShopId:offer.vendorId||'',vendorName:vendorShop?.name||offer.vendorName||(demo?demo[1].name:'Aksistant'),vendorOwner:vendorShop?.owner||'',demo:!offer.version,
           picks,...(sold.get(offer.id)||{units:0,salesKobo:0})};
       });
       return {products,resellerShops:resellerShops.map(({items,prices,...shop})=>({...shop,items}))};
     },
-    // Kamso Admin: every reseller shop and vendor shop, with listings, links and sales. Read only.
+    // Aksistant Admin: every reseller shop and vendor shop, with listings, links and sales. Read only.
     shops:()=>{
       const paid=db.prepare('SELECT shop,record FROM orders').all().map(row=>{try{return {...JSON.parse(row.record),shopId:row.shop};}catch{return null;}}).filter(Boolean);
       const sales=list=>({orders:list.length,salesKobo:list.reduce((sum,order)=>sum+(order.totalKobo||0),0),lastSale:list.reduce((last,order)=>Math.max(last,order.paid||0),0)});
@@ -644,6 +659,8 @@ export function createShopService(file,{origin,cookiePath="/api",supportToken,cl
       };
     }
   };
+  // Everything buyers can see on the public website (public-catalogue.mjs strips it down). Aksistant's demo products show outside Dev.
+  shopApi.liveOffers=()=>[...(devTesting?[]:offers.filter(offer=>!offer.version)),...catalogue.live()];
   shopApi.accounts=accounts;
   shopApi.close=()=>db.close();
   return shopApi;

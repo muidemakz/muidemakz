@@ -256,10 +256,10 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
         buyer:{name:shortText(input.buyerName,80),phone:shortText(input.buyerPhone,24),email:shortText(input.buyerEmail,120),address:digital?'':shortText(input.address,140),...(!digital&&location?{deliveryLocation:[location.region,location.state].filter(Boolean).join(', ')}: {})},
         paymentMethod:payment?(payment.method||'Monnify'):'Demo payment',trackingKey:randomUUID(),vendorAccount:first.vendorId||shop.vendorAccount||null,
         ...(!nested&&payment?.feeKobo?{paymentFeeKobo:payment.feeKobo}:{}),
-        fulfillment:digital?{status:'delivered',events:[{status:'delivered',at:paid,source:'Kamso'}]}:{status:'awaiting-dispatch',events:[]}};
+        fulfillment:digital?{status:'delivered',events:[{status:'delivered',at:paid,source:'Aksistant'}]}:{status:'awaiting-dispatch',events:[]}};
       const reseller=c?getShop('reseller',c.shop):input.type==='reseller'?shop:null;
       if(reseller)order.reseller={name:reseller.name};
-      // Kamso's fees, saved with the order: the vendor pays on the vendor's price (goods, not delivery) and the
+      // Aksistant's fees, saved with the order: the vendor pays on the vendor's price (goods, not delivery) and the
       // reseller pays on what they earn. Both are taken only when the money is released.
       const rate=rates();
       if (input.type==='reseller') {
@@ -324,6 +324,16 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
     // Reseller buyers stay with the reseller, so a vendor sees only direct orders (no reseller shop).
     const rows=vendorShop===undefined?db.prepare('SELECT record FROM orders WHERE shop=?').all(id):db.prepare('SELECT record FROM orders WHERE vendor=? AND shop IS NULL').all(id);
     return customerSummaries(rows.map(row=>JSON.parse(row.record)));
+  }
+  // Products that sold at least 3 in the last 30 days, best first.
+  function sellingFast({days=30,least=3,most=20}={}) {
+    const since=Date.now()-days*86400000,units=new Map();
+    for(const row of db.prepare('SELECT record FROM orders ORDER BY rowid DESC LIMIT 5000').all()){
+      const order=JSON.parse(row.record);
+      if(!(order.paid>=since)||orderStatus(order)==='cancelled')continue;
+      for(const line of order.lines||[])units.set(line.id,(units.get(line.id)||0)+(Number(line.quantity)||0));
+    }
+    return [...units].filter(([,count])=>count>=least).sort((a,b)=>b[1]-a[1]).slice(0,most).map(([id])=>id);
   }
   function list(owner,role,vendorAccount,{grouped=false}={}) {
     if(role==='vendor'&&!vendorAccount)return [];
@@ -478,7 +488,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
     if(!note)invalid('Write an update for the buyer.');
     const at=clock();
     order.supportTicket={...ticket,status:input.status,updatedAt:at,
-      events:[...events,{status:input.status,previousStatus:ticket.status,note,at,source:'Kamso support'}]};
+      events:[...events,{status:input.status,previousStatus:ticket.status,note,at,source:'Aksistant support'}]};
     const saved=db.prepare('UPDATE orders SET record=? WHERE id=? AND record=?').run(JSON.stringify(order),id,row.record);
     if(!saved.changes)invalid('This ticket changed. Refresh it before saving.');
     return order.supportTicket;
@@ -551,7 +561,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
     const row=buyerOrder(input);
     const order=JSON.parse(row.record);
     if(order.receivedAt)return {receivedAt:order.receivedAt};
-    if(order.paymentMethod==='Demo payment')invalid('This order was not paid through Kamso.');
+    if(order.paymentMethod==='Demo payment')invalid('This order was not paid through Aksistant.');
     if(order.returnRequest)invalid('A return is open for this order.');
     if(orderStatus(order)==='cancelled')invalid('This order has been cancelled.');
     order.receivedAt=clock();
@@ -559,7 +569,7 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
     hooks.onBuyerReceived?.(row.id);
     return {receivedAt:order.receivedAt};
   }
-  // What the reseller keeps from a cart after Kamso's fee, worked out per order the same way as at payment.
+  // What the reseller keeps from a cart after Aksistant's fee, worked out per order the same way as at payment.
   function sellerEarnings(shop,items,supplierOf){
     const promo=shop.promotion,rate=rates(),quantity=new Map(items);
     const offers=items.map(([id])=>lookup(id)||invalid('A product is no longer available.'));
@@ -578,5 +588,5 @@ export function orderStore(db, vendors, getShop, clock = Date.now, findOffer=off
     const order=db.prepare('SELECT record FROM orders WHERE attempt=?').get(attempt);
     return order?receipt(JSON.parse(order.record)):null;
   }
-  return {place,receiptFor,sellerEarnings,publicOrder,quote:(input,held=null)=>place(input,false,'',held,true),start,creditListing,listingCredit,active,campaignOverview,manageCampaign,campaignShop,list,bought,customers,updateFulfillment,tracking,digitalDownload,requestReturn,confirmReceived,requestSupport,supportCases,updateSupportCase,sellerSupport,acknowledgeReturn,decideReturn};
+  return {place,receiptFor,sellerEarnings,publicOrder,sellingFast,quote:(input,held=null)=>place(input,false,'',held,true),start,creditListing,listingCredit,active,campaignOverview,manageCampaign,campaignShop,list,bought,customers,updateFulfillment,tracking,digitalDownload,requestReturn,confirmReceived,requestSupport,supportCases,updateSupportCase,sellerSupport,acknowledgeReturn,decideReturn};
 }

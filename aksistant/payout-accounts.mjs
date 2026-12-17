@@ -1,5 +1,5 @@
 import {escapeHTML as esc,pageHeader,textInput,brandImage,optionRows} from './ui-components.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {previewCode,verificationCodeBody,verificationSubmit,bindVerificationCode} from './preview-verification.mjs';
 import {sendPhoneCode,phoneToken} from './firebase-phone.mjs';
 import {moneyApi} from './money-client.mjs';

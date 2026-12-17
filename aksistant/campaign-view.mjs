@@ -67,7 +67,7 @@ export function campaignDetails(item,draft,video,{Icon,IB,Button,Fact},archive='
  const offer=item&&productFor(item);
  if(!offer)return `<section class="commerce-page">${header}<p class="muted" role="status">Campaign details are unavailable.</p></section>`;
  const live=campaignIsOpen(item);
- const preview=video?`<video controls playsinline src="${esc(video.url)}"></video>${video.generated?`<a class="button quiet" href="${esc(video.url)}" download="kamso-campaign.${video.extension}">Download video</a>`:''}`:'';
+ const preview=video?`<video controls playsinline src="${esc(video.url)}"></video>${video.generated?`<a class="button quiet" href="${esc(video.url)}" download="aksistant-campaign.${video.extension}">Download video</a>`:''}`:'';
  return `<section class="commerce-page commerce-item-page campaign-details">${header}<div class="commerce-item-scroll campaign-detail-scroll">
   <section class="campaign-summary campaign-detail-hero"><div class="campaign-summary-heading">${productImage(offer)}<div><h2>${esc(offer.title)}</h2><small>${live?'Ends ':'Scheduled end '}${esc(orderTime(item.ends))}</small></div>${badge(item)}</div>${progress(item,offer)}</section>
   <section class="order-card campaign-performance"><h2>Performance</h2><div class="campaign-stat-grid">

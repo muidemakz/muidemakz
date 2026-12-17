@@ -1,5 +1,5 @@
 import {confetti} from './celebration-view.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {REWARD_KEEP_DAYS,rewardDay,rewardDayList,rewardReturnInfo,rewardStreak,rewardWeek,waitingDays} from './reward-model.mjs';
 
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');

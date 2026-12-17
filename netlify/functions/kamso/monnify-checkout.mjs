@@ -74,7 +74,7 @@ export function createMonnifyCheckout(db,orders,{apiKey,secretKey,contractCode,o
     if(!db.prepare("UPDATE monnify_checkouts SET state='refunding' WHERE attempt=? AND state='closed'").run(row.attempt).changes)return;
     try{
       await call('/api/v1/refunds/initiate-refund',{transactionReference:payment.transactionReference,refundReference:'kamso-refund-'+row.attempt,
-        refundAmount:paid/100,refundReason:'Second payment for an order that was already paid',customerNote:'Kamso refunded a payment you no longer needed.'});
+        refundAmount:paid/100,refundReason:'Second payment for an order that was already paid',customerNote:'Aksistant refunded a payment you no longer needed.'});
       updateClosed.run('refunded',row.attempt);
     }catch(error){
       console.error('Monnify refund needs checking:',row.reference,error.message);
@@ -97,12 +97,12 @@ export function createMonnifyCheckout(db,orders,{apiKey,secretKey,contractCode,o
     if(failedStates.includes(status)&&row.state==='pending')updateState.run('failed',row.attempt);
     else if(status==='PAID'){
       const paid=Math.round(Number(payment.amountPaid)*100);
-      // Kamso carries Monnify's fee, so the buyer pays exactly the order total. Anything else is checked by hand.
+      // Aksistant carries Monnify's fee, so the buyer pays exactly the order total. Anything else is checked by hand.
       if((payment.currency||payment.currencyCode||'NGN')!=='NGN'||paid!==row.amount)updateState.run('review',row.attempt);
       else{
         try{
           const paidAt=Date.parse(String(payment.paidOn||'').replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(payment.paidOn||'')?'':'+01:00'));
-          // Monnify keeps its fee from what it settles; Kamso records that as its own cost.
+          // Monnify keeps its fee from what it settles; Aksistant records that as its own cost.
           const settled=Math.round(Number(payment.settlementAmount)*100);
           const receipt=orders.place(JSON.parse(row.request),false,'',{amountKobo:row.amount,feeKobo:0,method:'Monnify',reference:row.reference,
             providerFeeKobo:Number.isSafeInteger(settled)&&settled>0&&settled<row.amount?row.amount-settled:0,
@@ -155,8 +155,8 @@ export function createMonnifyCheckout(db,orders,{apiKey,secretKey,contractCode,o
     let destination;
     try{
       const started_=await call('/api/v1/merchant/transactions/init-transaction',{
-        amount:row.amount/100,customerName:String(saved.buyerName||'Kamso buyer').slice(0,80),customerEmail:saved.buyerEmail,
-        paymentReference:row.reference,paymentDescription:'Kamso order',currencyCode:'NGN',contractCode,redirectUrl:returnUrl.href,
+        amount:row.amount/100,customerName:String(saved.buyerName||'Aksistant buyer').slice(0,80),customerEmail:saved.buyerEmail,
+        paymentReference:row.reference,paymentDescription:'Aksistant order',currencyCode:'NGN',contractCode,redirectUrl:returnUrl.href,
         paymentMethods:['CARD','ACCOUNT_TRANSFER']});
       destination=new URL(started_.checkoutUrl);
       if(started_.paymentReference!==row.reference||destination.origin!==checkoutOrigin||destination.username||destination.password)
@@ -217,7 +217,7 @@ export function createMonnifyCheckout(db,orders,{apiKey,secretKey,contractCode,o
     if(!db.prepare("UPDATE monnify_checkouts SET state='refunding' WHERE attempt=? AND state='refund-review'").run(attempt).changes)return {ok:false,error:'Someone else is already handling this refund.'};
     try{
       await call('/api/v1/refunds/initiate-refund',{transactionReference:payment.transactionReference,refundReference:'kamso-refund-'+attempt,
-        refundAmount:Math.round(Number(payment.amountPaid)*100)/100,refundReason:'Second payment for an order that was already paid',customerNote:'Kamso refunded a payment you no longer needed.'});
+        refundAmount:Math.round(Number(payment.amountPaid)*100)/100,refundReason:'Second payment for an order that was already paid',customerNote:'Aksistant refunded a payment you no longer needed.'});
       updateClosed.run('refunded',attempt);
       return {ok:true,state:'refunded'};
     }catch(error){

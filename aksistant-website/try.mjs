@@ -3,6 +3,7 @@
 // Preview only: no number is sent or saved. The last product and price stay in this browser.
 import {split,naira,lowest,icon} from './kamso.mjs';
 import {productPicture,picFor} from './stand-ins.mjs';
+import {read as placeNow,nameOf,feeText,reaches} from './place.mjs';
 const local=id=>()=>`assets/${id}.jpg`,web=id=>(w,h)=>`https://images.unsplash.com/photo-${id}?w=${w}&h=${h}&fit=crop&auto=format&q=75`;
 // Sample products, prices and descriptions. `area`/`state` is where the vendor sends it from (samples; digital products have no place). Categories are the app's own list. Photos: Aksistant samples and Unsplash (unsplash.com/license).
 export const catalogue=[
@@ -21,8 +22,11 @@ export const catalogue=[
 // A short list for the pop-up. Call these best sellers only once real orders show it.
 const picks=['tote','headphones','body-mist','candle','ankara-set','journal'];
 export const kinds=[...new Set(catalogue.map(p=>p.kind))];
-export const find=id=>catalogue.find(p=>p.id===id);
-export const leastEarned=p=>split(p.vendor,lowest(p.vendor)).earn;
+// Products from the live catalogue (catalogue-data.mjs) are added here, so they can go through Try it free too.
+const extra=new Map();
+export const register=list=>{for(const p of list)extra.set(p.id,p);document.dispatchEvent(new Event('kamso-shared'));};
+export const find=id=>extra.get(id)||catalogue.find(p=>p.id===id);
+export const leastEarned=p=>p.earn??split(p.vendor,lowest(p.vendor)).earn;
 export const firstPrice=p=>Math.max(lowest(p.vendor),Math.round(p.vendor*1.3/100)*100);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const shared=()=>{try{const t=JSON.parse(localStorage.getItem('kamso-shared')),p=find(t?.id);return p&&t.price>=lowest(p.vendor)?{p,price:t.price}:null;}catch{return null;}};
@@ -78,7 +82,9 @@ function show(step,{title,body,foot,cheer}){
   if(!box.open){document.documentElement.classList.add('is-trying');box.showModal();}$('#sheet-title').focus({preventScroll:true});
 }
 function shut(then){if(box.classList.contains('is-leaving'))return;const end=()=>{box.classList.remove('is-leaving');box.close();box.dataset.step='';document.documentElement.classList.remove('is-trying');then?.();};if(still)return end();box.classList.add('is-leaving');setTimeout(end,170);}
-const row=end=>`<div class="sheet-item">${productPicture(item,160)}<p><b>${item.name}</b>${end||item.detail}</p></div>`;
+// Where the customer is (chosen in the Catalogue) shows under the product, with the delivery fee when it's known.
+const toLine=()=>{const place=placeNow();if(!place||item.digital||!item.areas||!reaches(item,place))return '';const fee=feeText(item,place);return `<br>For a customer in ${nameOf(place)}${fee?`. Delivery is ${fee}`:''}`;};
+const row=end=>`<div class="sheet-item">${productPicture(item,160)}<p><b>${item.name}</b>${end||item.detail+toLine()}</p></div>`;
 const button=(text,act,style='main',ic='')=>`<button class="btn btn-${style}" data-do="${act}">${ic&&icon(ic)}${text}</button>`;
 // Their own picture with their price, and what happens next beside it.
 const snap=beside=>`<div class="cheer c-reseller pat pat-tags" aria-hidden="true"><figure>${productPicture(item,400)}<figcaption>${naira(price)}</figcaption></figure>${beside}</div>`;
@@ -98,7 +104,7 @@ function pickStep(){
   list.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b&&b.dataset.pick!==item.id){const p=find(b.dataset.pick);choose(p,prices[p.id]??firstPrice(p));}});
   choose(item,price);const on=list.querySelector('[aria-pressed=true]');list.scrollTop=on.offsetTop-12;list.scrollLeft=on.offsetLeft-20;
 }
-const words=()=>`I have a few of these for sale. ${item.say} Hit me up if you’re interested. The price is ${naira(price)}.`;
+const words=()=>{const place=placeNow(),fee=place&&!item.digital&&item.areas&&reaches(item,place)?feeText(item,place):'';return `I have a few of these for sale. ${item.say} Hit me up if you’re interested. The price is ${naira(price)}.${fee?` Delivery to ${nameOf(place)} is ${fee}.`:''}`;};
 function shareStep(){
   // A message they changed keeps their words; only the price in it is updated.
   message=message&&!message.auto?{text:message.text.replaceAll(naira(message.price),naira(price)),auto:false,price}:{text:words(),auto:true,price};

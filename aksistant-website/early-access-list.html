@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Early access list | Aksistant</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="site.css">
+<style>
+[hidden]{display:none!important}main{max-width:880px;margin:0 auto;padding:40px 20px 80px}h1{font-size:clamp(30px,5vw,44px)}main .lead{margin:10px 0 28px}
+.key{display:grid;gap:8px;max-width:420px}.key label{font-weight:700}.key input{min-height:52px;padding:0 18px;border:1px solid var(--field-border);border-radius:26px;font:inherit;font-size:16px}.key .btn{justify-self:start;margin-top:8px}.err{color:#b3261e;font-weight:650}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}.people{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.people li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.people b{overflow-wrap:anywhere}.people span{grid-column:1;color:var(--text-soft);font-size:15px}.people button{grid-column:2;grid-row:1/3}
+</style></head><body><main id="main"><h1>Early access</h1><p class="lead" id="lead" role="status">Opening the list…</p>
+<form class="key" id="key-form" hidden novalidate><label for="key">Owner key</label><input id="key" type="password" autocomplete="off" aria-describedby="key-err"><span class="err" id="key-err" role="alert"></span><button class="btn btn-main">Open the list</button></form>
+<div id="list" hidden><div class="bar"><button class="btn btn-main btn-small" id="copy">Copy emails</button><button class="btn btn-second btn-small" id="save">Download list</button></div><ul class="people" id="people"></ul></div></main>
+<script type="module" src="early-access-list.mjs"></script></body></html>

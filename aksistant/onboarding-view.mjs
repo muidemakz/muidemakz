@@ -1,5 +1,5 @@
 import {escapeHTML as esc,stepProgress,sheetFooterActions} from './ui-components.mjs';
-import {icon3d,panelArt} from './icon3d.mjs?v=3d3';
+import {icon3d,panelArt} from './icon3d.mjs?v=3d7';
 export const TOUR_KEY='kamso-welcome-v1';
 const steps=[
  ['Chat with Aksistant','Ask to send money, buy airtime or pay a bill. Speak or type, then review before paying.','MessageCircle'],

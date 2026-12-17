@@ -117,7 +117,7 @@ export function digitalCatalogue(db,{review=false,clock=Date.now}={}){
    return {id,version,status:'live'};
   }
   const last=lastDecision(id);
-  if(last?.status==='rejected'&&last.content===content)throw RangeError('Kamso didn’t accept this listing. Change it before you send it again.');
+  if(last?.status==='rejected'&&last.content===content)throw RangeError('Aksistant didn’t accept this listing. Change it before you send it again.');
   if(approved&&entry.published&&now.kind===details.kind){
    const terms=ordered({...only(details,key=>!REVIEWED.includes(key)),...only(now,key=>REVIEWED.includes(key))});
    goLive(entry,saveVersion(id,terms,entry.mime,Buffer.from(entry.file)),terms);
@@ -178,7 +178,7 @@ export function digitalCatalogue(db,{review=false,clock=Date.now}={}){
   const last=waiting(row.id)||lastDecision(row.id);
   return {id:row.id,draft:row.draft,published:Boolean(row.published),review:last?{status:last.status,reason:last.status==='approved'?'':last.reason||'',at:last.decided||last.submitted}:null};
  });
- // For Kamso Admin: every listing's latest review, with what was sent and, for a change, what is live now.
+ // For Aksistant Admin: every listing's latest review, with what was sent and, for a change, what is live now.
  function reviews(){
   const rows=db.prepare("SELECT * FROM listing_reviews WHERE id IN (SELECT MAX(id) FROM listing_reviews WHERE status NOT IN ('replaced','withdrawn') GROUP BY offer)").all();
   return rows.map(row=>({...row,live:Boolean(db.prepare('SELECT published FROM catalogue_entries WHERE id=?').get(row.offer)?.published)}));

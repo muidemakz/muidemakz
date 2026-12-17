@@ -54,11 +54,11 @@ strip($('track'));strip($('brands'));
 
 // The chat: written answers first, then early access in the same conversation.
 // Nothing is there before people are: a message lands, three dots show for a second, the answer appears word by word, and only then the next choices.
-const log=$('log'),dock=$('dock'),chatBox=document.querySelector('.chat-box'),asked=new Set();let joined=false,joining=false;
+const log=$('log'),dock=$('dock'),chatBox=document.querySelector('.chat-box'),asked=new Set();let joined=false,joining=false,wants='';
 const questions=[
   ['Is it free to join?','Yes.','There’s no joining fee and no monthly plan. Aksistant only earns when you do.'],
   ['When do I get my money?','48 hours after delivery.','Aksistant holds the payment until then, and it goes into your Aksistant wallet.'],
-  ['Who handles delivery?','The vendor delivers straight to your buyer.','They see the delivery price for their area before they pay.'],
+  ['Who handles delivery?','The vendor does.','It’s their stock, so they deliver to your buyer for you. Your buyer sees the delivery price for their area before they pay.'],
   ['Is it safe for my buyer?','They pay Aksistant, not a stranger.','They get a receipt and a link to follow the order, and the money is held until after delivery.'],
   ['Can I sell my own stock too?','Yes, list it as a vendor.','You can sell it in your own shop, and other Aksistant sellers can offer it in theirs.']
 ];
@@ -86,16 +86,20 @@ function chips(title,items){dock.innerHTML=`<p>${title}</p><div class="chips">${
 function menu(){const left=questions.map((q,i)=>[i,q[0]]).filter(([i])=>!asked.has(i));if(joined&&!left.length){dock.hidden=true;return;}chips(left.length?'Ask next':'Ready?',joined?left:[...left,['join','Get early access',true]]);}
 function ask(i,focus=true){const [q,lead,rest]=questions[i];asked.add(i);return say(q,`<b>${lead}</b>${rest}`,menu,focus);}
 function join(role,focus){joining=true;if(role)return pick(role,'I’d like early access',focus);
-  return say('I’d like early access','<b>Good to have you.</b>What would you like to do on Aksistant?',()=>{chips('Choose one',[['reseller','Sell without stock',true],['vendor','Supply products',true],['back','Back to questions']]);callOut();},focus);}
-function pick(role,mine=role==='vendor'?'Supply products':'Sell without stock',focus=true){
-  return say(mine,'<b>Where should we send your invite?</b>This is a preview, so your email won’t be sent or saved.',()=>{
-    dock.innerHTML='<form class="join" novalidate><label for="mail">Email address</label><button type="button" class="join-x" data-chip="back" aria-label="Back to questions" title="Back to questions">'+icon('X')+'</button><input id="mail" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="mail-err"><button class="btn btn-main">Send</button><span class="err" id="mail-err" role="alert"></span></form>';callOut();},focus);}
+  return say('I’d like early access','<b>Good to have you.</b>What would you like to do on Aksistant?',()=>{chips('Choose one',[['reseller','Sell without buying stock',true],['vendor','Supply products',true],['back','Back to questions']]);callOut();},focus);}
+function pick(role,mine=role==='vendor'?'Supply products':'Sell without buying stock',focus=true){wants=role;
+  return say(mine,'<b>Where should we send your invite?</b>We’ll only use it to contact you about Aksistant.',()=>{
+    dock.innerHTML='<form class="join" novalidate><label for="mail">Email address</label><button type="button" class="join-x" data-chip="back" aria-label="Back to questions" title="Back to questions">'+icon('X')+'</button><input id="mail" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="mail-err"><input class="join-site" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn-main">Send</button><span class="err" id="mail-err" role="alert"></span></form>';callOut();},focus);}
 dock.addEventListener('click',event=>{const id=event.target.closest('[data-chip]')?.dataset.chip;if(id===undefined)return;
-  if(id==='join')join('',true);else if(id==='back'){joining=false;dock.classList.remove('is-calling');menu();dock.querySelector('button')?.focus({preventScroll:true});}else if(id==='reseller'||id==='vendor')pick(id);else ask(+id);});
-dock.addEventListener('submit',event=>{event.preventDefault();const mail=$('mail');
+  if(id==='join')location.href='join.html';else if(id==='back'){joining=false;dock.classList.remove('is-calling');menu();dock.querySelector('button')?.focus({preventScroll:true});}else if(id==='reseller'||id==='vendor')pick(id);else ask(+id);});
+dock.addEventListener('submit',async event=>{event.preventDefault();const mail=$('mail');
   if(!mail.value.trim()||!mail.checkValidity()){mail.setAttribute('aria-invalid','true');$('mail-err').textContent='Enter an email address like name@example.com.';mail.focus();return;}
-  if(mail.readOnly)return;mail.readOnly=true;mail.removeAttribute('aria-invalid');$('mail-err').textContent='';busy(dock.querySelector('.btn-main'));
-  setTimeout(()=>{if(!mail.isConnected)return;const sent=document.createElement('div');sent.textContent=mail.value.trim();joined=true;say(sent.innerHTML,'<b>You’re on the list.</b>This is only a preview, so nothing was sent or saved.',menu,true);},700);});
+  if(mail.readOnly)return;mail.readOnly=true;mail.removeAttribute('aria-invalid');$('mail-err').textContent='';const ready=busy(dock.querySelector('.btn-main')),email=mail.value.trim();let problem='That didn’t go through. Check your connection and try again.';
+  try{const [reply]=await Promise.all([fetch('api/early-access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,role:wants,site:dock.querySelector('.join-site').value}),signal:AbortSignal.timeout(15000)}),new Promise(r=>setTimeout(r,700))]);
+    if(reply.ok)problem='';else if([400,429,503].includes(reply.status))problem=(await reply.json().catch(()=>({}))).error||problem;}catch{}
+  if(!problem)joined=true;if(!mail.isConnected)return;
+  if(problem){ready();mail.readOnly=false;mail.setAttribute('aria-invalid','true');$('mail-err').textContent=problem;mail.focus();return;}
+  const sent=document.createElement('div');sent.textContent=email;say(sent.innerHTML,'<b>You’re on the list.</b>We’ll email you when it’s your turn to join. You can keep asking questions here.',menu,true);});
 // Puts the whole chat box in view, between the header and the bottom edge. Pictures loading above can push it away, so it checks again until it's settled.
 function land(smooth){const top=document.querySelector('.top').offsetHeight,aim=()=>{const b=chatBox.getBoundingClientRect(),room=innerHeight-top;return Math.round(b.height>room?b.bottom-innerHeight+8:b.top-top-(room-b.height)/2);};
   let off=false;const stop=()=>off=true;for(const k of ['wheel','touchstart','keydown','pointerdown'])addEventListener(k,stop,{once:true,passive:true});
@@ -108,7 +112,7 @@ let begun=false;
 async function start(role,smooth){begun=true;const open=!joined&&!joining;joining||=open;
   await land(smooth);if(open)join(role,true);else if(!joined&&!dock.inert){dock.classList.remove('is-calling');void dock.offsetWidth;callOut();}}
 document.addEventListener('click',event=>{const link=event.target.closest('[data-join]');if(!link)return;event.preventDefault();start(link.dataset.join||undefined,true);});
-const wanted=new URLSearchParams(location.search).get('join');if(wanted!==null)start(wanted||undefined,false);else onView(chatBox,()=>{if(!begun)ask(0,false);});
+if(new URLSearchParams(location.search).has('join'))location.replace('join.html');else onView(chatBox,()=>{if(!begun)ask(0,false);});
 
 // The sentence after the story fills in word by word as it is read.
 // Pictures in the sentence switch the card beside it.

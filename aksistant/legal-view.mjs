@@ -1,5 +1,5 @@
 import {escapeHTML as esc,pillTabs,pageHeader,sheetFooterActions} from './ui-components.mjs';
-import {panelArt} from './icon3d.mjs?v=3d3';
+import {panelArt} from './icon3d.mjs?v=3d7';
 import {welcomePanel} from './onboarding-view.mjs';
 import {TERMS,readableDate} from './legal.mjs';
 

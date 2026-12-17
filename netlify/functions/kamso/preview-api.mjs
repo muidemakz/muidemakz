@@ -3,6 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createShopService} from './shop-service.mjs';
 import {logoRequestLimit} from './storefront-brand.mjs';
+import {publicCatalogue,photoOf} from './public-catalogue.mjs';
 
 // The preview lives at /kamso. Old /nsimbi links still reach the same data.
 const bases=['/kamso/api/','/nsimbi/api/'];
@@ -14,8 +15,10 @@ export function createPreviewAPI(store){
     const url=new URL(request.url);
     const origin=url.origin;
     const base=bases.find(prefix=>url.pathname.startsWith(prefix));
+    const catalogueRequest=['/aksistant-website/api/public-catalogue','/kamso-website/api/public-catalogue'].includes(url.pathname);
     const route=base?url.pathname.slice(base.length):'';
-    if(!routes.has(route))return json({error:'Not found'},404);
+    if(catalogueRequest&&request.method!=='GET')return json({error:'Method unavailable'},405);
+    if(!catalogueRequest&&!routes.has(route))return json({error:'Not found'},404);
     if(!['GET','POST'].includes(request.method))return json({error:'Method unavailable'},405);
     const posting=request.method==='POST';
     const writing=posting||route==='shop'&&url.searchParams.has('link');
@@ -37,9 +40,19 @@ export function createPreviewAPI(store){
       for(let attempt=0;attempt<4;attempt++){
         const entry=await store.getWithMetadata(key,{type:'arrayBuffer'});
         if(entry)await writeFile(file,Buffer.from(entry.data));
-        const handler=createShopService(entry||writing?file:':memory:',{listingReview:false,origin,cookiePath:base.slice(0,-1)});
+        const handler=createShopService(entry||writing?file:':memory:',{listingReview:false,origin,cookiePath:base?base.slice(0,-1):'/kamso/api'});
         let status,headers,payload;
         try{
+          if(catalogueRequest){
+            const offers=handler.liveOffers();
+            const id=new URL(request.url).searchParams.get('photo');
+            if(id!==null){
+              const picture=photoOf(offers.find(offer=>offer.id===id));
+              if(!picture)return json({error:'Not found'},404);
+              return new Response(picture.bytes,{headers:{'Content-Type':picture.mime,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
+            }
+            return json({products:publicCatalogue(offers)},200);
+          }
           await handler(req,{writeHead(code,fields){status=code;headers=fields;},end(data){payload=data;}},url);
         }finally{handler.close();}
         if(!writing||status>=400)return new Response(payload,{status,headers});

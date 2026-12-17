@@ -13,6 +13,11 @@ const defs=`<svg id="k3-defs" width="0" height="0" style="position:absolute" ari
 <linearGradient id="k3-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
 <linearGradient id="k3-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f97316"/></linearGradient>
 <linearGradient id="k3-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#dc2626"/></linearGradient>
+<linearGradient id="k3y-deep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd24d"/><stop offset="1" stop-color="#e08a00"/></linearGradient>
+<linearGradient id="k3y-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d98a00"/></linearGradient>
+<linearGradient id="k3y-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c47a00"/><stop offset="1" stop-color="#8a4a00"/></linearGradient>
+<linearGradient id="k3y-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#ffe7ad"/></linearGradient>
+<linearGradient id="k3y-lav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe19a"/></linearGradient>
 <radialGradient id="k3-shine" cx=".3" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 </defs></svg>`;
 // The gradients live once in the page; every icon points at them. Checked on each draw in case the page was rebuilt.
@@ -64,9 +69,9 @@ const icons={
   <rect x="15" y="28" width="58" height="5" rx="1.5" fill="#c4b5fd"/><polygon points="73,29 79,26 50,8 44,11" fill="url(#k3-side)"/><polygon points="13,29 44,11 75,29" fill="url(#k3-deep)"/><circle cx="44" cy="22" r="3" fill="url(#k3-gold)"/></g>
   <g ${a('pop',.3)}><path ${a('shackle',.55)} d="M64 52 V45 a7 7 0 0 1 14 0 V52" fill="none" stroke="#230d40" stroke-width="3.6"/><rect x="60" y="50" width="22" height="18" rx="5" fill="url(#k3-gold)"/><circle cx="71" cy="57" r="2.4" fill="#92400e"/><rect x="70" y="58" width="2" height="5" rx="1" fill="#92400e"/></g>`,
  // Shop tab before a shop exists, and "No products yet".
- shopfront:()=>shadow(48,34)+`<g ${a('rise')}><polygon points="76,24 82,20 82,66 76,70" fill="#c4b5fd"/><rect x="16" y="24" width="60" height="46" fill="url(#k3-paper)" stroke="#ddd6fe"/><rect x="16" y="18" width="60" height="9" rx="2" fill="url(#k3-deep)"/>
-  <rect ${a('glow',.55)} x="23" y="48" width="22" height="15" rx="2.5" fill="#fde68a"/><rect x="23" y="48" width="22" height="15" rx="2.5" fill="none" stroke="#c4b5fd" stroke-width="1.4"/><rect x="52" y="46" width="16" height="24" rx="2.5" fill="url(#k3-deep)"/><circle cx="64" cy="58" r="1.4" fill="url(#k3-gold)"/></g>
-  <g ${a('unroll',.25,'50% 0%')}><path d="M12 27 H80 V38 H12Z" fill="#fff"/><path d="M12 27 h11.3 v11 h-11.3z M34.6 27 h11.3 v11 h-11.3z M57.2 27 h11.3 v11 h-11.3z" fill="url(#k3-deep)"/>
+ shopfront:()=>shadow(48,34)+`<g ${a('rise')}><polygon points="76,24 82,20 82,66 76,70" fill="#c4b5fd"/><rect x="16" y="24" width="60" height="46" fill="url(#k3-paper)" stroke="#ddd6fe"/><rect class="roof" x="16" y="18" width="60" height="9" rx="2" fill="url(#k3-deep)"/>
+  <rect ${a('glow',.55)} x="23" y="48" width="22" height="15" rx="2.5" fill="#fde68a"/><rect x="23" y="48" width="22" height="15" rx="2.5" fill="none" stroke="#c4b5fd" stroke-width="1.4"/><rect class="door" x="52" y="46" width="16" height="24" rx="2.5" fill="url(#k3-deep)"/><circle cx="64" cy="58" r="1.4" fill="url(#k3-gold)"/></g>
+  <g ${a('unroll',.25,'50% 0%')}><path d="M12 27 H80 V38 H12Z" fill="#fff"/><path class="stripes" d="M12 27 h11.3 v11 h-11.3z M34.6 27 h11.3 v11 h-11.3z M57.2 27 h11.3 v11 h-11.3z" fill="url(#k3-deep)"/>
   <circle cx="17.7" cy="38" r="5.65" fill="#513482"/><circle cx="29" cy="38" r="5.65" fill="#fff"/><circle cx="40.3" cy="38" r="5.65" fill="#513482"/><circle cx="51.6" cy="38" r="5.65" fill="#fff"/><circle cx="62.9" cy="38" r="5.65" fill="#513482"/><circle cx="74.2" cy="38" r="5.65" fill="#fff"/></g>`,
  // Shop setup checklist.
  clipboard:()=>shadow(48,26)+`<g ${a('rise')}><rect x="29" y="13" width="46" height="60" rx="8" fill="url(#k3-side)"/><rect x="24" y="11" width="46" height="60" rx="8" fill="url(#k3-deep)"/><rect x="29" y="19" width="36" height="47" rx="3" fill="url(#k3-paper)"/><rect x="38" y="6" width="18" height="10" rx="3" fill="url(#k3-gold)"/>
@@ -99,6 +104,8 @@ const icons={
  // Deactivate a link, cancel a campaign.
  alert:()=>shadow(48,30)+`<g ${a('shake',0,'50% 100%')}><path d="M48 14 L82 70 H14 Z" transform="translate(4 3)" fill="#b45309" stroke="#b45309" stroke-width="9" stroke-linejoin="round"/><path d="M48 12 L82 68 H14 Z" fill="url(#k3-gold)" stroke="url(#k3-gold)" stroke-width="9" stroke-linejoin="round"/><path d="M48 12 L82 68 H14 Z" fill="url(#k3-shine)"/>
   <rect x="44.5" y="30" width="7" height="22" rx="3.5" fill="#78350f"/><circle cx="48" cy="60" r="4" fill="#78350f"/></g>`,
+ // No matching results.
+ search:()=>shadow(46,28)+`<g ${a('rise')}><path d="M60 56 L78 72" stroke="url(#k3-gold)" stroke-width="10" stroke-linecap="round"/><circle cx="44" cy="40" r="24" fill="url(#k3-side)"/><circle cx="41" cy="37" r="24" fill="url(#k3-deep)"/><circle cx="41" cy="37" r="16" fill="url(#k3-paper)"/><circle cx="41" cy="37" r="24" fill="url(#k3-shine)"/><path d="M31 33 a11 11 0 0 1 9 -8" fill="none" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/></g>`,
  // Remove and delete. Red, like every destructive action.
  bin:()=>shadow(48,24)+`<g ${a('rise')}><path d="M30 30 H70 L66 72 H34 Z" transform="translate(3 0)" fill="#7f1d1d"/><path d="M28 30 H68 L64 72 H32 Z" fill="url(#k3-red)"/><path d="M28 30 H68 L64 72 H32 Z" fill="url(#k3-shine)"/>
   <path d="M40 38 L41 64 M48 38 V64 M56 38 L55 64" stroke="#fee2e2" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>
@@ -161,7 +168,7 @@ const icons={
 };
 
 // Flat panel icons that have a 3D version. Anything not listed keeps its flat icon.
-const emblems={Coins:'coins',ShieldCheck:'shield-tick',Clock:'clock',FileText:'document',ShoppingBag:'bag',CircleAlert:'alert',Trash2:'bin',Users:'people',ScanFace:'face-scan',Gift:'gift',Mic:'mic',MessageCircle:'chat',Share2:'share',TrendingUp:'chart'};
+const emblems={ShoppingBag:'bag',ReceiptText:'receipt',Share2:'share',User:'people',Search:'search',CircleAlert:'alert',CircleCheck:'shield-tick',MapPin:'box',Coins:'coins',ShieldCheck:'shield-tick',Clock:'clock',FileText:'document',ShoppingBag:'bag',CircleAlert:'alert',Trash2:'bin',Users:'people',ScanFace:'face-scan',Gift:'gift',Mic:'mic',MessageCircle:'chat',Share2:'share',TrendingUp:'chart'};
 // The art for a pastel panel: the 3D icon when there is one, otherwise the old flat emblem.
 export function panelArt(iconName,Icon){
  return emblems[iconName]?icon3d(emblems[iconName],{size:'md'}):'<span class="credit-emblem" aria-hidden="true">'+Icon(iconName)+'</span>';

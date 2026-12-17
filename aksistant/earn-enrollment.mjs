@@ -1,5 +1,5 @@
 import {escapeHTML as esc,pageHeader,resellerEnrollmentSteps,stepProgress,vendorEnrollmentSteps,walletTile} from './ui-components.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {currency} from './shop-pricing.mjs';
 import {earnPeriods} from './earn.mjs';
 import {SELLER_AGREEMENT} from './legal.mjs';
@@ -59,7 +59,7 @@ const resellerAgreement=[
   section('Orders you create for customers',
     'You may create an order for a customer and send them a payment link or an account number. Check the products, quantities and delivery details with the customer first.',
     'A payment link lasts 24 hours and does not reserve stock. An account number is for one order and one exact amount. Aksistant holds the price and stock for 24 hours. A payment that is late or for a different amount does not place the order. Aksistant will review it and return the money where it is due.',
-    'Only send payment details created in Aksistant. Do not ask the customer to pay you directly for a Aksistant order.'),
+    'Only send payment details created in Aksistant. Do not ask the customer to pay you directly for an Aksistant order.'),
   section('Orders, returns and support',
     'Answer customers promptly and honestly, pass problems to the vendor, and help resolve them. The vendor handles fulfilment and return decisions for items it supplies. You are responsible for refunds and loss caused by your own false statement, pricing error or promise. A refund or cancellation removes your earnings on the refunded amount.'),
   consumer,

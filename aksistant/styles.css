@@ -52,7 +52,9 @@
 
 /* Glass pass 2 — crisper edges, visible grabber. */
 @font-face{font-family:PlusJakartaSans;src:url('./assets/PlusJakartaSans.ttf') format('truetype');font-weight:200 800;font-display:swap}
-:root{--font:PlusJakartaSans;--surface:#fff;--ink:#191c20;--muted:#626775;--line:#d8dce4;--soft:#f1f3f7;--tint:#e7eaf7;--action:#252529;--on-action:#fff;--success:#32613d;--success-bg:#edf5ee;--warning:#805614;--warning-bg:#fcf5e7;--canvas-top:#e5f0f3;--canvas-bottom:#e7e4eb;--frame:#dce2e8;--focus:#403665;--scrim:#15203070;--radius:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--fast:180ms}
+/* Titles: Bricolage Grotesque (variable). Amounts, buttons and body text stay in Plus Jakarta Sans. */
+@font-face{font-family:Bricolage;src:url('./assets/BricolageGrotesque.ttf') format('truetype');font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+:root{--font:PlusJakartaSans;--display:Bricolage,PlusJakartaSans;--surface:#fff;--ink:#191c20;--muted:#626775;--line:#d8dce4;--soft:#f1f3f7;--tint:#e7eaf7;--action:#252529;--on-action:#fff;--success:#32613d;--success-bg:#edf5ee;--warning:#805614;--warning-bg:#fcf5e7;--canvas-top:#e5f0f3;--canvas-bottom:#e7e4eb;--frame:#dce2e8;--focus:#403665;--scrim:#15203070;--radius:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--fast:180ms}
 [data-theme=dark]{color-scheme:dark;--surface:#202126;--ink:#f6f6f9;--muted:#b4b8c4;--line:#4b4e5c;--soft:#2b2e38;--tint:#343649;--action:#eeecf0;--on-action:#17191f;--success:#bddbc5;--success-bg:#25382b;--warning:#efd19a;--warning-bg:#3b3325;--canvas-top:#1b2830;--canvas-bottom:#282232;--frame:#101319;--focus:#c0afff;--scrim:#0000009e}
 *{box-sizing:border-box}html,body{margin:0;min-width:320px;background:var(--frame);color:var(--ink);font-family:var(--font),sans-serif;font-size:16px;line-height:1.5}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}button:active{opacity:.72}button:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:3px}svg{display:block;flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}h1,h2,p,dl,dd{margin:0}h1,h2{line-height:1.25;letter-spacing:-.035em}h1{font-size:28px}h2{font-size:20px;font-weight:700}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.6}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .app{position:relative;max-width:480px;height:100svh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(155deg,var(--canvas-top),var(--canvas-bottom))}.concept-bar{text-align:center;font-size:10px;color:var(--muted);padding:5px 12px 0;flex-shrink:0}.header{display:flex;align-items:center;gap:4px;padding:10px 16px 4px;flex-shrink:0}.header>strong{font-size:23px;letter-spacing:-.8px}.header-actions{margin-left:auto;display:flex}.icon-button{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:50%}.screen{min-height:0;flex:1;display:flex;flex-direction:column}.screen.home{overflow-y:auto;padding:12px 24px 0}.date-label{font-size:11px;color:#6453bc;font-weight:600}.balance-value{display:flex;align-items:center;justify-content:center;gap:5px;font-size:34px;line-height:1.25;font-weight:700;letter-spacing:-1.3px;margin:6px 0 12px;font-variant-numeric:tabular-nums}.balance-value .currency{font-size:15px;letter-spacing:0;font-weight:500;margin-right:3px}.balance-value .icon-button{color:var(--muted);width:44px}.balance-value svg{width:18px;height:18px}.button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 16px;border-radius:12px;background:var(--action);color:var(--on-action);font-weight:650;font-size:14px;line-height:1.5}.button svg{width:18px;height:18px}.button.quiet{background:var(--surface);color:var(--ink);border:1px solid var(--line)}.button.payment{background:var(--action);color:var(--on-action)}.welcome{flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px 0}.welcome h1{font-size:27px;margin-bottom:12px}.welcome>p:last-child{font-size:14px;color:var(--muted);line-height:1.65}.resume-task{display:flex;align-items:center;gap:10px;text-align:left;background:#ffffff6e;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;min-height:48px;margin-bottom:12px}.resume-task span{flex:1}.resume-task svg{width:16px;height:16px}
@@ -1014,8 +1016,7 @@ html,body{overscroll-behavior:none}
 .history-drawer.menu-v2{gap:0}
 .menu-v2 header{margin-bottom:18px}
 .menu-v2 .drawer-brand{gap:9px;margin:0;font-size:21px;font-weight:800;letter-spacing:-.06em;color:var(--action)}
-.menu-v2 .drawer-brand .entry-mark{width:32px;height:32px;border-radius:11px}
-.menu-v2 .drawer-brand .entry-mark svg{width:18px;height:18px}
+.menu-v2 .drawer-brand .brand-logo{font-size:27px}
 .menu-v2 .menu-new{width:100%;justify-content:center;gap:8px;min-height:46px;margin-bottom:8px}
 .menu-shortcuts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 14px;padding:0;list-style:none}
 .menu-shortcuts button{position:relative;display:grid;place-items:center;width:100%;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);cursor:pointer;transition:background var(--fast),color var(--fast)}
@@ -1040,8 +1041,10 @@ html,body{overscroll-behavior:none}
 .menu-account>svg{flex:none;width:18px;height:18px;color:var(--muted)}
 
 /* Brand: gold + night. The logo is drawn in brand.mjs; gold marks the name tag and the chat and voice button. */
-:root{--brand-gold:#ffb31f;--brand-night:#16082e}
-.brand-logo{display:block;height:.806em;width:auto;overflow:visible}
+:root{--brand-main:#2b1150;--brand-gold:#ffb31f;--brand-night:#16082e}
+/* The logo has its own colours, never the button colour: deep purple on light, white on dark, gold bubble on both. */
+.brand-logo{display:block;height:.792em;width:auto;overflow:visible;color:var(--brand-main)}
+[data-theme=dark] .brand-logo,.entry-splash .brand-logo{color:#fff}
 .name-tag{background:var(--brand-gold);color:var(--brand-night)}
 [data-theme=dark] .name-tag{background:var(--brand-gold);color:var(--brand-night);border-color:#f3eeff}
 .wallet-overview .name-tag,[data-theme=dark] .wallet-overview .name-tag{background:transparent;color:inherit}

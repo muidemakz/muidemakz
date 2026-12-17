@@ -1,5 +1,5 @@
 
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {escapeHTML as esc,pageHeader,pillTabs,resultCount,emptyState,commerceSearch,dateRangeControls,secondaryOptions} from './ui-components.mjs';
 import {earnPeriodStart,vendorActivityPeriods} from './earn.mjs?v=chat-activity-1';
 import {day} from './model.mjs';

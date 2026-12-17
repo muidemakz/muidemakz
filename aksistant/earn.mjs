@@ -1,5 +1,5 @@
 import {deliveryFees} from './delivery-quote.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {readDigitalFile,saveDigitalFile} from './digital-listing-files.mjs';
 import {confirmationSheet} from './onboarding-view.mjs';
 import {campaignCard,campaignDetails,campaignIsOpen,campaignManageSheet,campaignQuickSheet,initialDraft,productVideo} from './campaign-view.mjs';
@@ -143,7 +143,7 @@ export function createEarn({Button, Fact, Icon, IB, read, write, name, now = Dat
     const url=URL.createObjectURL(file);
     const extension=file.type.startsWith('video/mp4')?'mp4':'webm';
     studioVideo={id,url,generated,extension};
-    slot.innerHTML=`<video controls playsinline src="${url}"></video>${generated?`<a class="button quiet" href="${url}" download="kamso-campaign.${extension}">Download video</a>`:''}`;
+    slot.innerHTML=`<video controls playsinline src="${url}"></video>${generated?`<a class="button quiet" href="${url}" download="aksistant-campaign.${extension}">Download video</a>`:''}`;
   }
   function showStudioFile(id,file){
     if(!file)return;

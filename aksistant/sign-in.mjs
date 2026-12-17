@@ -1,6 +1,6 @@
-import {brandLogo} from './brand.mjs';
+import {brandLogo,brandShapes} from './brand.mjs';
 import {deviceAuthAvailable,deviceAuthSettings,verifyDeviceAuth} from './preview-device-auth.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {showLoading} from './flow-motion.mjs';
 import {stepProgress,escapeHTML as esc} from './ui-components.mjs';
 import {savePin,hasPreviewPin,verifyPreviewPin} from './preview-pin.mjs';
@@ -12,7 +12,7 @@ import {TERMS,DATA_CHECK} from './legal.mjs';
 import {termsSheet} from './legal-view.mjs';
 import {connected,devMode} from './dev-mode.mjs';
 import {checksApi} from './money-client.mjs';
-import {welcomeCarousel,startWelcomeCarousel} from './welcome-carousel.mjs?v=dec13d';
+import {welcomeCarousel,startWelcomeCarousel} from './welcome-carousel.mjs?v=tone3';
 
 import {previewCode,verificationCodeBody,verificationCodeInstruction,verificationSubmit,bindVerificationCode} from './preview-verification.mjs?v=phone-code-subtitle';
 
@@ -76,7 +76,9 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  let account=integrated?null:readPreviewAccount();
 
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const logo=size=>brandLogo({small:size==='small'});
+ const logo=()=>brandLogo();
+ // Splash: a big mascot blinks, settles into the A, then the rest of the name is revealed to its right.
+ const splashLogo=()=>`<svg class="splash-logo" viewBox="${brandShapes.view}" role="img" aria-label="Aksistant"><path class="splash-a" d="${brandShapes.mark}"/><path class="splash-word" d="${brandShapes.letters}"/><g transform="translate(485 306.5)"><g class="splash-mascot"><path d="${brandShapes.reply}" transform="translate(-485 -306.5)"/><g class="splash-eyes"><ellipse class="splash-eye" cx="-42" cy="-6" rx="17" ry="28"/><ellipse class="splash-eye" cx="46" cy="-6" rx="17" ry="28"/></g></g></g></svg>`;
  const contact={firstName:'',lastName:'',email:'',phone:setupAccount?.phone||''};
  let identityMethod='BVN',identityVerified=false,activationFlow=setupKind==='wallet',signupAccount=setupAccount||null,offerDialog=null;
  let phoneVerified=false,challenge,disposeCode,recoveryPhone='',recoveryVerified=false;
@@ -320,12 +322,12 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  function draw(){
   root.dataset.view='signin';
   if(stage==='splash'){
-   root.innerHTML=`<section class="sign-in entry-splash" aria-label="Opening Aksistant"><div>${logo('large')}</div></section>`;
+   root.innerHTML=`<section class="sign-in entry-splash" aria-label="Opening Aksistant"><div>${splashLogo()}</div></section>`;
    return;
   }
   if(stage==='welcome'){
    const start=button('Get started','details',true);
-   root.innerHTML=`<section class="sign-in entry-welcome has-carousel"><div class="entry-wordmark">${logo('small')}</div>
+   root.innerHTML=`<section class="sign-in entry-welcome has-carousel"><div class="entry-wordmark">${logo()}</div>
     ${welcomeCarousel(Icon)}
     <div class="entry-actions">${start}</div></section>`;
    startWelcomeCarousel(root,{reducedMotion});
@@ -366,7 +368,7 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
    field('identity','BVN','type="text" inputmode="numeric" autocomplete="off" maxlength="11"',bvn)+
    (realChecks?'':'<button type="button" class="entry-text-action" data-use-sample>Use sample number</button>'),'Open camera'));
   else if(stage==='recover-code')root.innerHTML=formPage('Verify your phone','Enter the six digit code we just sent you.',
-   verificationCodeBody(challenge,recoveryPhone,{showInstruction:false})+verificationSubmit('Verify phone'));
+   verificationCodeBody(challenge,recoveryPhone,{split:true,showInstruction:false})+verificationSubmit('Verify phone'));
   else if(stage==='recover-password')root.innerHTML=formPage('Choose a new passcode','Use six digits.',form(
    passwordField('password','New passcode','new-password',6)+passwordField('confirm-password','Confirm passcode','new-password',6),'Save passcode'));
   else root.innerHTML=pinPage();
@@ -767,7 +769,7 @@ export function signIn(root,{Icon,onUnlock,setupAccount,setupKind,beginSignup=fa
  };
  document.addEventListener('keydown',keyboard,true);
  draw();
- if(stage==='splash')splashTimer=setTimeout(()=>go('welcome',{loading:false}),550);
+ if(stage==='splash')splashTimer=setTimeout(()=>go('welcome',{loading:false}),2700);
 
  return {dispose(){
   disposed=true;

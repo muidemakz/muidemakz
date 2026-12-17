@@ -1,7 +1,7 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {checkoutDelivery,checkoutGroups,quoteDelivery} from './delivery-quote.mjs';
 
-// Account-number orders. A reseller enters a customer's order, and Kamso opens a bank account number for exactly
+// Account-number orders. A reseller enters a customer's order, and Aksistant opens a bank account number for exactly
 // that amount. Price and stock are held until the customer pays, the account expires, or the reseller cancels.
 // When the money arrives the order is placed the same way as any other paid order, so fees, the 48-hour hold,
 // returns and the books are unchanged.
@@ -19,7 +19,7 @@ const text=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 
 // 999 is no bank's prefix, so a sandbox number can't be mistaken for a real account.
 export const demoAccountProvider=()=>({simulated:true,method:'Demo bank transfer',
-  open:async({shopName})=>({bank:'Demo Bank',number:'999'+String(randomInt(10**7)).padStart(7,'0'),name:('Kamso / '+shopName).slice(0,60)})});
+  open:async({shopName})=>({bank:'Demo Bank',number:'999'+String(randomInt(10**7)).padStart(7,'0'),name:('Aksistant / '+shopName).slice(0,60)})});
 
 export function createOrderAccounts(db,orders,{getShop,lookup,supplierOf,holdStock,returnStock,provider=null,clock=Date.now,lifetime=accountLifetime}){
   db.exec(`CREATE TABLE IF NOT EXISTS order_accounts (
@@ -55,7 +55,7 @@ export function createOrderAccounts(db,orders,{getShop,lookup,supplierOf,holdSto
     const deliveries=withoutVendor(deliveryParts(checkoutGroups(offers,shop.promotion?.product,supplierOf),location));
     return {deliveries,deliveryKobo:deliveries.reduce((sum,part)=>sum+part.feeKobo,0)};
   }
-  // What the seller keeps after Kamso's fee. Only ever sent to the seller.
+  // What the seller keeps after Aksistant's fee. Only ever sent to the seller.
   function earnings(shopId,items){
     const shop=getShop('reseller',shopId);
     if(!shop||!Array.isArray(items)||!items.length||items.length>30||new Set(items.map(line=>line?.[0])).size!==items.length||
@@ -190,12 +190,12 @@ export function createOrderAccounts(db,orders,{getShop,lookup,supplierOf,holdSto
     return settle(id,{amountKobo:row.amount});
   };
 
-  // The texts Kamso sends the customer itself, so they can follow the order and report a problem without going
+  // The texts Aksistant sends the customer itself, so they can follow the order and report a problem without going
   // through the seller. Sending isn't connected, so they are only recorded. {link} opens the order in chat:
   // chat.html?order=<account or link id>#<buyer key>. Only the customer is sent it, never the seller.
   const textBody={
-    paid:row=>'Kamso: your payment of ₦'+(row.amount/100).toLocaleString('en-NG')+' to '+row.shop_name+' was received. Track your order: {link}',
-    delivered:row=>'Kamso: '+row.shop_name+' says your order was delivered. Not received it, or something wrong? Tell us within 48 hours: {link}'
+    paid:row=>'Aksistant: your payment of ₦'+(row.amount/100).toLocaleString('en-NG')+' to '+row.shop_name+' was received. Track your order: {link}',
+    delivered:row=>'Aksistant: '+row.shop_name+' says your order was delivered. Not received it, or something wrong? Tell us within 48 hours: {link}'
   };
   function linkBuyer(link){
     const row=db.prepare('SELECT * FROM link_buyers WHERE link=?').get(typeof link==='string'?link:'');

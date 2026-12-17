@@ -1,3 +1,4 @@
+import {icon3d} from './icon3d.mjs?v=3d7';
 export const resellerEnrollmentSteps=['Agreement','Personal verification'];
 export const vendorEnrollmentSteps=[...resellerEnrollmentSteps,'Business type','Business details','Business verification'];
 import {providerAssets} from './provider-assets.mjs';
@@ -47,7 +48,9 @@ export function providerChoices(options,selected,action,{Icon},label='Select pro
 
 export function textInput({attrs='',value='',placeholder='',inputmode='text',type='text',invalid=false}){return `<input class="text-input" ${attrs} type="${type}" inputmode="${inputmode}" value="${escapeHTML(value)}" placeholder="${escapeHTML(placeholder)}" aria-invalid="${!!invalid}" autocomplete="off" enterkeyhint="${inputmode==='text'?'done':'next'}">`;}
 export function activityRow({action,title,subtitle='',meta='',trailing='',leading='',variant='page',className=''}){return `<button class="receipt-row activity-row ${className}" data-row-variant="${variant}" data-action="${escapeHTML(action)}">${leading}<span class="tx-main"><strong>${escapeHTML(title)}</strong>${subtitle?`<span class="tx-recipient">${escapeHTML(subtitle)}</span>`:''}${meta?`<small>${meta}</small>`:''}</span>${trailing}</button>`;}
-export function emptyState({icon,title,detail,action='',art=''},{Icon}){return `<div class="empty system-empty">${art||`<span class="empty-icon" aria-hidden="true">${Icon(icon)}</span>`}<h2>${escapeHTML(title)}</h2><p>${escapeHTML(detail)}</p>${action}</div>`;}
+const EMPTY_ART={ShoppingBag:'bag',ReceiptText:'receipt',Share2:'share',User:'people',Users:'people',Search:'search',TrendingUp:'chart',Clock:'clock',MessageCircle:'chat',CircleAlert:'alert',CircleCheck:'shield-tick',MapPin:'box',Gift:'gift',Coins:'coins'};
+const emptyArt=(icon,Icon)=>EMPTY_ART[icon]?icon3d(EMPTY_ART[icon],{size:'md'}):`<span class="empty-icon" aria-hidden="true">${Icon(icon)}</span>`;
+export function emptyState({icon,title,detail,action='',art=''},{Icon}){return `<div class="empty system-empty">${art||emptyArt(icon,Icon)}<h2>${escapeHTML(title)}</h2><p>${escapeHTML(detail)}</p>${action}</div>`;}
 
 export function pillTabs(options,selected,action,label,className=''){return `<div class="service-seg ${className}" role="tablist" aria-label="${escapeHTML(label)}">${options.map(([value,title])=>`<button role="tab" class="${value===selected?'active':''}" aria-selected="${value===selected}" data-action="${action}:${escapeHTML(value)}">${escapeHTML(title)}</button>`).join('')}</div>`;}
 
@@ -73,3 +76,6 @@ export function payCard({total,rows,to}){
  const who=to?'<div class="pay-to"><span class="option-thumbnail">'+to.mark+'</span><div><b>'+escapeHTML(to.name)+'</b><small>'+escapeHTML(to.detail)+'</small></div></div>':'';
  return '<div class="review-hero pay-card">'+who+'<p>Total to pay</p><strong>'+escapeHTML(total)+'</strong><div class="pay-breakdown">'+rows.map(([label,value])=>'<div><span>'+escapeHTML(label)+'</span><b>'+escapeHTML(value)+'</b></div>').join('')+'</div></div>';
 }
+
+// The answer bubble's face, shown on the gold chat button. Two night eyes that blink; motion is in polish.css.
+export const mascotFace=()=>'<svg class="mascot-face" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g class="mascot-arm arm-time"><path d="M36.5 28Q43.5 26 43.5 19" fill="none" stroke="#16082e" stroke-width="3.4" stroke-linecap="round"/><circle cx="43.5" cy="15.5" r="3.7" fill="#fff" stroke="#16082e" stroke-width="1.7"/><rect x="41.6" y="19" width="3.8" height="2" rx=".9" fill="#ff7456"/></g><g class="mascot-arm arm-wave"><path d="M36.5 28Q43.5 26 43.5 19" fill="none" stroke="#16082e" stroke-width="3.4" stroke-linecap="round"/><circle cx="43.5" cy="15.5" r="3.7" fill="#fff" stroke="#16082e" stroke-width="1.7"/></g><g class="mascot-eyes"><g class="mascot-look"><g class="mascot-look2"><ellipse class="mascot-eye" cx="14.5" cy="19.5" rx="3" ry="5.3"/><ellipse class="mascot-eye" cx="25.5" cy="19.5" rx="3" ry="5.3"/></g></g></g></svg>';

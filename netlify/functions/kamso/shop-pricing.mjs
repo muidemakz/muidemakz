@@ -1,6 +1,6 @@
 // Local catalogue data. Prices are integer kobo at the shop and order boundaries.
 export const categories = ['Home', 'Accessories', 'Stationery', 'Fashion', 'Beauty', 'Electronics', 'Books', 'Food and drink', 'Digital resources', 'Other'];
-// A listing in Other carries the seller's own name for it; Kamso reviews those names and adds common ones.
+// A listing in Other carries the seller's own name for it; Aksistant reviews those names and adds common ones.
 export const categoryLabel=item=>item?.category==='Other'&&item.categoryOther?item.categoryOther:item?.category||'';
 export const offers = [
   {id:'flask', title:'Vacuum flask · 500 ml · Black', category:'Home', price:5000, supplyKobo:500000, smartEarn:{marginKobo:250000,basePercent:20,threshold:100,upperPercent:25}},
@@ -31,7 +31,7 @@ export const markupPrice=(offer,percent)=>Math.max(minShopPrice(offer),Math.ceil
 export const validMarkup=percent=>Number.isInteger(percent)&&percent>=MIN_MARKUP_PERCENT&&percent<=500;
 export const markupMessage=offer=>'Your markup starts from '+MIN_MARKUP_PERCENT+'%. For this product that’s at least '+currency(minShopPrice(offer)/100)+'.';
 
-// Kamso's fees: "no sale, no fee". Each order carries two fees on two different amounts.
+// Aksistant's fees: "no sale, no fee". Each order carries two fees on two different amounts.
 // The vendor pays a share of the vendor's price (the goods, not delivery); the reseller pays a share of what they earn
 // (their markup, or their Smart Earn share). Both are earned only when the money is released, and every order saves
 // the rates it was sold under. The rates can be changed with KAMSO_VENDOR_FEE_PERCENT and KAMSO_RESELLER_FEE_PERCENT.

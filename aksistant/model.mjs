@@ -2,6 +2,7 @@ import {recipientNamesDiffer} from './scan-transfer.mjs';
 import {demoContacts} from './recipient-data.mjs';
 import {orderIdIn} from './order-chat-model.mjs';
 import {closestHelp} from './chat-suggestions.mjs';
+import {productRequest,productAnswer} from './chat-products.mjs';
 import {dataPlans,electricityLookup,sampleElectricityId} from './bills-catalogue.mjs';
 
 // All account data, prices and minimums in this module are prototype fixtures.
@@ -120,6 +121,11 @@ function addEmailRequest(s){
 export function replyEmailRequest(state){return addEmailRequest(copy(state));}
 export function replyOrderCard(state,order,scope){const s=copy(state);message(s,'assistant','order-card-summary','Here’s your order.',{order,scope});return s;}
 export function replyNote(state,text,taskId){const s=copy(state);message(s,'assistant','text',text,{taskId});return s;}
+// The answer is worded for the person when it is drawn, so joining or choosing states updates it. What is saved is a plain fallback.
+function productReply(s,{item='',states,plug,selling}){
+  message(s,'assistant','product-search',productAnswer(item,{states}).text,{item,...(states?{states}:{}),...(plug?{plug}:{}),...(selling?{selling}:{})});return s;
+}
+export const replyProducts=(state,request)=>productReply(copy(state),request);
 export function replyVendorSetup(state,text){
  const s=copy(state);message(s,'assistant','vendor-setup-progress',text);return s;
 }
@@ -278,6 +284,8 @@ export function reply(state,text,contacts=demoContacts,focusedId){const s=copy(s
     message(s,'assistant','service-alternatives','Savings, investments, loans and crypto are unavailable in Chat. You can send money or check your wallet balance.',{alternatives:['Send money','What is my balance?']});
     return s;
   }
+  const looking=productRequest(q);
+  if(looking){return productReply(s,looking);}
   const segments=text.split(/(?:,\s*(?:and\s+)?(?=[a-z])|\s+and\s+|[;\n])/i);for(const segment of segments){if(!kindIn(segment))continue;const phones=[...new Set(segment.match(/(?:\+?234|0)[789][01]\d{8}/g)||[])],banks=BANKS.filter(b=>segment.toLowerCase().includes(b.toLowerCase())),networks=['MTN','Airtel'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(segment));const options=phones.length>1?phones:banks.length>1?banks:networks.length>1?networks:[];if(options.length>1){c.clarification={text,options};message(s,'assistant','clarification','I found more than one possible '+(phones.length>1?'recipient':banks.length>1?'bank':'network')+'. Which did you mean?',{options});return s;}}
   if(kindIn(text)&&active&&!/change|edit|make it/i.test(text)){const pending=c.tasks.filter(t=>!t.awaitingStart&&['draft','review','processing','uncertain'].includes(t.status));message(s,'assistant','pending-actions','You have unfinished transactions. Continue one below to review or skip it.',{taskIds:pending.map(t=>t.id)});}
   if(/\bfund (?:my |the )?wallet\b|\badd money\b/.test(q)){message(s,'assistant','funding-help','You can fund your wallet by bank transfer. Open your receiving details when you’re ready.');return s;}

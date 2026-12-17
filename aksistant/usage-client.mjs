@@ -1,5 +1,6 @@
 // How members use Aksistant: time in Chat mode and Wallet mode, how often each is opened, and switches between them.
-// Only counts are sent to the server, never what's on screen or typed. Aksistant Admin shows the totals.
+// Only counts are sent to the server, never what's on screen. The one thing sent from what people type is the name of
+// a product they ask Chat to find (countSearch), counted without who asked. Aksistant Admin shows the totals.
 // Chat mode is the chat screen; Wallet mode is the wallet and its pages (shop, orders, history). Other screens
 // (profile, a service page) aren't counted for either.
 export const WALLET_VIEWS=['home','wallet','shop','orders','transactions','catalogue','analytics'];
@@ -34,6 +35,10 @@ export function createUsageTracker({now=()=>Date.now(),mode=currentMode,send}={}
   else{visible=true;last=now();tick();}
  }
  return {tick,flush,setVisible};
+}
+
+export function countSearch({item,states}={}){
+ if(item)void fetch('./api/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search:{item,states}})}).catch(()=>{});
 }
 
 // In the app: check every few seconds, send at most once a minute and whenever the app is hidden.

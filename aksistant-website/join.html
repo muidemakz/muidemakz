@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join the waitlist | Aksistant</title><meta name="robots" content="noindex"><meta name="aksistant-api" content="/aksistant-website"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="company.css"></head><body>
+<main>
+<section class="split"><div class="split-say"><h1>Join the waitlist</h1><p class="lead">Aksistant is opening in small groups. Tell us what you’d like to do and we’ll message you on WhatsApp when it’s your turn.</p><div class="split-pic is-one c-vendor join-pic pat pat-tags" style="--pat-ink:#191c20;--pat-o:.066" aria-hidden="true"><span data-person="seller"></span></div></div>
+<form class="sheet-form" data-join-form novalidate>
+<fieldset><legend><h2>What would you like to do?</h2><span>Pick as many as you like.</span></legend><div class="picks picks-s" data-field="interests">
+<label><input type="checkbox" name="interests" value="sell"><span>Sell without buying stock</span></label>
+<label><input type="checkbox" name="interests" value="supply"><span>Supply products</span></label>
+<label><input type="checkbox" name="interests" value="shop"><span>Buy things</span></label>
+<label><input type="checkbox" name="interests" value="wallet"><span>Send money and pay bills</span></label></div></fieldset>
+<div class="ask">
+<label>Your name<input name="name" autocomplete="name" required data-miss="Enter your name."></label>
+<label>WhatsApp number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000" required data-miss="Enter an 11 digit phone number, like 0803 000 0000."></label>
+<label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required data-miss="Enter an email address like name@example.com."></label>
+<input class="join-site" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+</div>
+<fieldset><legend>Where do you live? <i>Optional</i></legend><div class="picks picks-s" data-field="state">
+<label><input type="radio" name="state" value="Lagos"><span>Lagos</span></label>
+<label><input type="radio" name="state" value="FCT"><span>Abuja (FCT)</span></label>
+<label><input type="radio" name="state" value="Ogun"><span>Ogun</span></label>
+<label><input type="radio" name="state" value="Oyo"><span>Oyo</span></label>
+<label><input type="radio" name="state" value="Rivers"><span>Rivers</span></label>
+<label><input type="radio" name="state" value="Kano"><span>Kano</span></label>
+<label><input type="radio" name="state" value="other"><span>Another state</span></label></div>
+<div class="ask" id="other-state" hidden><label>Your state<input name="other" autocomplete="address-level1" placeholder="For example: Enugu"></label></div></fieldset>
+<label class="agree"><input type="checkbox" name="consent" required data-miss="Tick the box so we can contact you."><span>Yes, you can contact me about Aksistant. <a href="privacy.html#website">How we use this</a></span></label>
+<p class="sr" id="told" role="status"></p>
+<p class="err" id="form-err" role="alert" hidden></p>
+<button class="btn btn-main">Join the waitlist</button>
+<p class="keep"><i data-icon="Lock"></i>There’s no joining fee.</p>
+</form></section>
+</main>
+<footer class="foot" data-footer></footer>
+<script type="module" src="site.mjs"></script><script type="module" src="company.mjs"></script><script type="module" src="join.mjs"></script></body></html>

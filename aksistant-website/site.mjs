@@ -1,19 +1,19 @@
 import {icon} from './kamso.mjs';
 const photo=(id,more='')=>`https://images.unsplash.com/photo-${id}?w=480&h=360&fit=crop&auto=format&q=72${more}`;
 const sides=[
-  ['index.html#start','<img src="assets/flask.jpg" alt="">','Resellers','Sell products you don’t stock'],
+  ['index.html#start','<img src="assets/flask.jpg" alt="">','Resellers','Sell without buying stock'],
   ['vendors.html',`<img src="${photo('1761370571806-886404629697','&crop=faces')}" alt="">`,'Vendors','Put your stock in more shops'],
   ['buying.html',`<img src="${photo('1607687441809-dd332b5b9c18')}" alt="">`,'Buyers','What happens after you pay'],
   ['index.html#wallet','<span class="sum">Aksistant wallet<b>₦20,000</b></span>','Your wallet','Spend what you earn']
 ];
-// On Dev the website only offers early access: testers use the app's own sign-in address. Sign in shows everywhere else.
-const onDev=location.hostname.endsWith('.up.railway.app'),signIn=cls=>onDev?'':`<a${cls?` class="${cls}"`:''} href="https://muidemakz.com/aksistant/" target="_top">Sign in</a>`;
-document.body.insertAdjacentHTML('afterbegin',`<header class="top"><a class="wordmark" href="index.html"><img src="assets/kamso-logo.svg" width="125" height="32" alt="Aksistant home"></a>
+// Hidden for now: the website only offers early access and the waitlist. Set showSignIn to true when people can sign in, and point the link at the app address.
+const showSignIn=false,onDev=location.hostname.endsWith('.up.railway.app'),signIn=cls=>onDev||!showSignIn?'':`<a${cls?` class="${cls}"`:''} href="https://muidemakz.com/aksistant/" target="_top">Sign in</a>`;
+document.body.insertAdjacentHTML('afterbegin',`<header class="top"><a class="wordmark" href="index.html"><img src="assets/aksistant-logo.svg" width="146" height="26" alt="Aksistant home"></a>
 <nav aria-label="Main"><button class="link" data-drop aria-expanded="false" aria-controls="drop">Who it’s for${icon('ChevronDown')}</button><a class="link" href="catalogue.html">Catalogue</a><a class="link" href="about.html">About us</a><a class="link" href="help.html">Help</a></nav>
-${signIn('link signin')}<a class="btn btn-main btn-small" href="index.html?join#chat" data-join>Get early access</a><button class="menu-btn" data-drop aria-expanded="false" aria-controls="drop" aria-label="Menu">${icon('Menu')}</button>
+${signIn('link signin')}<a class="btn btn-main btn-small" href="join.html">Get early access</a><button class="menu-btn" data-drop aria-expanded="false" aria-controls="drop" aria-label="Menu">${icon('Menu')}</button>
 <div class="drop" id="drop"><ul>${sides.map(([href,pic,name,text],i)=>`<li><a href="${href}"><span class="shot${i===3?' c-money pat pat-waves':''}">${pic}</span><span><b>${name}</b><small>${text}</small></span></a></li>`).join('')}</ul>
 <div class="phone-only"><a href="catalogue.html">Catalogue</a><a href="about.html">About us</a><a href="help.html">Help</a><a href="contact.html">Contact us</a><a href="index.html#fees">Fees</a>${signIn()}</div></div></header>`);
-document.querySelector('[data-footer]').innerHTML=`<div class="foot-top"><div class="foot-say"><a class="wordmark" href="index.html"><img src="assets/kamso-logo.svg" width="125" height="32" alt="Aksistant home"></a><p>Sell more without buying more stock.</p><a class="btn btn-main" href="index.html?join#chat" data-join>Get early access</a></div>
+document.querySelector('[data-footer]').innerHTML=`<div class="foot-top"><div class="foot-say"><a class="wordmark" href="index.html"><img src="assets/aksistant-logo.svg" width="146" height="26" alt="Aksistant home"></a><p>Sell without buying stock.</p><a class="btn btn-main" href="index.html?join#chat" data-join>Get early access</a></div>
 <nav aria-label="Footer">${[['Who it’s for',[['index.html#start','Resellers'],['vendors.html','Vendors'],['buying.html','Buyers']]],['Explore',[['catalogue.html','Catalogue'],['index.html#fees','Fees'],['index.html#wallet','Your wallet']]],['Aksistant',[['about.html','About us'],['careers.html','Careers'],['contact.html','Contact us'],['help.html','Help']]]].map(([name,links])=>`<div><h2>${name}</h2><ul>${links.map(([href,text])=>`<li><a href="${href}">${text}</a></li>`).join('')}</ul></div>`).join('')}</nav></div><div class="foot-end"><small>© 2026 Aksistant</small><ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refunds.html">Returns and refunds</a></li></ul></div>`;
 document.body.insertAdjacentHTML('beforeend','<div class="note" role="status"></div>');
 const top=document.querySelector('.top'),drop=document.getElementById('drop'),openers=[...document.querySelectorAll('[data-drop]')];

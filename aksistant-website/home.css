@@ -130,10 +130,13 @@
 @media(max-width:360px){.slip{margin-left:12px;margin-right:12px}.slip li{gap:9px}.slip b,.slip li strong{font-size:15px}.slip li{font-size:14px}}
 /* Short panels, such as a phone held sideways: the message card's text shrinks to fit. */
 @container (max-height:420px){.fp-cap{padding:8px 16px}.fp-cap b{font-size:15px;white-space:nowrap}.fp-cap strong{font-size:20px}.fp-cap span.pay{padding:8px 14px;min-width:0;font-size:15px}}
-/* The chat waits its turn: choices leave while Kamso is typing, and the one that needs an answer lights up in gold. */
+/* The chat waits its turn: choices leave while Aksistant is typing, and the one that needs an answer lights up in gold. */
 .chat-dock{min-height:118px;transition:background var(--base)}.chat-dock.is-waiting>*{opacity:0}.chat-dock:not(.is-waiting)>:not(.hand){animation:in var(--base) var(--ease)}
 .said-word{opacity:0;transition:opacity 160ms}.said-word.is-said{opacity:1}
 .chat-dock.is-calling{background:#fff3d6;border-top-color:transparent;box-shadow:inset 0 0 0 4px var(--gold);border-radius:0 0 var(--radius-l) var(--radius-l);animation:calling 900ms ease-in-out 3}@keyframes calling{50%{background:var(--gold-soft);box-shadow:inset 0 0 0 8px var(--gold)}}
 .chat-dock.is-calling p{font-size:20px;font-weight:750;letter-spacing:-.03em;color:var(--ink-900)}
 @media(max-width:900px){.chat-dock.is-calling{border-radius:0 0 22px 22px}}
 @media(max-width:900px){.is-calling .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:0}.is-calling .chips button{padding:0 8px;font-size:15px}.is-calling .chips button:nth-child(3){grid-column:1/-1}}
+@media(max-width:480px){.is-calling .chips{grid-template-columns:1fr}}
+
+.join-site{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}

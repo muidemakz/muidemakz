@@ -1,5 +1,5 @@
 import {confetti} from './celebration-view.mjs';
-import {icon3d} from './icon3d.mjs?v=3d3';
+import {icon3d} from './icon3d.mjs?v=3d7';
 import {conversation} from './conversation.mjs';
 import {chatComposer,conversationHeader,pendingChatAction,chatTyping,composerAttachment,composerButton,composerTools,photoPicker,resizeComposerField,submitComposerOnEnter,syncChatComposer,syncComposerLayout} from './chat-shell.mjs';
 import {buyerVendorLabel,buyerVendorNumbers,privateBuyerReceipt} from './buyer-privacy.mjs';
@@ -543,7 +543,7 @@ async function downloadPaidProduct(control,status,order){
     const file=URL.createObjectURL(await response.blob());
     const link=document.createElement('a');link.href=file;
     const filename=response.headers.get('Content-Disposition')?.split("filename*=UTF-8''")[1];
-    link.download=filename?decodeURIComponent(filename):'kamso-purchase';
+    link.download=filename?decodeURIComponent(filename):'aksistant-purchase';
     link.click();setTimeout(()=>URL.revokeObjectURL(file),1000);
     status.textContent='Download started.';
   }catch{status.textContent='Could not download the product. Try again or get help with this order.';}
@@ -618,7 +618,7 @@ function openLinkedOrder(){
 function showBuyerHistory(){
   let history=[];
   try{history=buyerConversationHistory(localStorage);}catch{}
-  const historyInvite='<aside class="buyer-join buyer-history-invite"><span class="order-status-icon" aria-hidden="true">'+renderIcon('ShoppingBag')+'</span><div><strong>Keep track of what you buy with Aksistant</strong><p>Create an account with the phone number you use at checkout to find this browser’s purchases under Orders.</p><a class="button primary" href="./index.html?signup=1">Create a Aksistant account</a></div></aside>';
+  const historyInvite='<aside class="buyer-join buyer-history-invite"><span class="order-status-icon" aria-hidden="true">'+renderIcon('ShoppingBag')+'</span><div><strong>Keep track of what you buy with Aksistant</strong><p>Create an account with the phone number you use at checkout to find this browser’s purchases under Orders.</p><a class="button primary" href="./index.html?signup=1">Create an Aksistant account</a></div></aside>';
   const dialog=buyerDialog('Conversation history',
     '<label class="history-search">'+renderIcon('Search')+'<input type="search" aria-label="Search conversations" placeholder="Search shops, items or messages" autofocus></label>'+
     '<p class="history-label" role="status"></p><div class="history-list"></div>'+historyInvite);
