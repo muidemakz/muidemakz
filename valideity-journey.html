@@ -23,7 +23,6 @@
   <link rel="stylesheet" href="css/case-study.css">
   <link rel="stylesheet" href="css/project-motion.css">
 <link rel="stylesheet" href="css/case-study-preview.css?v=20261107-5">
-  <link rel="stylesheet" href="css/draft-note.css">
 </head>
 <body class="type-outfit case-study-preview">
 <div id="site-header-root"></div>
@@ -75,7 +74,6 @@
     <div class="case-decision"><p class="case-decision-label">Choose the model by what it hides, not by what it costs.</p><p class="case-decision-copy">I ran the same study, with the same four personas and ten sessions, on a cheaper model and on a stronger one. The stronger model reported 13 friction findings and a predicted score of 88.0. The cheaper one reported 5 friction findings and a score of 94.4. It cost a fraction as much, and it made the product look better than it was. For a research tool that is the wrong kind of cheap. The cheaper model was still good at driving a real browser and reporting what happened, so I kept it for walking sessions and gave the writing of findings to the stronger one. In production, three runs against another model showed the stronger model catching a real finding the other missed and dropping a false one it kept.</p></div>
     <div class="case-decision"><p class="case-decision-label">Kill my own idea when the test says so.</p><p class="case-decision-copy">I specified a free &ldquo;crowd preview&rdquo;: a panel of 16 simulated personas reacting to a page. I set the pass rule before running it, then scored it by hand against the objections real people had raised. It failed. A single plain prompt, with no panel, matched or beat it on both scored pages at about a twentieth of the cost. I closed the experiment on 25 September 2026 and turned the cheap result into the free AI first read instead: three likely objections for any page, labelled as a starting point, not evidence.</p></div>
     <div class="case-decision"><p class="case-decision-label">Give Predicted and Measured their own visual language.</p><p class="case-decision-copy">The product&rsquo;s central distinction was carried by two badges and some words. Before redesigning any screen I audited the app and found 103 hard-coded colour values, many near-duplicates nobody had chosen on purpose (one text grey used 121 times, three near-identical darks used 80, 62 and 29 times). I asked for a token set first, with a semantic layer for Predicted and Measured, because redesigning screen by screen would have drifted.</p></div>
-    <mark class="draft-note">To confirm: what shipped from that redesign. A before and after of the Report screen, or the token set in Figma, would show the design work directly. Which screens changed?</mark>
     <div class="case-decision"><p class="case-decision-label">Do not let the product guess.</p><p class="case-decision-copy">On a Figma prototype a simulated persona can only choose from the real, extracted interactive elements of the screen it sees. I deliberately did not build a mode where the AI infers interactions the designer never specified, because a finding about the product&rsquo;s own guess would look exactly like a finding about the design. The cost is that thinly specified prototypes test thinner.</p></div>
   </div></section>
 
@@ -114,7 +112,6 @@
     <p class="case-label">What is still unproven</p>
     <p class="case-copy">The claim the whole product rests on is calibration: that a simulated score tracks what real people do. I have not published that result.</p>
     <div class="case-flag-box"><p class="case-flag-label">Next: the first formal calibration study</p><p class="case-flag-copy">The same study, run three ways: with real people, with Valideity, and with a plain-prompt baseline. The point is to publish how close they were, including if the answer is not flattering. After that: turn early testers into paid studies, and recruit real respondents in West Africa, which is harder than building the simulation.</p></div>
-    <mark class="draft-note">To confirm: you noted a first calibration run with real people earlier, but where its data lives was not recorded. If you can find the sessions and the pass rate, it belongs here as a number. If not, this paragraph stays as written and nothing is claimed.</mark>
   </div></section>
 
   <section class="case-section" id="mypart"><div class="wrap">
