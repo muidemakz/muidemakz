@@ -26,7 +26,11 @@
 /venda  /index.html  200!
 /Excellent_Makanju_Resume.pdf  /Excellent_Makanju_Resume_2026.pdf  301!
 /valideity-journey /index.html 200!
-# The Kamso preview moved from /nsimbi to /kamso. Old links, including shared shop links, keep working.
-# Not forced, so /nsimbi/sw.js (which removes the old offline helper) is still served.
-/nsimbi  /kamso/  301
-/nsimbi/*  /kamso/:splat  301
+# Public product routes use the Aksistant name. Old shared links retain their path and query.
+# Leave the Nsimbi service-worker uninstall script available; the preview API has its own function routes.
+/kamso  /aksistant/  301
+/kamso/*  /aksistant/:splat  301
+/nsimbi  /aksistant/  301
+/nsimbi/*  /aksistant/:splat  301
+/kamso-website  /aksistant-website/  301
+/kamso-website/*  /aksistant-website/:splat  301

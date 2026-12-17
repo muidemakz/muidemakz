@@ -1,7 +1,13 @@
 import {getStore} from 'kamso-netlify-blobs';
 import {createPreviewAPI} from './preview-api.mjs';
 
-export const config={path:['/kamso/api/:endpoint','/nsimbi/api/:endpoint']};
+export const config={path:['/aksistant/api/:endpoint','/kamso/api/:endpoint','/nsimbi/api/:endpoint']};
 export default function handler(request){
+  const url=new URL(request.url);
+  // Keep the original API cookie path so existing shop owners keep their sessions.
+  if(url.pathname.startsWith('/aksistant/api/')){
+    url.pathname=url.pathname.replace('/aksistant/api/','/kamso/api/');
+    return Response.redirect(url,307);
+  }
   return createPreviewAPI(getStore({name:'kamso-nsimbi-preview',consistency:'strong'}))(request);
 }
